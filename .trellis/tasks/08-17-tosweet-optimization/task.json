@@ -1,0 +1,32 @@
+{
+  "id": "tosweet-optimization",
+  "name": "tosweet-optimization",
+  "title": "Tosweet 小程序安全与交易闭环优化",
+  "description": "分阶段修复云函数权限、服务端计价、订单一致性，并补齐订单闭环与工程质量",
+  "status": "planning",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P0",
+  "creator": "mango",
+  "assignee": "mango",
+  "createdAt": "2026-08-17",
+  "completedAt": null,
+  "branch": null,
+  "base_branch": "master",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [
+    "08-17-transaction-security",
+    "08-17-catalog-pricing",
+    "08-17-order-fulfillment",
+    "08-17-points-benefits",
+    "08-17-quality-ux"
+  ],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {}
+}

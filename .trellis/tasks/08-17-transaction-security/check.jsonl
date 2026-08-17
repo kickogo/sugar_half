@@ -1,0 +1,6 @@
+{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "Verify identity, ownership, idempotency and transaction invariants"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "Security regression and validation gate"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "Mini program compile and UI state verification"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "Verify data survives page-cloud-database round trip"}
+{"file": ".trellis/tasks/08-17-tosweet-optimization/research/current-risk-evidence.md", "reason": "Recheck each original vulnerability against implementation"}

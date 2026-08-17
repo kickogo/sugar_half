@@ -1,0 +1,35 @@
+# Backend Quality Guidelines
+
+## 当前基线
+
+仓库目前没有自动化测试。所有业务 JS 已可通过 `node --check`，JSON 可解析；这只是语法门禁，不代表业务安全。
+
+## 修改云函数的最低检查
+
+1. 身份来自微信上下文，用户资源查询包含 `_openid`。
+2. 数量为有限正整数，字符串有长度上限，对象结构经过校验。
+3. 商品状态、规格、价格和库存均从数据库重算。
+4. 多写操作说明事务、幂等或补偿策略。
+5. 成功、业务失败、SDK 异常均有稳定响应。
+6. 日志不含个人信息或完整请求体。
+
+语法检查：
+
+```powershell
+Get-ChildItem cloudfunctions -Recurse -Filter *.js |
+  Where-Object { $_.FullName -notlike '*\\node_modules\\*' } |
+  ForEach-Object { node --check $_.FullName }
+```
+
+## 应补的自动化测试
+
+优先为纯函数和云函数 handler 增加 Node 测试，覆盖：
+
+- 负数、零、浮点、超大数量
+- 越权更新其他用户购物车
+- 篡改价格、非法规格、下架商品
+- 重复提交订单
+- 积分不足、并发兑换、库存竞争
+- 事务中途失败后的回滚
+
+安全关键修复没有回归测试时，不视为完成。

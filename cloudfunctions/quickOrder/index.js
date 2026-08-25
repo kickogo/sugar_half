@@ -1,159 +1,199 @@
-// 云函数入口文件
+'use strict';
+
+const crypto = require('crypto');
 const cloud = require('wx-server-sdk');
+const {
+  BusinessError,
+  pricedOrderItem,
+  validateId,
+  validateRequestId
+} = require('./core');
+
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
-
 const db = cloud.database();
-const _ = db.command;
+const command = db.command;
 
-/**
- * 订单结算核心逻辑
- * @param {object} event - 前端传入参数
- *   - cartItems: 购物车商品列表 [{goodsId, spec, quantity}]
- *   - address: 收货地址信息
- */
-exports.main = async (event, context) => {
-  console.log('[云函数] [quickOrder] 调用参数:', JSON.stringify(event));
+function orderDocumentId(openid, requestId) {
+  const digest = crypto.createHash('sha256').update(`${openid}:${requestId}`).digest('hex');
+  return `ord_${digest.slice(0, 24)}`;
+}
 
+async function getDocument(collectionName, id) {
   try {
-    const wxContext = cloud.getWXContext();
-    const openid = wxContext.OPENID;
+    const result = await db.collection(collectionName).doc(id).get();
+    return result.data || null;
+  } catch (_) {
+    return null;
+  }
+}
 
+async function loadOwnedCartItem(source, openid, cartItemId) {
+  try {
+    const result = await source.collection('cart').doc(cartItemId).get();
+    const item = result.data;
+    return item && item._openid === openid ? item : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function buildOrderItems(source, openid, cartItemIds) {
+  const items = [];
+  for (const rawId of cartItemIds) {
+    const cartItemId = validateId(rawId, '购物车记录');
+    const cartItem = await loadOwnedCartItem(source, openid, cartItemId);
+    if (!cartItem) {
+      throw new BusinessError('FORBIDDEN', '购物车商品不存在或无权结算');
+    }
+    let goods;
+    try {
+      const goodsResult = await source.collection('goods').doc(cartItem.goodsId).get();
+      goods = goodsResult.data;
+    } catch (_) {
+      goods = null;
+    }
+    if (!goods || goods.status !== 1) {
+      throw new BusinessError('GOODS_OFF_SHELF', '商品已下架或不存在');
+    }
+    items.push({
+      cartItemId,
+      ...pricedOrderItem(
+        { ...goods, _id: cartItem.goodsId },
+        cartItem.spec || cartItem.specText,
+        cartItem.quantity
+      )
+    });
+  }
+  return items;
+}
+
+async function commitOrder({ orderId, openid, requestId, cartItemIds }) {
+  const transaction = await db.startTransaction();
+  try {
+    const existing = await transaction.collection('orders').doc(orderId).get().catch(() => ({ data: null }));
+    if (existing.data) {
+      await transaction.rollback();
+      return { order: existing.data, idempotentReplay: true };
+    }
+
+    const items = await buildOrderItems(transaction, openid, cartItemIds);
+    const totalPriceCents = items.reduce(
+      (sum, item) => sum + item.unitPriceCents * item.quantity,
+      0
+    );
+    const now = Date.now();
+    const order = {
+      _openid: openid,
+      requestId,
+      items: items.map(({ cartItemId, ...item }) => item),
+      totalPriceCents,
+      totalPrice: totalPriceCents / 100,
+      fulfillmentType: 'STORE_PICKUP',
+      address: {},
+      phone: '',
+      status: 'PENDING_PAY',
+      createdAt: now,
+      updatedAt: now
+    };
+
+    await transaction.collection('orders').doc(orderId).set({ data: order });
+    for (const item of items) {
+      await transaction.collection('goods').doc(item.goodsId).update({
+        data: { buyCount: command.inc(item.quantity), updatedAt: now }
+      });
+      await transaction.collection('cart').doc(item.cartItemId).remove();
+    }
+    await transaction.commit();
+    return { order, idempotentReplay: false };
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+}
+
+exports.main = async event => {
+  const startedAt = Date.now();
+  let orderId;
+  try {
+    const openid = cloud.getWXContext().OPENID;
     if (!openid) {
-      return { success: false, errMsg: '无法获取用户身份' };
+      return { success: false, code: 'UNAUTHENTICATED', errMsg: '无法获取用户身份' };
     }
 
-    const { cartItems, address } = event;
-
-    if (!cartItems || cartItems.length === 0) {
-      return { success: false, errMsg: '购物车为空' };
+    const requestId = validateRequestId(event && event.requestId);
+    const fulfillmentType = (event && event.fulfillmentType) || 'STORE_PICKUP';
+    if (fulfillmentType !== 'STORE_PICKUP') {
+      throw new BusinessError('INVALID_FULFILLMENT', '当前仅支持到店自提');
+    }
+    const cartItemIds = event && event.cartItemIds;
+    if (!Array.isArray(cartItemIds) || cartItemIds.length < 1 || cartItemIds.length > 20) {
+      throw new BusinessError('INVALID_ARGUMENT', '请选择 1-20 项购物车商品');
+    }
+    if (new Set(cartItemIds).size !== cartItemIds.length) {
+      throw new BusinessError('INVALID_ARGUMENT', '购物车商品不能重复');
     }
 
-    // 1. 服务端重新计算价格（不信任前端传来的总价）
-    const { items, totalPrice } = await recalculatePrice(openid, cartItems);
-
-    if (items.length === 0) {
-      return { success: false, errMsg: '无可购买的商品（可能已下架）' };
+    orderId = orderDocumentId(openid, requestId);
+    const existing = await getDocument('orders', orderId);
+    if (existing && existing._openid === openid) {
+      return {
+        success: true,
+        data: {
+          orderId,
+          items: existing.items,
+          totalPrice: existing.totalPrice,
+          totalPriceCents: existing.totalPriceCents,
+          idempotentReplay: true
+        }
+      };
     }
 
-    // 2. 生成订单
-    const orderId = await createOrder(openid, items, totalPrice, address);
+    const committed = await commitOrder({ orderId, openid, requestId, cartItemIds });
+    const order = committed.order;
 
-    // 3. 更新商品购买次数
-    await updateBuyCount(items);
-
-    // 4. 清除已购买的购物车项
-    await cleanCart(openid, cartItems);
-
+    console.log('[云函数] [quickOrder] success', {
+      orderId,
+      itemCount: order.items.length,
+      durationMs: Date.now() - startedAt
+    });
     return {
       success: true,
       data: {
-        orderId: orderId,
-        items: items,
-        totalPrice: totalPrice,
-        message: '订单创建成功'
+        orderId,
+        items: order.items,
+        totalPrice: order.totalPrice,
+        totalPriceCents: order.totalPriceCents,
+        idempotentReplay: committed.idempotentReplay
       }
     };
-  } catch (err) {
-    console.error('[云函数] [quickOrder] 失败:', err);
-    return { success: false, errMsg: err.message || '服务器错误' };
+  } catch (error) {
+    // A concurrent transaction using the same deterministic order ID may win
+    // after our initial lookup. Recover the committed order instead of turning
+    // a safe idempotent retry into a user-visible failure.
+    if (orderId && !(error instanceof BusinessError)) {
+      const openid = cloud.getWXContext().OPENID;
+      const existing = await getDocument('orders', orderId);
+      if (existing && existing._openid === openid) {
+        return {
+          success: true,
+          data: {
+            orderId,
+            items: existing.items,
+            totalPrice: existing.totalPrice,
+            totalPriceCents: existing.totalPriceCents,
+            idempotentReplay: true
+          }
+        };
+      }
+    }
+    const code = error instanceof BusinessError ? error.code : 'INTERNAL_ERROR';
+    console.error('[云函数] [quickOrder] failed', { code, durationMs: Date.now() - startedAt });
+    return {
+      success: false,
+      code,
+      errMsg: error instanceof BusinessError ? error.message : '订单创建失败，请稍后重试'
+    };
   }
 };
 
-/**
- * 服务端重新计算价格
- * 从数据库拉取最新价格，不信任前端数据
- */
-async function recalculatePrice(openid, cartItems) {
-  const validItems = [];
-  let totalPrice = 0;
-
-  for (const cartItem of cartItems) {
-    const { goodsId, spec, quantity } = cartItem;
-
-    // 查询商品最新信息
-    const goodsRes = await db.collection('goods').doc(goodsId).get();
-
-    if (!goodsRes.data) {
-      console.warn(`[quickOrder] 商品已下架或不存在: ${goodsId}`);
-      continue;
-    }
-
-    const goods = goodsRes.data;
-
-    // 检查商品状态
-    if (goods.status !== 1) {
-      console.warn(`[quickOrder] 商品已下架: ${goods.name}`);
-      continue;
-    }
-
-    const itemTotal = goods.price * quantity;
-    totalPrice += itemTotal;
-
-    validItems.push({
-      goodsId: goodsId,
-      name: goods.name,
-      spec: spec,
-      unitPrice: goods.price,
-      quantity: quantity,
-      imageUrl: goods.imageUrl
-    });
-  }
-
-  return { items: validItems, totalPrice };
-}
-
-/**
- * 创建订单
- */
-async function createOrder(openid, items, totalPrice, address) {
-  const order = {
-    _openid: openid,
-    items: items,
-    totalPrice: totalPrice,
-    address: address,
-    status: 'PENDING_PAY',
-    createdAt: Date.now(),
-    paidAt: null
-  };
-
-  const res = await db.collection('orders').add({ data: order });
-  return res._id;
-}
-
-/**
- * 清除已购买的购物车项
- */
-async function cleanCart(openid, cartItems) {
-  const goodsIds = cartItems.map(item => item.goodsId);
-
-  await db.collection('cart').where({
-    _openid: openid,
-    goodsId: _.in(goodsIds)
-  }).remove();
-}
-
-/**
- * 更新商品购买次数
- */
-async function updateBuyCount(items) {
-  const promises = items.map(item => {
-    return db.collection('goods').doc(item.goodsId).update({
-      data: {
-        buyCount: _.inc(item.quantity)
-      }
-    });
-  });
-  await Promise.all(promises);
-}
-
-/**
- * 模拟支付回调（实际项目需接入微信支付）
- */
-async function mockPaymentCallback(orderId) {
-  await db.collection('orders').doc(orderId).update({
-    data: {
-      status: 'PAID',
-      paidAt: Date.now()
-    }
-  });
-}
+exports._test = { buildOrderItems, commitOrder, loadOwnedCartItem, orderDocumentId };

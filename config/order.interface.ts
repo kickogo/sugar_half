@@ -1,10 +1,14 @@
 // order.interface.ts
+import { CartSpec } from './spec.interface';
+
 // 订单结构
 
 export interface OrderItem {
   goodsId: string;      // 商品ID
   name: string;         // 商品名称（冗余，实时从 goods 查）
-  spec: string;         // 规格描述（字符串，兼容旧数据）
+  spec: CartSpec;       // 结构化规格快照
+  specText: string;     // 可读规格快照
+  unitPriceCents: number; // 服务端计算的单价（分）
   unitPrice: number;    // 单价（下单时的快照）
   quantity: number;     // 数量
   imageUrl?: string;    // 商品图片（冗余）
@@ -27,12 +31,17 @@ export type OrderStatus =
   | 'FINISHED'       // 已完成
   | 'CANCELLED';     // 已取消
 
+export type FulfillmentType = 'STORE_PICKUP' | 'DELIVERY';
+
 export interface Order {
   _id: string;
   _openid: string;
+  requestId: string;      // 客户端一次结算的幂等键
   items: OrderItem[];   // 订单项列表
+  totalPriceCents: number; // 订单总价（分）
   totalPrice: number;   // 订单总价
-  address: Address;     // 收货地址
+  fulfillmentType: FulfillmentType;
+  address: Partial<Address>; // 到店自提订单为空对象，配送订单为完整地址
   status: OrderStatus;  // 订单状态
   remark?: string;      // 备注（可选）
   phone: string;       // 联系电话

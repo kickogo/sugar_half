@@ -3,7 +3,7 @@
   "name": "transaction-security",
   "title": "交易安全基线",
   "description": "修复积分与购物车越权，服务端校验数量规格价格，并建立订单幂等基础",
-  "status": "planning",
+  "status": "in_progress",
   "dev_type": null,
   "scope": null,
   "package": null,

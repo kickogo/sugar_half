@@ -1,9 +1,4 @@
 // pages/cart/cart.js
-const db = wx.cloud.database();
-
-// 静态商品数据（来自云函数返回的 goodsId）
-const ALL_GOODS = [];
-
 // 规格选项（与 goods.js 保持一致）
 const SPEC_OPTIONS = {
   size: [
@@ -23,6 +18,13 @@ const SPEC_OPTIONS = {
     { name: '无需增量', price: 0 },
     { name: '加奶油1份', price: 8 }
   ]
+};
+const PREFERRED_DEFAULTS = {
+  card: '不需要',
+  candle: '数字蜡烛',
+  mention: '不需要',
+  packaging: '礼盒',
+  cream: '无需增量'
 };
 
 Page({
@@ -52,7 +54,8 @@ Page({
     currentSpecCore: '',
     currentSpecExtra: '',
     editTotalPrice: 0,
-    isRecommendAdd: false
+    isRecommendAdd: false,
+    checkoutRequestId: ''
   },
 
   onLoad: function() {
@@ -83,10 +86,11 @@ Page({
       name: 'getCartList',
       data: {}
     }).then(res => {
-      if (res.result.success) {
-        this.convertToTempUrls(res.result.data);
+      const result = res && res.result;
+      if (result && result.success) {
+        this.convertToTempUrls(result.data);
       } else {
-        console.error('[cart] 获取购物车失败:', res.result.errMsg);
+        throw new Error(result && result.errMsg ? result.errMsg : '购物车加载失败');
       }
     });
   },
@@ -95,8 +99,11 @@ Page({
     return wx.cloud.callFunction({
       name: 'getRecommendGoods'
     }).then(res => {
-      if (res.result.success) {
-        this.setData({ recommendItems: res.result.data });
+      const result = res && res.result;
+      if (result && result.success) {
+        this.setData({ recommendItems: result.data });
+      } else {
+        throw new Error(result && result.errMsg ? result.errMsg : '推荐商品加载失败');
       }
     });
   },
@@ -127,18 +134,31 @@ Page({
     };
   },
 
+  createDefaultSpec: function(specOptions) {
+    const nameOf = option => typeof option === 'string' ? option : option && option.name;
+    return Object.keys(SPEC_OPTIONS).reduce((result, key) => {
+      const options = specOptions[key] || [];
+      const preferred = PREFERRED_DEFAULTS[key];
+      const preferredOption = options.find(option => nameOf(option) === preferred);
+      result[key] = nameOf(preferredOption || options[0]) || '';
+      return result;
+    }, {});
+  },
+
   // 计算当前规格的总价
   calcEditTotalPrice: function() {
     const item = this.data.currentEditItem;
     if (!item) return 0;
     const { selectedSpec, specOptions } = this.data;
-    let total = item.price;
+    let total = Number.isFinite(item.basePrice) ? item.basePrice : item.price;
     const sizeOpt = specOptions.size.find(s => s.name === selectedSpec.size);
     if (sizeOpt) total += sizeOpt.price;
     const packOpt = specOptions.packaging.find(p => p.name === selectedSpec.packaging);
     if (packOpt) total += packOpt.price;
     const creamOpt = specOptions.cream.find(c => c.name === selectedSpec.cream);
     if (creamOpt) total += creamOpt.price;
+    total = Math.round(total * 100) / 100;
+    this.setData({ editTotalPrice: total });
     return total;
   },
 
@@ -221,24 +241,25 @@ Page({
     if (!item) return;
 
     // 解析现有规格为 selectedSpec
-    const parsedSpec = this.parseSpecToSelectedSpec(item.spec);
+    const parsedSpec = item.specData || this.parseSpecToSelectedSpec(item.spec);
     const selectedSpec = parsedSpec || this.data.selectedSpec;
     const coreSpec = `${selectedSpec.size} · ${selectedSpec.filling}`;
     const extraSpec = `${selectedSpec.card} · ${selectedSpec.candle} · ${selectedSpec.mention} · ${selectedSpec.packaging} · ${selectedSpec.cream}`;
 
     // 计算当前规格价格
-    const specOptions = { size: SPEC_OPTIONS.size, packaging: SPEC_OPTIONS.packaging, cream: SPEC_OPTIONS.cream };
-    let total = item.price;
-    const sizeOpt = SPEC_OPTIONS.size.find(s => s.name === selectedSpec.size);
+    const specOptions = item.specConfig || SPEC_OPTIONS;
+    let total = Number.isFinite(item.basePrice) ? item.basePrice : item.price;
+    const sizeOpt = specOptions.size.find(s => s.name === selectedSpec.size);
     if (sizeOpt) total += sizeOpt.price;
-    const packOpt = SPEC_OPTIONS.packaging.find(p => p.name === selectedSpec.packaging);
+    const packOpt = specOptions.packaging.find(p => p.name === selectedSpec.packaging);
     if (packOpt) total += packOpt.price;
-    const creamOpt = SPEC_OPTIONS.cream.find(c => c.name === selectedSpec.cream);
+    const creamOpt = specOptions.cream.find(c => c.name === selectedSpec.cream);
     if (creamOpt) total += creamOpt.price;
 
     this.setData({
       showSpecPopup: true,
       currentEditItem: item,
+      specOptions,
       selectedSpec,
       currentSpecCore: coreSpec,
       currentSpecExtra: extraSpec,
@@ -253,21 +274,19 @@ Page({
     const item = this.data.recommendItems.find(g => g.goodsId === goodsId);
     if (!item) return;
 
+    const specOptions = item.specConfig || SPEC_OPTIONS;
+    const selectedSpec = this.createDefaultSpec(specOptions);
+    const coreSpec = `${selectedSpec.size} · ${selectedSpec.filling}`;
+    const extraSpec = `${selectedSpec.card} · ${selectedSpec.candle} · ${selectedSpec.mention} · ${selectedSpec.packaging} · ${selectedSpec.cream}`;
+
     this.setData({
       showSpecPopup: true,
       currentEditItem: item,
+      specOptions,
       isRecommendAdd: true,
-      selectedSpec: {
-        size: '6寸 2-3人份',
-        filling: '桑椹莓莓',
-        card: '不需要',
-        candle: '数字蜡烛',
-        mention: '不需要',
-        packaging: '礼盒',
-        cream: '无需增量'
-      },
-      currentSpecCore: '6寸 2-3人份 · 桑椹莓莓',
-      currentSpecExtra: '不需要 · 数字蜡烛 · 不需要 · 礼盒 · 无需增量',
+      selectedSpec,
+      currentSpecCore: coreSpec,
+      currentSpecExtra: extraSpec,
       editTotalPrice: item.price
     });
   },
@@ -293,17 +312,12 @@ Page({
     const { currentEditItem, selectedSpec, editTotalPrice, isRecommendAdd } = this.data;
     if (!currentEditItem) return;
 
-    const specStr = `${selectedSpec.size} · ${selectedSpec.filling} · ${selectedSpec.card} · ${selectedSpec.candle} · ${selectedSpec.mention} · ${selectedSpec.packaging} · ${selectedSpec.cream}`;
-
     if (isRecommendAdd) {
       // 推荐商品点击"加入购物车" → 新增商品到购物车
       const newItem = {
         goodsId: currentEditItem.goodsId,
-        name: currentEditItem.name,
-        spec: specStr,
-        price: editTotalPrice,
-        quantity: 1,
-        imageUrl: currentEditItem.imageUrl
+        spec: selectedSpec,
+        quantity: 1
       };
 
       wx.cloud.callFunction({
@@ -326,9 +340,9 @@ Page({
     } else {
       // 购物车商品点击"确认修改" → 仅更新规格和价格，数量不变
       const updatedItem = {
-        ...currentEditItem,
-        spec: specStr,
-        price: editTotalPrice
+        _id: currentEditItem._id,
+        spec: selectedSpec,
+        quantity: currentEditItem.quantity
       };
 
       wx.cloud.callFunction({
@@ -337,7 +351,7 @@ Page({
         success: res => {
           if (res.result.success) {
             wx.showToast({ title: '规格已更新', icon: 'success' });
-            this.setData({ showSpecPopup: false });
+            this.setData({ showSpecPopup: false, checkoutRequestId: '' });
             this.loadCartData();
           } else {
             wx.showToast({ title: res.result.errMsg, icon: 'none' });
@@ -360,9 +374,8 @@ Page({
       }
       return item;
     });
-    this.setData({ cartItems: items });
+    this.setData({ cartItems: items, checkoutRequestId: '' });
     this.calculateTotal();
-    this.updateSingleItem(id, items);
   },
 
   // 切换全选
@@ -372,7 +385,7 @@ Page({
       item.checked = allChecked;
       return item;
     });
-    this.setData({ cartItems: items, allChecked });
+    this.setData({ cartItems: items, allChecked, checkoutRequestId: '' });
     this.calculateTotal();
   },
 
@@ -395,7 +408,7 @@ Page({
       return item;
     }).filter(item => item !== null);
 
-    this.setData({ cartItems: items });
+    this.setData({ cartItems: items, checkoutRequestId: '' });
     this.calculateTotal();
 
     if (shouldRemove) {
@@ -414,19 +427,24 @@ Page({
       }
       return item;
     });
-    this.setData({ cartItems: items });
+    this.setData({ cartItems: items, checkoutRequestId: '' });
     this.calculateTotal();
     this.updateSingleItem(id, items);
   },
 
   // 移除商品（数量减到0）
   removeItem: function(id) {
-    wx.cloud.callFunction({
+    return wx.cloud.callFunction({
       name: 'syncCart',
-      data: { deleteId: id },
-      fail: err => {
-        console.error('[cart] [removeItem] 失败:', err);
+      data: { deleteId: id }
+    }).then(res => {
+      if (!res.result || !res.result.success) {
+        throw new Error(res.result && res.result.errMsg ? res.result.errMsg : '删除失败');
       }
+    }).catch(err => {
+        console.error('[cart] [removeItem] 失败:', err);
+        wx.showToast({ title: '删除失败，已恢复购物车', icon: 'none' });
+        this.loadCartData();
     });
   },
 
@@ -451,17 +469,29 @@ Page({
     const item = items.find(item => item._id === id);
     if (!item) return;
 
-    wx.cloud.callFunction({
+    return wx.cloud.callFunction({
       name: 'syncCart',
-      data: { items: [item] },
-      fail: err => {
-        console.error('[cart] [updateSingleItem] 失败:', err);
+      data: {
+        items: [{
+          _id: item._id,
+          spec: item.specData || item.spec,
+          quantity: item.quantity
+        }]
       }
+    }).then(res => {
+      if (!res.result || !res.result.success) {
+        throw new Error(res.result && res.result.errMsg ? res.result.errMsg : '更新失败');
+      }
+    }).catch(err => {
+        console.error('[cart] [updateSingleItem] 失败:', err);
+        wx.showToast({ title: '更新失败，已恢复购物车', icon: 'none' });
+        this.loadCartData();
     });
   },
 
   // 去结算
   goToCheckout: function() {
+    if (this.data.loading) return;
     const selectedItems = this.data.cartItems.filter(item => item.checked);
 
     if (selectedItems.length === 0) {
@@ -469,25 +499,25 @@ Page({
       return;
     }
 
-    this.setData({ loading: true });
+    const requestId = this.data.checkoutRequestId || this.createCheckoutRequestId();
+    this.setData({ loading: true, checkoutRequestId: requestId });
 
     wx.cloud.callFunction({
       name: 'quickOrder',
       data: {
-        cartItems: selectedItems.map(item => ({
-          goodsId: item.goodsId,
-          spec: item.spec,
-          quantity: item.quantity
-        })),
-        address: {}
+        cartItemIds: selectedItems.map(item => item._id),
+        requestId,
+        fulfillmentType: 'STORE_PICKUP'
       },
       success: res => {
         this.setData({ loading: false });
-        if (res.result.success) {
+        const result = res && res.result;
+        if (result && result.success) {
           wx.showToast({ title: '订单创建成功', icon: 'success' });
+          this.setData({ checkoutRequestId: '' });
           this.loadCartData();
         } else {
-          wx.showToast({ title: res.result.errMsg, icon: 'none' });
+          wx.showToast({ title: result && result.errMsg ? result.errMsg : '结算失败', icon: 'none' });
         }
       },
       fail: err => {
@@ -496,5 +526,10 @@ Page({
         wx.showToast({ title: '结算失败', icon: 'none' });
       }
     });
+  },
+
+  createCheckoutRequestId: function() {
+    const random = Math.random().toString(36).slice(2, 12);
+    return `checkout_${Date.now().toString(36)}_${random}`;
   }
 });

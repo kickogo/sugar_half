@@ -28,9 +28,33 @@
       "required": true
     },
     {
+      "fieldPath": "specText",
+      "type": "string",
+      "description": "服务端生成的可读规格快照",
+      "required": true
+    },
+    {
+      "fieldPath": "specKey",
+      "type": "string",
+      "description": "服务端生成的规格幂等键",
+      "required": true
+    },
+    {
       "fieldPath": "quantity",
       "type": "number",
       "description": "购买数量",
+      "required": true
+    },
+    {
+      "fieldPath": "priceCents",
+      "type": "number",
+      "description": "服务端计算的规格后单价（分）",
+      "required": true
+    },
+    {
+      "fieldPath": "basePriceCents",
+      "type": "number",
+      "description": "服务端读取的基础单价（分）",
       "required": true
     },
     {
@@ -53,8 +77,8 @@
       "type": "default"
     },
     {
-      "indexName": "goodsId_spec",
-      "fieldPaths": ["goodsId", "spec"],
+      "indexName": "owner_goods_spec_key",
+      "fieldPaths": ["_openid", "goodsId", "specKey"],
       "type": "default"
     }
   ]

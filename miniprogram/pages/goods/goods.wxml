@@ -25,6 +25,14 @@
 
     <!-- 右侧商品列表 -->
     <scroll-view class="goods-scroll" scroll-y="true">
+      <view class="empty-state" wx:if="{{loading}}">
+        <text class="empty-text">商品加载中...</text>
+      </view>
+
+      <view class="empty-state" wx:elif="{{loadError}}" bindtap="loadGoods">
+        <text class="empty-text">{{loadError}}</text>
+      </view>
+
       <view class="goods-grid">
         <view class="goods-card clickable" wx:for="{{filteredGoods}}" wx:key="id">
           <view class="goods-img-wrap">
@@ -47,7 +55,7 @@
       </view>
 
       <!-- 空状态 -->
-      <view class="empty-state" wx:if="{{filteredGoods.length === 0}}">
+      <view class="empty-state" wx:if="{{!loading && !loadError && filteredGoods.length === 0}}">
         <text class="empty-text">暂无相关商品</text>
       </view>
     </scroll-view>
@@ -204,7 +212,7 @@
           <text class="spec-total-label">合计</text>
           <text class="spec-total-num">¥{{totalPrice}}</text>
         </view>
-        <view class="spec-add-btn" bindtap="onConfirmAddToCart">加入购物车</view>
+        <view class="spec-add-btn" bindtap="onConfirmAddToCart">{{addingToCart ? '添加中...' : '加入购物车'}}</view>
       </view>
     </view>
   </view>

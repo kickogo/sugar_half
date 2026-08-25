@@ -16,15 +16,33 @@
       "required": true
     },
     {
+      "fieldPath": "requestId",
+      "type": "string",
+      "description": "当前用户的结算幂等键",
+      "required": true
+    },
+    {
       "fieldPath": "items",
       "type": "array",
       "description": "订单商品列表",
       "required": true
     },
     {
+      "fieldPath": "totalPriceCents",
+      "type": "number",
+      "description": "服务端计算的订单总价（分）",
+      "required": true
+    },
+    {
       "fieldPath": "totalPrice",
       "type": "number",
       "description": "订单总价（元）",
+      "required": true
+    },
+    {
+      "fieldPath": "fulfillmentType",
+      "type": "string",
+      "description": "履约方式：STORE_PICKUP/DELIVERY",
       "required": true
     },
     {
@@ -71,6 +89,11 @@
     }
   ],
   "indexes": [
+    {
+      "indexName": "owner_request_id",
+      "fieldPaths": ["_openid", "requestId"],
+      "type": "unique"
+    },
     {
       "indexName": "_openid",
       "fieldPaths": ["_openid"],

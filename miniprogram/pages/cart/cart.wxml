@@ -80,7 +80,7 @@
       </view>
       <text class="settlement-total">合计：<text class="total-price">¥{{totalPrice}}</text></text>
     </view>
-    <view class="settlement-btn">
+    <view class="settlement-btn" bindtap="goToCheckout">
       <text class="btn-text">去结算({{selectedCount}})</text>
     </view>
   </view>

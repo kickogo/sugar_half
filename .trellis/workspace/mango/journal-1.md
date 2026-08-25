@@ -47,3 +47,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 3: 完成订单支付与履约闭环
+
+**Date**: 2026-08-26
+**Task**: 完成订单支付与履约闭环
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成木渎花样城订单结算、配送计费、预约时段、测试支付/通知/路线、幂等与状态机；新增结算/订单列表/详情页面、数据库契约及部署说明。自动化测试24/24通过，业务JS与JSON校验通过。保留CloudBase部署、腾讯路线Key/坐标、chooseAddress权限及开发者工具真机验收门槛。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `c937994` | (see git log) |
+| `62a2397` | (see git log) |
+
+### Status
+
+[OK] **Completed**

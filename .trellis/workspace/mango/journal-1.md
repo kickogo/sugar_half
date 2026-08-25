@@ -26,3 +26,24 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 2: 统一商品目录与整数分计价
+
+**Date**: 2026-08-25
+**Task**: 统一商品目录与整数分计价
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成 goods 单一数据源、服务端分类搜索与稳定游标分页、首页动态热门/新品、全链路整数分计价、兼容迁移工具和竞态回归测试；自动化门禁通过，CloudBase 索引/迁移及微信开发者工具联调保留为人工部署门禁。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `00f4078` | (see git log) |
+
+### Status
+
+[OK] **Completed**

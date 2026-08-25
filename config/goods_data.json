@@ -12,25 +12,69 @@
       "desc": "6寸",
       "specConfig": {
         "size": [
-          { "name": "6寸 2-3人份", "price": 0 },
-          { "name": "8寸 4-6人份", "price": 40 },
-          { "name": "10寸 8-10人份", "price": 80 }
+          {
+            "name": "6寸 2-3人份",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "8寸 4-6人份",
+            "price": 40,
+            "priceDeltaCents": 4000
+          },
+          {
+            "name": "10寸 8-10人份",
+            "price": 80,
+            "priceDeltaCents": 8000
+          }
         ],
-        "filling": ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"],
-        "card": ["需要", "不需要"],
-        "candle": ["数字蜡烛", "长条蜡烛", "无需蜡烛"],
-        "mention": ["需要", "不需要"],
+        "filling": [
+          "桑椹莓莓",
+          "芋泥啵啵",
+          "布丁燕麦脆"
+        ],
+        "card": [
+          "需要",
+          "不需要"
+        ],
+        "candle": [
+          "数字蜡烛",
+          "长条蜡烛",
+          "无需蜡烛"
+        ],
+        "mention": [
+          "需要",
+          "不需要"
+        ],
         "packaging": [
-          { "name": "礼盒", "price": 0 },
-          { "name": "保冷包", "price": 5 }
+          {
+            "name": "礼盒",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "保冷包",
+            "price": 5,
+            "priceDeltaCents": 500
+          }
         ],
         "cream": [
-          { "name": "无需增量", "price": 0 },
-          { "name": "加奶油1份", "price": 8 }
+          {
+            "name": "无需增量",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "加奶油1份",
+            "price": 8,
+            "priceDeltaCents": 800
+          }
         ]
       },
       "createdAt": 1716500000000,
-      "updatedAt": 1716500000000
+      "updatedAt": 1716500000000,
+      "priceCents": 29800,
+      "searchText": "芭乐布蕾 6寸"
     },
     {
       "name": "蓝莓多多",
@@ -43,25 +87,69 @@
       "desc": "6寸",
       "specConfig": {
         "size": [
-          { "name": "6寸 2-3人份", "price": 0 },
-          { "name": "8寸 4-6人份", "price": 40 },
-          { "name": "10寸 8-10人份", "price": 80 }
+          {
+            "name": "6寸 2-3人份",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "8寸 4-6人份",
+            "price": 40,
+            "priceDeltaCents": 4000
+          },
+          {
+            "name": "10寸 8-10人份",
+            "price": 80,
+            "priceDeltaCents": 8000
+          }
         ],
-        "filling": ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"],
-        "card": ["需要", "不需要"],
-        "candle": ["数字蜡烛", "长条蜡烛", "无需蜡烛"],
-        "mention": ["需要", "不需要"],
+        "filling": [
+          "桑椹莓莓",
+          "芋泥啵啵",
+          "布丁燕麦脆"
+        ],
+        "card": [
+          "需要",
+          "不需要"
+        ],
+        "candle": [
+          "数字蜡烛",
+          "长条蜡烛",
+          "无需蜡烛"
+        ],
+        "mention": [
+          "需要",
+          "不需要"
+        ],
         "packaging": [
-          { "name": "礼盒", "price": 0 },
-          { "name": "保冷包", "price": 5 }
+          {
+            "name": "礼盒",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "保冷包",
+            "price": 5,
+            "priceDeltaCents": 500
+          }
         ],
         "cream": [
-          { "name": "无需增量", "price": 0 },
-          { "name": "加奶油1份", "price": 8 }
+          {
+            "name": "无需增量",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "加奶油1份",
+            "price": 8,
+            "priceDeltaCents": 800
+          }
         ]
       },
       "createdAt": 1716500000000,
-      "updatedAt": 1716500000000
+      "updatedAt": 1716500000000,
+      "priceCents": 32800,
+      "searchText": "蓝莓多多 6寸"
     },
     {
       "name": "茉莉玫瑰",
@@ -74,25 +162,69 @@
       "desc": "6寸",
       "specConfig": {
         "size": [
-          { "name": "6寸 2-3人份", "price": 0 },
-          { "name": "8寸 4-6人份", "price": 40 },
-          { "name": "10寸 8-10人份", "price": 80 }
+          {
+            "name": "6寸 2-3人份",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "8寸 4-6人份",
+            "price": 40,
+            "priceDeltaCents": 4000
+          },
+          {
+            "name": "10寸 8-10人份",
+            "price": 80,
+            "priceDeltaCents": 8000
+          }
         ],
-        "filling": ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"],
-        "card": ["需要", "不需要"],
-        "candle": ["数字蜡烛", "长条蜡烛", "无需蜡烛"],
-        "mention": ["需要", "不需要"],
+        "filling": [
+          "桑椹莓莓",
+          "芋泥啵啵",
+          "布丁燕麦脆"
+        ],
+        "card": [
+          "需要",
+          "不需要"
+        ],
+        "candle": [
+          "数字蜡烛",
+          "长条蜡烛",
+          "无需蜡烛"
+        ],
+        "mention": [
+          "需要",
+          "不需要"
+        ],
         "packaging": [
-          { "name": "礼盒", "price": 0 },
-          { "name": "保冷包", "price": 5 }
+          {
+            "name": "礼盒",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "保冷包",
+            "price": 5,
+            "priceDeltaCents": 500
+          }
         ],
         "cream": [
-          { "name": "无需增量", "price": 0 },
-          { "name": "加奶油1份", "price": 8 }
+          {
+            "name": "无需增量",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "加奶油1份",
+            "price": 8,
+            "priceDeltaCents": 800
+          }
         ]
       },
       "createdAt": 1716500000000,
-      "updatedAt": 1716500000000
+      "updatedAt": 1716500000000,
+      "priceCents": 28800,
+      "searchText": "茉莉玫瑰 6寸"
     },
     {
       "name": "芒果奶油",
@@ -105,25 +237,69 @@
       "desc": "6寸",
       "specConfig": {
         "size": [
-          { "name": "6寸 2-3人份", "price": 0 },
-          { "name": "8寸 4-6人份", "price": 40 },
-          { "name": "10寸 8-10人份", "price": 80 }
+          {
+            "name": "6寸 2-3人份",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "8寸 4-6人份",
+            "price": 40,
+            "priceDeltaCents": 4000
+          },
+          {
+            "name": "10寸 8-10人份",
+            "price": 80,
+            "priceDeltaCents": 8000
+          }
         ],
-        "filling": ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"],
-        "card": ["需要", "不需要"],
-        "candle": ["数字蜡烛", "长条蜡烛", "无需蜡烛"],
-        "mention": ["需要", "不需要"],
+        "filling": [
+          "桑椹莓莓",
+          "芋泥啵啵",
+          "布丁燕麦脆"
+        ],
+        "card": [
+          "需要",
+          "不需要"
+        ],
+        "candle": [
+          "数字蜡烛",
+          "长条蜡烛",
+          "无需蜡烛"
+        ],
+        "mention": [
+          "需要",
+          "不需要"
+        ],
         "packaging": [
-          { "name": "礼盒", "price": 0 },
-          { "name": "保冷包", "price": 5 }
+          {
+            "name": "礼盒",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "保冷包",
+            "price": 5,
+            "priceDeltaCents": 500
+          }
         ],
         "cream": [
-          { "name": "无需增量", "price": 0 },
-          { "name": "加奶油1份", "price": 8 }
+          {
+            "name": "无需增量",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "加奶油1份",
+            "price": 8,
+            "priceDeltaCents": 800
+          }
         ]
       },
       "createdAt": 1716500000000,
-      "updatedAt": 1716500000000
+      "updatedAt": 1716500000000,
+      "priceCents": 31800,
+      "searchText": "芒果奶油 6寸"
     },
     {
       "name": "草莓甜心",
@@ -136,25 +312,69 @@
       "desc": "6寸",
       "specConfig": {
         "size": [
-          { "name": "6寸 2-3人份", "price": 0 },
-          { "name": "8寸 4-6人份", "price": 40 },
-          { "name": "10寸 8-10人份", "price": 80 }
+          {
+            "name": "6寸 2-3人份",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "8寸 4-6人份",
+            "price": 40,
+            "priceDeltaCents": 4000
+          },
+          {
+            "name": "10寸 8-10人份",
+            "price": 80,
+            "priceDeltaCents": 8000
+          }
         ],
-        "filling": ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"],
-        "card": ["需要", "不需要"],
-        "candle": ["数字蜡烛", "长条蜡烛", "无需蜡烛"],
-        "mention": ["需要", "不需要"],
+        "filling": [
+          "桑椹莓莓",
+          "芋泥啵啵",
+          "布丁燕麦脆"
+        ],
+        "card": [
+          "需要",
+          "不需要"
+        ],
+        "candle": [
+          "数字蜡烛",
+          "长条蜡烛",
+          "无需蜡烛"
+        ],
+        "mention": [
+          "需要",
+          "不需要"
+        ],
         "packaging": [
-          { "name": "礼盒", "price": 0 },
-          { "name": "保冷包", "price": 5 }
+          {
+            "name": "礼盒",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "保冷包",
+            "price": 5,
+            "priceDeltaCents": 500
+          }
         ],
         "cream": [
-          { "name": "无需增量", "price": 0 },
-          { "name": "加奶油1份", "price": 8 }
+          {
+            "name": "无需增量",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "加奶油1份",
+            "price": 8,
+            "priceDeltaCents": 800
+          }
         ]
       },
       "createdAt": 1716500000000,
-      "updatedAt": 1716500000000
+      "updatedAt": 1716500000000,
+      "priceCents": 30800,
+      "searchText": "草莓甜心 6寸"
     },
     {
       "name": "巧克力浓郁",
@@ -167,25 +387,69 @@
       "desc": "6寸",
       "specConfig": {
         "size": [
-          { "name": "6寸 2-3人份", "price": 0 },
-          { "name": "8寸 4-6人份", "price": 40 },
-          { "name": "10寸 8-10人份", "price": 80 }
+          {
+            "name": "6寸 2-3人份",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "8寸 4-6人份",
+            "price": 40,
+            "priceDeltaCents": 4000
+          },
+          {
+            "name": "10寸 8-10人份",
+            "price": 80,
+            "priceDeltaCents": 8000
+          }
         ],
-        "filling": ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"],
-        "card": ["需要", "不需要"],
-        "candle": ["数字蜡烛", "长条蜡烛", "无需蜡烛"],
-        "mention": ["需要", "不需要"],
+        "filling": [
+          "桑椹莓莓",
+          "芋泥啵啵",
+          "布丁燕麦脆"
+        ],
+        "card": [
+          "需要",
+          "不需要"
+        ],
+        "candle": [
+          "数字蜡烛",
+          "长条蜡烛",
+          "无需蜡烛"
+        ],
+        "mention": [
+          "需要",
+          "不需要"
+        ],
         "packaging": [
-          { "name": "礼盒", "price": 0 },
-          { "name": "保冷包", "price": 5 }
+          {
+            "name": "礼盒",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "保冷包",
+            "price": 5,
+            "priceDeltaCents": 500
+          }
         ],
         "cream": [
-          { "name": "无需增量", "price": 0 },
-          { "name": "加奶油1份", "price": 8 }
+          {
+            "name": "无需增量",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "加奶油1份",
+            "price": 8,
+            "priceDeltaCents": 800
+          }
         ]
       },
       "createdAt": 1716500000000,
-      "updatedAt": 1716500000000
+      "updatedAt": 1716500000000,
+      "priceCents": 33800,
+      "searchText": "巧克力浓郁 6寸"
     },
     {
       "name": "抹茶红豆",
@@ -198,25 +462,69 @@
       "desc": "6寸",
       "specConfig": {
         "size": [
-          { "name": "6寸 2-3人份", "price": 0 },
-          { "name": "8寸 4-6人份", "price": 40 },
-          { "name": "10寸 8-10人份", "price": 80 }
+          {
+            "name": "6寸 2-3人份",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "8寸 4-6人份",
+            "price": 40,
+            "priceDeltaCents": 4000
+          },
+          {
+            "name": "10寸 8-10人份",
+            "price": 80,
+            "priceDeltaCents": 8000
+          }
         ],
-        "filling": ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"],
-        "card": ["需要", "不需要"],
-        "candle": ["数字蜡烛", "长条蜡烛", "无需蜡烛"],
-        "mention": ["需要", "不需要"],
+        "filling": [
+          "桑椹莓莓",
+          "芋泥啵啵",
+          "布丁燕麦脆"
+        ],
+        "card": [
+          "需要",
+          "不需要"
+        ],
+        "candle": [
+          "数字蜡烛",
+          "长条蜡烛",
+          "无需蜡烛"
+        ],
+        "mention": [
+          "需要",
+          "不需要"
+        ],
         "packaging": [
-          { "name": "礼盒", "price": 0 },
-          { "name": "保冷包", "price": 5 }
+          {
+            "name": "礼盒",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "保冷包",
+            "price": 5,
+            "priceDeltaCents": 500
+          }
         ],
         "cream": [
-          { "name": "无需增量", "price": 0 },
-          { "name": "加奶油1份", "price": 8 }
+          {
+            "name": "无需增量",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "加奶油1份",
+            "price": 8,
+            "priceDeltaCents": 800
+          }
         ]
       },
       "createdAt": 1716500000000,
-      "updatedAt": 1716500000000
+      "updatedAt": 1716500000000,
+      "priceCents": 29800,
+      "searchText": "抹茶红豆 6寸"
     },
     {
       "name": "柠檬清新",
@@ -229,25 +537,69 @@
       "desc": "6寸",
       "specConfig": {
         "size": [
-          { "name": "6寸 2-3人份", "price": 0 },
-          { "name": "8寸 4-6人份", "price": 40 },
-          { "name": "10寸 8-10人份", "price": 80 }
+          {
+            "name": "6寸 2-3人份",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "8寸 4-6人份",
+            "price": 40,
+            "priceDeltaCents": 4000
+          },
+          {
+            "name": "10寸 8-10人份",
+            "price": 80,
+            "priceDeltaCents": 8000
+          }
         ],
-        "filling": ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"],
-        "card": ["需要", "不需要"],
-        "candle": ["数字蜡烛", "长条蜡烛", "无需蜡烛"],
-        "mention": ["需要", "不需要"],
+        "filling": [
+          "桑椹莓莓",
+          "芋泥啵啵",
+          "布丁燕麦脆"
+        ],
+        "card": [
+          "需要",
+          "不需要"
+        ],
+        "candle": [
+          "数字蜡烛",
+          "长条蜡烛",
+          "无需蜡烛"
+        ],
+        "mention": [
+          "需要",
+          "不需要"
+        ],
         "packaging": [
-          { "name": "礼盒", "price": 0 },
-          { "name": "保冷包", "price": 5 }
+          {
+            "name": "礼盒",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "保冷包",
+            "price": 5,
+            "priceDeltaCents": 500
+          }
         ],
         "cream": [
-          { "name": "无需增量", "price": 0 },
-          { "name": "加奶油1份", "price": 8 }
+          {
+            "name": "无需增量",
+            "price": 0,
+            "priceDeltaCents": 0
+          },
+          {
+            "name": "加奶油1份",
+            "price": 8,
+            "priceDeltaCents": 800
+          }
         ]
       },
       "createdAt": 1716500000000,
-      "updatedAt": 1716500000000
+      "updatedAt": 1716500000000,
+      "priceCents": 28800,
+      "searchText": "柠檬清新 6寸"
     }
   ]
 }

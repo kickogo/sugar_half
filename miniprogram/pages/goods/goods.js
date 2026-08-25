@@ -13,6 +13,10 @@ function optionName(option) {
   return typeof option === 'string' ? option : option && option.name;
 }
 
+function formatMoney(cents) {
+  return (cents / 100).toFixed(2);
+}
+
 function defaultSpec(specConfig) {
   return SPEC_KEYS.reduce((result, key) => {
     const options = specConfig && specConfig[key];
@@ -39,6 +43,9 @@ Page({
     searchText: '',
     activeCategory: 'all',
     loading: false,
+    loadingMore: false,
+    hasMore: true,
+    nextCursor: null,
     loadError: '',
     addingToCart: false,
     categories: [
@@ -50,36 +57,57 @@ Page({
       { id: 'giftbox', name: '礼盒套装' },
       { id: 'seasonal', name: '时令鲜果' }
     ],
-    allGoods: [],
     filteredGoods: [],
     showSpecPopup: false,
     currentItem: null,
     specOptions: {},
     selectedSpec: {},
-    totalPrice: 0,
+    totalPrice: '0.00',
+    totalPriceCents: 0,
     currentSpecCore: '',
     currentSpecExtra: ''
   },
 
   onLoad: function() {
+    this.requestVersion = 0;
+    this.searchTimer = null;
     this.loadGoods();
   },
 
-  loadGoods: function() {
-    if (this.data.loading) return;
-    this.setData({ loading: true, loadError: '' });
-    wx.cloud.callFunction({ name: 'getGoodsList' })
+  onUnload: function() {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.requestVersion += 1;
+  },
+
+  loadGoods: function(options = {}) {
+    const append = options.append === true;
+    if (append && (this.data.loading || this.data.loadingMore || !this.data.hasMore)) return;
+    const version = append ? this.requestVersion : ++this.requestVersion;
+    this.setData(append
+      ? { loadingMore: true, loadError: '' }
+      : { loading: true, loadingMore: false, loadError: '', filteredGoods: [], nextCursor: null, hasMore: true });
+    return wx.cloud.callFunction({
+      name: 'getGoodsList',
+      data: {
+        category: this.data.activeCategory === 'all' ? undefined : this.data.activeCategory,
+        keyword: String(this.data.searchText || '').trim(),
+        cursor: append ? this.data.nextCursor : undefined,
+        pageSize: 20
+      }
+    })
       .then(res => {
+        if (version !== this.requestVersion) return;
         const result = res && res.result;
-        if (!result || !result.success || !Array.isArray(result.data)) {
+        const page = result && result.data;
+        if (!result || !result.success || !page || !Array.isArray(page.items)) {
           throw new Error(result && result.errMsg ? result.errMsg : '商品加载失败');
         }
-        const allGoods = result.data.map(item => ({
+        const incoming = page.items.map(item => ({
           id: item.goodsId,
           goodsId: item.goodsId,
           name: item.name,
           desc: item.desc,
-          price: item.price,
+          price: item.priceText || formatMoney(item.priceCents),
           priceCents: item.priceCents,
           image: item.imageUrl,
           imageUrl: item.imageUrl,
@@ -87,18 +115,25 @@ Page({
           category: item.category,
           specConfig: item.specConfig
         }));
-        this.setData({ allGoods, loading: false });
-        this.filterGoods();
+        const merged = append ? [...this.data.filteredGoods, ...incoming] : incoming;
+        const seen = new Set();
+        const filteredGoods = merged.filter(item => !seen.has(item.goodsId) && seen.add(item.goodsId));
+        this.setData({ filteredGoods, loading: false, loadingMore: false, nextCursor: page.nextCursor, hasMore: page.hasMore === true });
       })
       .catch(error => {
+        if (version !== this.requestVersion) return;
         console.error('[goods] [loadGoods] 失败:', error);
-        this.setData({ loading: false, loadError: '商品加载失败，请点击重试', allGoods: [], filteredGoods: [] });
+        this.setData({ loading: false, loadingMore: false, loadError: '商品加载失败，请点击重试' });
       });
+  },
+
+  onLoadMore: function() {
+    this.loadGoods({ append: true });
   },
 
   onCartIconTap: function(e) {
     const goodsId = e.currentTarget.dataset.id;
-    const item = this.data.allGoods.find(goods => goods.goodsId === goodsId);
+    const item = this.data.filteredGoods.find(goods => goods.goodsId === goodsId);
     if (!item || !item.specConfig) {
       wx.showToast({ title: '商品规格暂不可用', icon: 'none' });
       return;
@@ -114,7 +149,8 @@ Page({
       currentItem: item,
       specOptions: item.specConfig,
       selectedSpec,
-      totalPrice: item.price,
+      totalPrice: formatMoney(item.priceCents),
+      totalPriceCents: item.priceCents,
       currentSpecCore: lines.core,
       currentSpecExtra: lines.extra
     });
@@ -138,15 +174,18 @@ Page({
     const item = this.data.currentItem;
     if (!item) return;
     const { selectedSpec, specOptions } = this.data;
-    let total = item.price;
+    let totalCents = item.priceCents;
     for (const key of ['size', 'packaging', 'cream']) {
       const options = specOptions[key] || [];
       const selected = options.find(option => optionName(option) === selectedSpec[key]);
-      if (selected && typeof selected === 'object' && Number.isFinite(selected.price)) {
-        total += selected.price;
+      if (selected && typeof selected === 'object') {
+        const delta = Number.isSafeInteger(selected.priceDeltaCents)
+          ? selected.priceDeltaCents
+          : Math.round((selected.price || 0) * 100);
+        totalCents += delta;
       }
     }
-    this.setData({ totalPrice: Math.round(total * 100) / 100 });
+    this.setData({ totalPriceCents: totalCents, totalPrice: formatMoney(totalCents) });
   },
 
   onCloseSpecPopup: function() {
@@ -181,23 +220,17 @@ Page({
   },
 
   onCategoryTap: function(e) {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
     this.setData({ activeCategory: e.currentTarget.dataset.id });
-    this.filterGoods();
+    this.loadGoods();
   },
 
   onSearchInput: function(e) {
     this.setData({ searchText: e.detail.value });
-    this.filterGoods();
-  },
-
-  filterGoods: function() {
-    const { allGoods, activeCategory, searchText } = this.data;
-    const query = String(searchText || '').trim().toLowerCase();
-    const filteredGoods = allGoods.filter(item => {
-      const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
-      const matchesQuery = !query || `${item.name} ${item.desc}`.toLowerCase().includes(query);
-      return matchesCategory && matchesQuery;
-    });
-    this.setData({ filteredGoods });
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.loadGoods(), 300);
   }
 });

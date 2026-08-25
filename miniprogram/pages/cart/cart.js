@@ -1,24 +1,6 @@
 // pages/cart/cart.js
-// 规格选项（与 goods.js 保持一致）
-const SPEC_OPTIONS = {
-  size: [
-    { name: '6寸 2-3人份', price: 0 },
-    { name: '8寸 4-6人份', price: 40 },
-    { name: '10寸 8-10人份', price: 80 }
-  ],
-  filling: ['桑椹莓莓', '芋泥啵啵', '布丁燕麦脆'],
-  card: ['需要', '不需要'],
-  candle: ['数字蜡烛', '长条蜡烛', '无需蜡烛'],
-  mention: ['需要', '不需要'],
-  packaging: [
-    { name: '礼盒', price: 0 },
-    { name: '保冷包', price: 5 }
-  ],
-  cream: [
-    { name: '无需增量', price: 0 },
-    { name: '加奶油1份', price: 8 }
-  ]
-};
+// 规格只使用云端商品 DTO，不在客户端提供购买兜底。
+const SPEC_KEYS = ['size', 'filling', 'card', 'candle', 'mention', 'packaging', 'cream'];
 const PREFERRED_DEFAULTS = {
   card: '不需要',
   candle: '数字蜡烛',
@@ -26,6 +8,18 @@ const PREFERRED_DEFAULTS = {
   packaging: '礼盒',
   cream: '无需增量'
 };
+
+function optionName(option) {
+  return typeof option === 'string' ? option : option && option.name;
+}
+
+function isSelectableSpec(spec, specConfig) {
+  return Boolean(spec && specConfig && SPEC_KEYS.every(key => (
+    typeof spec[key] === 'string' &&
+    Array.isArray(specConfig[key]) &&
+    specConfig[key].some(option => optionName(option) === spec[key])
+  )));
+}
 
 Page({
   data: {
@@ -37,20 +31,12 @@ Page({
     loading: false,
 
     // 规格选项（复用 goods.js 的规格数据）
-    specOptions: SPEC_OPTIONS,
+    specOptions: {},
 
     // 规格弹窗状态
     showSpecPopup: false,
     currentEditItem: null,
-    selectedSpec: {
-      size: '6寸 2-3人份',
-      filling: '桑椹莓莓',
-      card: '不需要',
-      candle: '数字蜡烛',
-      mention: '不需要',
-      packaging: '礼盒',
-      cream: '无需增量'
-    },
+    selectedSpec: {},
     currentSpecCore: '',
     currentSpecExtra: '',
     editTotalPrice: 0,
@@ -123,24 +109,24 @@ Page({
   parseSpecToSelectedSpec: function(specStr) {
     if (!specStr) return null;
     const parts = specStr.split(' · ');
+    if (parts.length !== SPEC_KEYS.length || parts.some(part => !part)) return null;
     return {
-      size: parts[0] || '6寸 2-3人份',
-      filling: parts[1] || '桑椹莓莓',
-      card: parts[2] || '不需要',
-      candle: parts[3] || '数字蜡烛',
-      mention: parts[4] || '不需要',
-      packaging: parts[5] || '礼盒',
-      cream: parts[6] || '无需增量'
+      size: parts[0],
+      filling: parts[1],
+      card: parts[2],
+      candle: parts[3],
+      mention: parts[4],
+      packaging: parts[5],
+      cream: parts[6]
     };
   },
 
   createDefaultSpec: function(specOptions) {
-    const nameOf = option => typeof option === 'string' ? option : option && option.name;
-    return Object.keys(SPEC_OPTIONS).reduce((result, key) => {
+    return SPEC_KEYS.reduce((result, key) => {
       const options = specOptions[key] || [];
       const preferred = PREFERRED_DEFAULTS[key];
-      const preferredOption = options.find(option => nameOf(option) === preferred);
-      result[key] = nameOf(preferredOption || options[0]) || '';
+      const preferredOption = options.find(option => optionName(option) === preferred);
+      result[key] = optionName(preferredOption || options[0]) || '';
       return result;
     }, {});
   },
@@ -150,14 +136,16 @@ Page({
     const item = this.data.currentEditItem;
     if (!item) return 0;
     const { selectedSpec, specOptions } = this.data;
-    let total = Number.isFinite(item.basePrice) ? item.basePrice : item.price;
+    let totalCents = Number.isSafeInteger(item.basePriceCents)
+      ? item.basePriceCents
+      : Math.round(Number(item.basePrice || item.price || 0) * 100);
     const sizeOpt = specOptions.size.find(s => s.name === selectedSpec.size);
-    if (sizeOpt) total += sizeOpt.price;
+    if (sizeOpt) totalCents += Number.isSafeInteger(sizeOpt.priceDeltaCents) ? sizeOpt.priceDeltaCents : Math.round(Number(sizeOpt.price || 0) * 100);
     const packOpt = specOptions.packaging.find(p => p.name === selectedSpec.packaging);
-    if (packOpt) total += packOpt.price;
+    if (packOpt) totalCents += Number.isSafeInteger(packOpt.priceDeltaCents) ? packOpt.priceDeltaCents : Math.round(Number(packOpt.price || 0) * 100);
     const creamOpt = specOptions.cream.find(c => c.name === selectedSpec.cream);
-    if (creamOpt) total += creamOpt.price;
-    total = Math.round(total * 100) / 100;
+    if (creamOpt) totalCents += Number.isSafeInteger(creamOpt.priceDeltaCents) ? creamOpt.priceDeltaCents : Math.round(Number(creamOpt.price || 0) * 100);
+    const total = (totalCents / 100).toFixed(2);
     this.setData({ editTotalPrice: total });
     return total;
   },
@@ -241,31 +229,33 @@ Page({
     if (!item) return;
 
     // 解析现有规格为 selectedSpec
+    if (!item.specConfig) {
+      wx.showToast({ title: '商品规格已变更，请刷新后重试', icon: 'none' });
+      return;
+    }
+    const specOptions = item.specConfig;
     const parsedSpec = item.specData || this.parseSpecToSelectedSpec(item.spec);
-    const selectedSpec = parsedSpec || this.data.selectedSpec;
+    if (!isSelectableSpec(parsedSpec, specOptions) || !Number.isSafeInteger(item.currentBasePriceCents)) {
+      wx.showToast({ title: '当前规格已失效，请删除后重新选购', icon: 'none' });
+      return;
+    }
+    const selectedSpec = parsedSpec;
     const coreSpec = `${selectedSpec.size} · ${selectedSpec.filling}`;
     const extraSpec = `${selectedSpec.card} · ${selectedSpec.candle} · ${selectedSpec.mention} · ${selectedSpec.packaging} · ${selectedSpec.cream}`;
 
-    // 计算当前规格价格
-    const specOptions = item.specConfig || SPEC_OPTIONS;
-    let total = Number.isFinite(item.basePrice) ? item.basePrice : item.price;
-    const sizeOpt = specOptions.size.find(s => s.name === selectedSpec.size);
-    if (sizeOpt) total += sizeOpt.price;
-    const packOpt = specOptions.packaging.find(p => p.name === selectedSpec.packaging);
-    if (packOpt) total += packOpt.price;
-    const creamOpt = specOptions.cream.find(c => c.name === selectedSpec.cream);
-    if (creamOpt) total += creamOpt.price;
+    const editableItem = { ...item, basePriceCents: item.currentBasePriceCents };
 
     this.setData({
       showSpecPopup: true,
-      currentEditItem: item,
+      currentEditItem: editableItem,
       specOptions,
       selectedSpec,
       currentSpecCore: coreSpec,
       currentSpecExtra: extraSpec,
-      editTotalPrice: total,
+      editTotalPrice: Number.isSafeInteger(item.priceCents) ? (item.priceCents / 100).toFixed(2) : Number(item.price || 0).toFixed(2),
       isRecommendAdd: false
     });
+    this.calcEditTotalPrice();
   },
 
   // 点击推荐商品卡片 → 打开规格弹窗（加入购物车模式）
@@ -274,8 +264,16 @@ Page({
     const item = this.data.recommendItems.find(g => g.goodsId === goodsId);
     if (!item) return;
 
-    const specOptions = item.specConfig || SPEC_OPTIONS;
+    if (!item.specConfig) {
+      wx.showToast({ title: '商品规格暂不可用', icon: 'none' });
+      return;
+    }
+    const specOptions = item.specConfig;
     const selectedSpec = this.createDefaultSpec(specOptions);
+    if (!isSelectableSpec(selectedSpec, specOptions)) {
+      wx.showToast({ title: '商品规格配置不完整', icon: 'none' });
+      return;
+    }
     const coreSpec = `${selectedSpec.size} · ${selectedSpec.filling}`;
     const extraSpec = `${selectedSpec.card} · ${selectedSpec.candle} · ${selectedSpec.mention} · ${selectedSpec.packaging} · ${selectedSpec.cream}`;
 
@@ -287,7 +285,7 @@ Page({
       selectedSpec,
       currentSpecCore: coreSpec,
       currentSpecExtra: extraSpec,
-      editTotalPrice: item.price
+      editTotalPrice: Number.isSafeInteger(item.priceCents) ? (item.priceCents / 100).toFixed(2) : item.price
     });
   },
 
@@ -450,16 +448,17 @@ Page({
 
   // 计算总价（实时）
   calculateTotal: function() {
-    let total = 0;
+    let totalCents = 0;
     let count = 0;
     this.data.cartItems.forEach(item => {
       if (item.checked) {
-        total += item.price * item.quantity;
+        const priceCents = Number.isSafeInteger(item.priceCents) ? item.priceCents : Math.round(item.price * 100);
+        totalCents += priceCents * item.quantity;
         count += item.quantity;
       }
     });
     this.setData({
-      totalPrice: total,
+      totalPrice: (totalCents / 100).toFixed(2),
       selectedCount: count
     });
   },

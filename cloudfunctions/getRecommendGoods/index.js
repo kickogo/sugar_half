@@ -3,7 +3,7 @@ const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
 const db = cloud.database();
-const _ = db.command;
+const { normalizeGoods } = require('./core');
 
 /**
  * 获取推荐商品列表
@@ -21,30 +21,30 @@ exports.main = async (event, context) => {
       .where({ status: 1 })
       .orderBy('isRecommend', 'desc')
       .orderBy('buyCount', 'desc')
+      .orderBy('_id', 'asc')
       .limit(limit)
       .get();
 
-    const recommendItems = allRes.data || [];
+    const recommendItems = (allRes.data || []).map(normalizeGoods);
+
+    const newRes = await db.collection('goods')
+      .where({ status: 1 })
+      .orderBy('createdAt', 'desc')
+      .orderBy('_id', 'asc')
+      .limit(limit)
+      .get();
+    const newProducts = (newRes.data || []).map(normalizeGoods);
 
     // 按规范返回：小驼峰字段，_id 映射为 goodsId
-    const result = recommendItems.slice(0, limit).map(item => ({
-      goodsId: item._id,
-      name: item.name,
-      price: item.price,
-      imageUrl: item.imageUrl,
-      desc: item.desc || item.tag || '',
-      stampText: item.stampText || '',
-      category: item.category || '',
-      specConfig: item.specConfig || null,
-      isRecommend: item.isRecommend || false
-    }));
+    const result = recommendItems.slice(0, limit);
 
     return {
       success: true,
-      data: result
+      data: result,
+      sections: { hotProducts: result, newProducts }
     };
   } catch (err) {
-    console.error('[云函数] [getRecommendGoods] 失败:', err);
-    return { success: false, errMsg: err.message || '服务器错误' };
+    console.error('[云函数] [getRecommendGoods] 失败', { code: 'INTERNAL_ERROR' });
+    return { success: false, code: 'INTERNAL_ERROR', errMsg: '首页商品加载失败，请稍后重试' };
   }
 };

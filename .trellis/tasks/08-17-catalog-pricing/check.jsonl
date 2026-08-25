@@ -1,1 +1,6 @@
-{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "检查 DTO、整数分、索引、兼容迁移和服务端查询合同"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "检查测试覆盖、输入边界和重复实现漂移"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "检查分页合并、查询重置、竞态和错误恢复"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "检查首页商品页购物车 UI 状态和微信编译门禁"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "端到端核对 goodsId、specConfig 和 priceCents 数据流"}
+{"file": ".trellis/tasks/08-17-tosweet-optimization/research/current-risk-evidence.md", "reason": "逐项确认商品多来源与计价漂移风险已关闭"}

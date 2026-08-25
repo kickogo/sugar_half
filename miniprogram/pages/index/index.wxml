@@ -73,6 +73,8 @@
     </view>
 
     <!-- 05A 人气爆款推荐 -->
+    <view class="section-wrap" wx:if="{{productsLoading}}">正在加载商品...</view>
+    <view class="section-wrap clickable" wx:if="{{productsError}}" bindtap="loadProductSections">{{productsError}}</view>
     <view class="section-wrap">
       <view class="section-header">
         <text class="goods-section-title">🔥 人气爆款 闭眼入不踩雷</text>
@@ -94,6 +96,7 @@
           </view>
         </view>
       </scroll-view>
+      <view wx:if="{{!productsLoading && !productsError && hotProducts.length === 0}}">暂无热门商品</view>
     </view>
 
     <!-- 05B 当季新品专区 -->
@@ -118,6 +121,7 @@
           </view>
         </view>
       </scroll-view>
+      <view wx:if="{{!productsLoading && !productsError && newProducts.length === 0}}">暂无新品</view>
     </view>
 
     <!-- 05C 场景化推荐 -->

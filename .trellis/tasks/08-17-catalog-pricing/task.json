@@ -3,7 +3,7 @@
   "name": "catalog-pricing",
   "title": "商品与规格计价统一",
   "description": "以 goods 集合作为商品与规格单一来源，统一页面购物车订单金额",
-  "status": "planning",
+  "status": "in_progress",
   "dev_type": null,
   "scope": null,
   "package": null,

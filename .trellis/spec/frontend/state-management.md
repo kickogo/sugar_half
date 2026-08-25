@@ -22,6 +22,67 @@
 
 购物车写入采用乐观 UI 前必须提供失败回滚；否则先等待云端确认再更新本地状态。跨页面购物车角标应由一个共享刷新入口维护，避免各页面出现不同数量。
 
-## 当前技术债
+## Scenario: Catalog filtering and cursor state
 
-首页商品、商品页商品和数据库 `goods` 目前存在多套静态数据源。优化时应以 `goods` 集合作为唯一商品源，首页只查询推荐投影，避免名称、价格、规格和图片漂移。
+### 1. Scope / Trigger
+
+- Apply when a page changes catalog category/keyword, loads another cursor page, or renders homepage goods sections.
+
+### 2. Signatures
+
+- Page state owns `category`, `keyword`, `cursor`, `hasMore`, `loading`, `error`, and a monotonically increasing request version.
+- A reset request replaces results; a load-more request appends results and advances only to the server-returned cursor.
+
+### 3. Contracts
+
+- Classification and search execute on the server. The page sends intent and renders the returned projection; it does not re-filter a static goods array.
+- Changing category or keyword increments the request version, clears pagination state, and may supersede an in-flight request.
+- A response mutates page data only when its captured version is still current. Reset requests may start while an obsolete load is pending.
+- Load-more is ignored while the current version is loading or `hasMore === false`; merge by real goods ID as a defensive guard.
+- Homepage hot/new sections come from `getRecommendGoods`; local hardcoded goods are not purchasable fallbacks.
+
+### 4. Validation & Error Matrix
+
+| Condition | Page behavior |
+| --- | --- |
+| Current-version first page succeeds with items | replace data and render content |
+| Current-version first page succeeds empty | render empty state, not error |
+| Current-version request fails | stop loading and expose retry |
+| Obsolete request succeeds or fails | ignore its data/error/loading mutations |
+| Load-more returns no next cursor | set `hasMore: false` |
+| Goods exposes `specConfig: null` | render it but disable specification purchase entry |
+
+### 5. Good/Base/Bad Cases
+
+- Good: a user changes category during a slow request; the new request starts immediately and the old response is discarded.
+- Base: scrolling appends a cursor page once and stops cleanly at the end.
+- Bad: block a reset because `loading` is true, append results from another keyword, or show a static fallback as current catalog data.
+
+### 6. Tests Required
+
+- Assert category and keyword resets supersede an in-flight request and obsolete success/failure callbacks cannot overwrite state.
+- Assert reset replaces, load-more appends, duplicate IDs do not duplicate cards, and an empty first page renders empty state.
+- Assert loading/error flags settle for the current version and retry retains the active query.
+- Verify category, search, rapid switching, touch-bottom pagination, malformed-spec display, and homepage sections in WeChat Developer Tools.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```js
+if (this.data.loading) return;
+this.setData({ goods: STATIC_GOODS.filter(matchesKeyword) });
+```
+
+#### Correct
+
+```js
+const version = ++this._requestVersion;
+const response = await fetchGoods({ category, keyword, cursor: null });
+if (version !== this._requestVersion) return;
+this.setData({ goods: response.items, cursor: response.nextCursor });
+```
+
+## 商品数据源
+
+`goods` 集合是唯一商品源。首页只查询推荐投影，商品页通过服务端分类、搜索和游标分页读取；页面不得维护可购买的静态商品或规格兜底，避免名称、价格、规格和图片漂移。

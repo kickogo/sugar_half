@@ -39,20 +39,10 @@ Page({
       { id: 6, icon: '⭐', name: '会员福利', note: '积分兑礼/会员折扣' }
     ],
 
-    // 人气爆款
-    hotProducts: [
-      { id: 1, name: '芭乐布蕾', spec: '6寸', price: '298', image: '/image/goods/商品_01.png', tag: 'HOT' },
-      { id: 2, name: '蓝莓多多', spec: '6寸', price: '328', image: '/image/goods/商品_02.png', tag: 'NEW' },
-      { id: 3, name: '茉莉玫瑰', spec: '6寸', price: '288', image: '/image/goods/商品_03.png', tag: '热卖' },
-      { id: 4, name: '芒果奶油', spec: '6寸', price: '318', image: '/image/goods/商品_04.png', tag: '热卖' }
-    ],
-
-    // 当季新品
-    newProducts: [
-      { id: 1, name: '荔枝玫瑰', spec: '6寸', price: '338', image: '/image/goods/商品_05.png', tag: 'NEW' },
-      { id: 2, name: '水蜜桃奶油', spec: '6寸', price: '328', image: '/image/goods/商品_06.png', tag: 'NEW' },
-      { id: 3, name: '车厘子双层', spec: '8英寸 · 1.5磅', price: '488', image: '/image/goods/商品_07.png', tag: 'NEW' }
-    ],
+    hotProducts: [],
+    newProducts: [],
+    productsLoading: false,
+    productsError: '',
 
     // 场景分类
     sceneItems: [
@@ -81,10 +71,37 @@ Page({
 
   onLoad: function() {
     this.loadBanners();
+    this.loadProductSections();
   },
 
   loadBanners: function() {
     // 本地图片无需转换
+  },
+
+  loadProductSections: function() {
+    if (this.data.productsLoading) return;
+    this.setData({ productsLoading: true, productsError: '' });
+    wx.cloud.callFunction({ name: 'getRecommendGoods' }).then(res => {
+      const result = res && res.result;
+      if (!result || !result.success || !result.sections) throw new Error(result && result.errMsg || '首页商品加载失败');
+      const mapItems = (items, tag) => (items || []).map(item => ({
+        id: item.goodsId,
+        goodsId: item.goodsId,
+        name: item.name,
+        spec: item.desc || '',
+        price: item.priceText || (item.priceCents / 100).toFixed(2),
+        image: item.imageUrl,
+        tag
+      }));
+      this.setData({
+        hotProducts: mapItems(result.sections.hotProducts, 'HOT'),
+        newProducts: mapItems(result.sections.newProducts, 'NEW'),
+        productsLoading: false
+      });
+    }).catch(error => {
+      console.error('[index] [loadProductSections] 失败:', error);
+      this.setData({ productsLoading: false, productsError: '商品加载失败，点击重试', hotProducts: [], newProducts: [] });
+    });
   },
 
   // 跳转商品页

@@ -22,6 +22,12 @@
       "required": true
     },
     {
+      "fieldPath": "priceCents",
+      "type": "number",
+      "description": "基础价格（分，安全整数）",
+      "required": true
+    },
+    {
       "fieldPath": "imageUrl",
       "type": "string",
       "description": "商品图片（云存储fileID）",
@@ -58,6 +64,12 @@
       "required": false
     },
     {
+      "fieldPath": "searchText",
+      "type": "string",
+      "description": "由名称和描述生成的搜索文本",
+      "required": true
+    },
+    {
       "fieldPath": "specConfig",
       "type": "object",
       "description": "规格配置（size/filling/card/candle/mention/packaging/cream）",
@@ -67,29 +79,34 @@
       "fieldPath": "createdAt",
       "type": "number",
       "description": "创建时间（时间戳）",
-      "required": false
+      "required": true
     },
     {
       "fieldPath": "updatedAt",
       "type": "number",
       "description": "更新时间（时间戳）",
-      "required": false
+      "required": true
     }
   ],
   "indexes": [
     {
-      "indexName": "category_status",
-      "fieldPaths": ["category", "status"],
+      "indexName": "status_category_buyCount_id",
+      "fieldPaths": ["status", "category", "buyCount", "_id"],
       "type": "default"
     },
     {
-      "indexName": "isRecommend",
-      "fieldPaths": ["isRecommend"],
+      "indexName": "status_recommend_buyCount_id",
+      "fieldPaths": ["status", "isRecommend", "buyCount", "_id"],
       "type": "default"
     },
     {
-      "indexName": "buyCount",
-      "fieldPaths": ["buyCount"],
+      "indexName": "status_buyCount_id",
+      "fieldPaths": ["status", "buyCount", "_id"],
+      "type": "desc"
+    },
+    {
+      "indexName": "status_createdAt_id",
+      "fieldPaths": ["status", "createdAt", "_id"],
       "type": "desc"
     }
   ]

@@ -78,7 +78,9 @@ function normalizeSpec(specInput, specConfig) {
 function optionPrice(options, selectedName) {
   if (!Array.isArray(options)) return 0;
   const selected = options.find(option => option && typeof option === 'object' && option.name === selectedName);
-  return selected && Number.isFinite(selected.price) ? selected.price : 0;
+  if (!selected) return 0;
+  if (Number.isSafeInteger(selected.priceDeltaCents) && selected.priceDeltaCents >= 0) return selected.priceDeltaCents;
+  return Number.isFinite(selected.price) && selected.price >= 0 ? Math.round(selected.price * 100) : 0;
 }
 
 function toCents(yuan) {
@@ -89,11 +91,13 @@ function toCents(yuan) {
 }
 
 function calculateUnitPriceCents(goods, spec) {
-  let cents = toCents(goods.price);
+  let cents = Number.isSafeInteger(goods.priceCents) && goods.priceCents >= 0
+    ? goods.priceCents
+    : toCents(goods.price);
   const config = goods.specConfig || {};
-  cents += toCents(optionPrice(config.size, spec.size));
-  cents += toCents(optionPrice(config.packaging, spec.packaging));
-  cents += toCents(optionPrice(config.cream, spec.cream));
+  cents += optionPrice(config.size, spec.size);
+  cents += optionPrice(config.packaging, spec.packaging);
+  cents += optionPrice(config.cream, spec.cream);
   return cents;
 }
 

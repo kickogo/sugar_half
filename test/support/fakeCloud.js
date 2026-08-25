@@ -27,8 +27,19 @@ function cloneStore(store) {
 }
 
 function matches(document, criteria) {
+  if (criteria && criteria.__command === 'and') {
+    return criteria.conditions.every(condition => matches(document, condition));
+  }
+  if (criteria && criteria.__command === 'or') {
+    return criteria.conditions.some(condition => matches(document, condition));
+  }
   return Object.entries(criteria || {}).every(([key, expected]) => {
     if (expected && expected.__command === 'in') return expected.values.includes(document[key]);
+    if (expected && expected.__command === 'lt') return document[key] < expected.value;
+    if (expected && expected.__command === 'gt') return document[key] > expected.value;
+    if (expected && expected.__command === 'regexp') {
+      return new RegExp(expected.regexp, expected.options).test(String(document[key] || ''));
+    }
     return document[key] === expected;
   });
 }
@@ -38,7 +49,11 @@ function createDatabase(initial, options = {}) {
   let nextId = 1;
   const command = {
     inc: value => ({ __command: 'inc', value }),
-    in: values => ({ __command: 'in', values })
+    in: values => ({ __command: 'in', values }),
+    lt: value => ({ __command: 'lt', value }),
+    gt: value => ({ __command: 'gt', value }),
+    and: conditions => ({ __command: 'and', conditions }),
+    or: conditions => ({ __command: 'or', conditions })
   };
 
   function maybeFail(operation, collectionName, id) {
@@ -69,16 +84,28 @@ function createDatabase(initial, options = {}) {
 
     function queryApi(criteria) {
       let limitValue = Infinity;
+      const orderings = [];
       return {
         limit(value) {
           limitValue = value;
           return this;
         },
-        orderBy() {
+        orderBy(field, direction) {
+          orderings.push({ field, direction });
           return this;
         },
         async get() {
-          const data = Array.from(documents.values()).filter(document => matches(document, criteria)).slice(0, limitValue);
+          const data = Array.from(documents.values())
+            .filter(document => matches(document, criteria))
+            .sort((left, right) => {
+              for (const ordering of orderings) {
+                if (left[ordering.field] === right[ordering.field]) continue;
+                const result = left[ordering.field] < right[ordering.field] ? -1 : 1;
+                return ordering.direction === 'desc' ? -result : result;
+              }
+              return 0;
+            })
+            .slice(0, limitValue);
           return { data: deepClone(data) };
         },
         async update({ data }) {
@@ -146,6 +173,9 @@ function createDatabase(initial, options = {}) {
 
   const database = {
     command,
+    RegExp({ regexp, options: regexpOptions }) {
+      return { __command: 'regexp', regexp, options: regexpOptions };
+    },
     collection(name) {
       return collectionApi(store, name);
     },

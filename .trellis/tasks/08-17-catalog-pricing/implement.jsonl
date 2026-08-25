@@ -1,1 +1,7 @@
-{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "CloudBase 查询、索引、整数金额、兼容迁移和事务边界"}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "商品查询与迁移的稳定响应和错误合同"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "云函数 core/handler 分层和自动化测试要求"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "分页、筛选、请求竞态、空态和错误态管理"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "小程序页面实现与编译检查"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "验证商品、规格和金额跨页面云函数数据库的一致流转"}
+{"file": ".trellis/tasks/08-17-tosweet-optimization/research/current-risk-evidence.md", "reason": "商品多来源和客户端计价的原始风险基线，实施时需按当前代码复核"}

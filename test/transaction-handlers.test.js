@@ -203,8 +203,36 @@ test('getCartList keeps legacy specs readable and exposes structured specs', asy
   assert.equal(result.data.length, 2);
   assert.equal(result.data[0].spec, '6寸 · 草莓');
   assert.equal(result.data[0].priceCents, 1250);
+  assert.equal(result.data[0].currentBasePriceCents, 29800);
+  assert.equal(result.data[0].specConfig.size[0].priceDeltaCents, 0);
   assert.deepEqual(result.data[1].specData, validSpec);
   assert.equal(result.data[1].spec, Object.values(validSpec).join(' · '));
+
+  data.goods[0].status = 0;
+  const offShelfCloud = createFakeCloud(data, { openid: 'user-a' });
+  const offShelfHandler = requireWithCloud(path.join(root, 'cloudfunctions/getCartList/index.js'), offShelfCloud);
+  const offShelfResult = await offShelfHandler.main({});
+  assert.equal(offShelfResult.data[0].specConfig, null);
+  assert.equal(offShelfResult.data[0].currentBasePriceCents, null);
+});
+
+test('getRecommendGoods returns compatible recommendations plus hot and new DTO sections', async () => {
+  const data = baseData();
+  data.goods = [
+    { ...data.goods[0], _id: 'older-hot', isRecommend: true, buyCount: 2, createdAt: 10 },
+    { ...data.goods[0], _id: 'popular', isRecommend: false, buyCount: 99, createdAt: 30 },
+    { ...data.goods[0], _id: 'newest-hot', isRecommend: true, buyCount: 1, createdAt: 40 }
+  ];
+  const cloud = createFakeCloud(data);
+  const handler = requireWithCloud(path.join(root, 'cloudfunctions/getRecommendGoods/index.js'), cloud);
+  const result = await handler.main({});
+
+  assert.equal(result.success, true);
+  assert.deepEqual(result.data.map(item => item.goodsId), ['older-hot', 'newest-hot', 'popular']);
+  assert.deepEqual(result.sections.hotProducts, result.data);
+  assert.deepEqual(result.sections.newProducts.map(item => item.goodsId), ['newest-hot', 'popular', 'older-hot']);
+  assert.equal(result.data[0].priceCents, 29800);
+  assert.equal(result.data[0].specConfig.size[0].priceDeltaCents, 0);
 });
 
 test('getGoodsList exposes real document ids and only listed goods', async () => {
@@ -222,9 +250,52 @@ test('getGoodsList exposes real document ids and only listed goods', async () =>
   const result = await handler.main({});
 
   assert.equal(result.success, true);
-  assert.deepEqual(result.data.map(item => item.goodsId), ['goods-1']);
-  assert.equal(result.data[0].goodsId, data.goods[0]._id);
-  assert.deepEqual(result.data[0].specConfig, data.goods[0].specConfig);
+  assert.deepEqual(result.data.items.map(item => item.goodsId), ['goods-1']);
+  assert.equal(result.data.items[0].goodsId, data.goods[0]._id);
+  assert.equal(result.data.items[0].specConfig.size[0].priceDeltaCents, 0);
+  assert.equal(result.data.items[0].specConfig.packaging[0].priceDeltaCents, 0);
+  assert.equal(result.data.hasMore, false);
+  assert.equal(result.data.nextCursor, null);
+});
+
+test('getGoodsList filters, searches and paginates duplicate sort values', async () => {
+  const data = baseData();
+  data.goods = [
+    { ...data.goods[0], _id: 'goods-a', name: '草莓一号', searchText: '草莓一号 清甜', category: 'birthday', buyCount: 10 },
+    { ...data.goods[0], _id: 'goods-b', name: '草莓二号', searchText: '草莓二号 清甜', category: 'birthday', buyCount: 10 },
+    { ...data.goods[0], _id: 'goods-c', name: '巧克力', searchText: '巧克力 浓郁', category: 'birthday', buyCount: 8 },
+    { ...data.goods[0], _id: 'goods-d', name: '草莓礼盒', searchText: '草莓礼盒', category: 'gift', buyCount: 99 }
+  ];
+  const cloud = createFakeCloud(data);
+  const handler = requireWithCloud(path.join(root, 'cloudfunctions/getGoodsList/index.js'), cloud);
+
+  const first = await handler.main({ category: 'birthday', keyword: '草莓', pageSize: 1 });
+  assert.equal(first.success, true);
+  assert.deepEqual(first.data.items.map(item => item.goodsId), ['goods-a']);
+  assert.equal(first.data.hasMore, true);
+
+  const second = await handler.main({ category: 'birthday', keyword: '草莓', pageSize: 1, cursor: first.data.nextCursor });
+  assert.deepEqual(second.data.items.map(item => item.goodsId), ['goods-b']);
+  assert.equal(second.data.hasMore, false);
+  assert.equal(second.data.nextCursor, null);
+
+  const empty = await handler.main({ category: 'missing' });
+  assert.deepEqual(empty.data, { items: [], nextCursor: null, hasMore: false });
+
+  const failingDatabase = {
+    command: cloud._database.command,
+    RegExp: options => cloud._database.RegExp(options),
+    collection() {
+      return {
+        where() { return this; },
+        orderBy() { return this; },
+        limit() { return this; },
+        async get() { throw new Error('query unavailable'); }
+      };
+    }
+  };
+  const failed = await handler._test.createHandler(failingDatabase)({});
+  assert.deepEqual(failed, { success: false, code: 'INTERNAL_ERROR', errMsg: '商品加载失败，请稍后重试' });
 });
 
 test('quickOrder is idempotent and only settles owned cart records', async () => {

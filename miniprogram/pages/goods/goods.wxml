@@ -24,7 +24,7 @@
     </view>
 
     <!-- 右侧商品列表 -->
-    <scroll-view class="goods-scroll" scroll-y="true">
+    <scroll-view class="goods-scroll" scroll-y="true" bindscrolltolower="onLoadMore" lower-threshold="100">
       <view class="empty-state" wx:if="{{loading}}">
         <text class="empty-text">商品加载中...</text>
       </view>
@@ -58,6 +58,8 @@
       <view class="empty-state" wx:if="{{!loading && !loadError && filteredGoods.length === 0}}">
         <text class="empty-text">暂无相关商品</text>
       </view>
+      <view class="empty-state" wx:if="{{loadingMore}}"><text class="empty-text">正在加载更多...</text></view>
+      <view class="empty-state" wx:if="{{!loading && !loadingMore && filteredGoods.length > 0 && !hasMore}}"><text class="empty-text">已经到底了</text></view>
     </scroll-view>
   </view>
 

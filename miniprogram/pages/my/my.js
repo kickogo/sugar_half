@@ -27,7 +27,7 @@ Page({
     const id = e.currentTarget.dataset.id;
     const item = this.data.menuItems.find(m => m.id === id);
     switch (id) {
-      case 1: wx.showToast({ title: '订单中心开发中', icon: 'none' }); break;
+      case 1: wx.navigateTo({ url: '/pages/orders/orders' }); break;
       case 2: wx.switchTab({ url: '/pages/cart/cart' }); break;
       case 3: wx.showToast({ title: '收货地址开发中', icon: 'none' }); break;
       case 4: wx.showToast({ title: '个人信息开发中', icon: 'none' }); break;

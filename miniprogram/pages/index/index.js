@@ -62,9 +62,10 @@ Page({
 
     // 门店信息
     storeInfo: {
-      name: 'Tosweet 甜讯蛋糕（花样城店）',
-      address: '深圳市龙华区花样城购物中心1楼',
-      hours: '10:00 - 22:00',
+      name: 'Tosweet 甜序蛋糕（木渎花样城店）',
+      address: '苏州市吴中区木渎镇花样城',
+      hours: '09:00 - 21:00',
+      coordinates: null,
       service: '支持自提 / 到店试吃 / 同城配送'
     }
   },
@@ -72,6 +73,19 @@ Page({
   onLoad: function() {
     this.loadBanners();
     this.loadProductSections();
+    this.loadStoreInfo();
+  },
+
+  loadStoreInfo: function() {
+    wx.cloud.callFunction({ name: 'orderService', data: { action: 'getConfig' } }).then(res => {
+      const result = res && res.result;
+      if (!result || !result.success) return;
+      this.setData({ storeInfo: {
+        ...this.data.storeInfo,
+        ...result.data.store,
+        hours: result.data.rules.hours
+      } });
+    }).catch(() => {});
   },
 
   loadBanners: function() {
@@ -141,11 +155,16 @@ Page({
 
   // 唤起地图导航
   goToMap: function() {
+    const store = this.data.storeInfo;
+    if (!store.coordinates) {
+      wx.showToast({ title: '门店导航坐标待发布配置', icon: 'none' });
+      return;
+    }
     wx.openLocation({
-      latitude: 22.7205,
-      longitude: 114.0579,
-      name: 'Tosweet 甜讯蛋糕（花样城店）',
-      address: '深圳市龙华区花样城购物中心1楼'
+      latitude: store.coordinates.latitude,
+      longitude: store.coordinates.longitude,
+      name: store.name,
+      address: store.address
     });
   }
 });

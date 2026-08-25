@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "order_notifications", "description": "Test notification outbox, one record per transition",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "_openid", "type": "string", "required": true },
+    { "fieldPath": "orderId", "type": "string", "required": true }, { "fieldPath": "transitionEventId", "type": "string", "required": true },
+    { "fieldPath": "eventType", "type": "string", "required": true }, { "fieldPath": "from", "type": "string", "required": false },
+    { "fieldPath": "to", "type": "string", "required": true }, { "fieldPath": "adapterMode", "type": "string", "required": true },
+    { "fieldPath": "deliveryStatus", "type": "string", "required": true }, { "fieldPath": "createdAt", "type": "number", "required": true }
+  ],
+  "indexes": [ { "indexName": "owner_order_created", "fieldPaths": ["_openid", "orderId", "createdAt"], "type": "asc" }, { "indexName": "transition_event", "fieldPaths": ["transitionEventId"], "type": "unique" } ]
+}

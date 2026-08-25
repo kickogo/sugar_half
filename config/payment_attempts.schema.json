@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "payment_attempts", "description": "Idempotent test payment attempts",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "_openid", "type": "string", "required": true },
+    { "fieldPath": "orderId", "type": "string", "required": true }, { "fieldPath": "attemptId", "type": "string", "required": true },
+    { "fieldPath": "adapterMode", "type": "string", "required": true }, { "fieldPath": "status", "type": "string", "required": true },
+    { "fieldPath": "amountCents", "type": "number", "required": true }, { "fieldPath": "transitionEventId", "type": "string", "required": true },
+    { "fieldPath": "createdAt", "type": "number", "required": true }, { "fieldPath": "confirmedAt", "type": "number", "required": true }
+  ],
+  "indexes": [ { "indexName": "owner_order_created", "fieldPaths": ["_openid", "orderId", "createdAt"], "type": "desc" }, { "indexName": "order_attempt", "fieldPaths": ["orderId", "attemptId"], "type": "unique" } ]
+}

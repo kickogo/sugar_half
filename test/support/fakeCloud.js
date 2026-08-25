@@ -36,6 +36,7 @@ function matches(document, criteria) {
   return Object.entries(criteria || {}).every(([key, expected]) => {
     if (expected && expected.__command === 'in') return expected.values.includes(document[key]);
     if (expected && expected.__command === 'lt') return document[key] < expected.value;
+    if (expected && expected.__command === 'lte') return document[key] <= expected.value;
     if (expected && expected.__command === 'gt') return document[key] > expected.value;
     if (expected && expected.__command === 'regexp') {
       return new RegExp(expected.regexp, expected.options).test(String(document[key] || ''));
@@ -47,10 +48,12 @@ function matches(document, criteria) {
 function createDatabase(initial, options = {}) {
   let store = createStore(initial);
   let nextId = 1;
+  let transactionTail = Promise.resolve();
   const command = {
     inc: value => ({ __command: 'inc', value }),
     in: values => ({ __command: 'in', values }),
     lt: value => ({ __command: 'lt', value }),
+    lte: value => ({ __command: 'lte', value }),
     gt: value => ({ __command: 'gt', value }),
     and: conditions => ({ __command: 'and', conditions }),
     or: conditions => ({ __command: 'or', conditions })
@@ -180,8 +183,17 @@ function createDatabase(initial, options = {}) {
       return collectionApi(store, name);
     },
     async startTransaction() {
+      const predecessor = transactionTail;
+      let releaseTransaction;
+      const transactionDone = new Promise(resolve => { releaseTransaction = resolve; });
+      transactionTail = predecessor.then(() => transactionDone);
+      await predecessor;
       const transactionStore = cloneStore(store);
       let closed = false;
+      function close() {
+        closed = true;
+        releaseTransaction();
+      }
       return {
         collection(name) {
           if (closed) throw new Error('Transaction is closed');
@@ -190,10 +202,10 @@ function createDatabase(initial, options = {}) {
         async commit() {
           if (closed) throw new Error('Transaction is closed');
           store = transactionStore;
-          closed = true;
+          close();
         },
         async rollback() {
-          closed = true;
+          if (!closed) close();
         }
       };
     },

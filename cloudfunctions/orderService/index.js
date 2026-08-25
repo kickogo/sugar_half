@@ -1,0 +1,358 @@
+'use strict';
+
+const https = require('https');
+const cloud = require('wx-server-sdk');
+const {
+  BusinessError,
+  FULFILLMENT_TYPES,
+  PAYMENT_TTL_MS,
+  STORE,
+  deliveryFee,
+  decodeOrderCursor,
+  deterministicId,
+  eventDocumentId,
+  encodeOrderCursor,
+  fullAddress,
+  generateSlots,
+  nextStatus,
+  normalizeAddress,
+  normalizeLegacyOrder,
+  normalizePageSize,
+  orderDocumentId,
+  publicCapabilities,
+  validateId,
+  validateRequestId,
+  validateSlot,
+  validStoreCoordinates
+} = require('./core');
+const { pricedOrderItem } = require('./pricing');
+
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const db = cloud.database();
+const command = db.command;
+
+function responseError(error) {
+  const business = error instanceof BusinessError;
+  const code = business ? error.code : 'INTERNAL_ERROR';
+  console.error('[云函数] [orderService] failed', { code });
+  return { success: false, code, errMsg: business ? error.message : '订单服务暂时不可用，请稍后重试' };
+}
+
+function getStoreSnapshot() {
+  const latitude = Number(process.env.STORE_LATITUDE);
+  const longitude = Number(process.env.STORE_LONGITUDE);
+  return {
+    ...STORE,
+    coordinates: validStoreCoordinates(process.env) ? { latitude, longitude } : null
+  };
+}
+
+function httpsJson(url, timeoutMs = 5000) {
+  return new Promise((resolve, reject) => {
+    const request = https.get(url, { timeout: timeoutMs }, result => {
+      let body = '';
+      result.setEncoding('utf8');
+      result.on('data', chunk => { body += chunk; });
+      result.on('end', () => {
+        if (result.statusCode < 200 || result.statusCode >= 300) return reject(new Error('HTTP_STATUS'));
+        try { resolve(JSON.parse(body)); } catch (_) { reject(new Error('INVALID_JSON')); }
+      });
+    });
+    request.on('timeout', () => request.destroy(new Error('TIMEOUT')));
+    request.on('error', reject);
+  });
+}
+
+async function tencentRoute(address) {
+  const key = process.env.TENCENT_MAP_KEY;
+  const store = getStoreSnapshot();
+  if (!key || !store.coordinates) throw new BusinessError('ROUTE_UNAVAILABLE', '配送路线服务尚未配置，请选择到店自提');
+  const geocodeUrl = new URL('https://apis.map.qq.com/ws/geocoder/v1/');
+  geocodeUrl.searchParams.set('key', key);
+  geocodeUrl.searchParams.set('address', fullAddress(address));
+  geocodeUrl.searchParams.set('policy', '0');
+  const geocode = await httpsJson(geocodeUrl);
+  const result = geocode && geocode.status === 0 && geocode.result;
+  const destinationLatitude = result && result.location && Number(result.location.lat);
+  const destinationLongitude = result && result.location && Number(result.location.lng);
+  if (!result || !Number.isFinite(destinationLatitude) || !Number.isFinite(destinationLongitude)
+    || Number(result.reliability) < 7 || Number(result.level) < 9) {
+    throw new BusinessError('INVALID_ADDRESS', '地址定位不够准确，请补充门牌号后重试');
+  }
+  const routeUrl = new URL('https://apis.map.qq.com/ws/direction/v1/driving/');
+  routeUrl.searchParams.set('key', key);
+  routeUrl.searchParams.set('from', `${store.coordinates.latitude},${store.coordinates.longitude}`);
+  routeUrl.searchParams.set('to', `${destinationLatitude},${destinationLongitude}`);
+  const route = await httpsJson(routeUrl);
+  const candidate = route && route.status === 0 && route.result && Array.isArray(route.result.routes) && route.result.routes[0];
+  const meters = candidate && Number(candidate.distance);
+  if (!Number.isSafeInteger(meters) || meters < 1) throw new BusinessError('ROUTE_UNAVAILABLE', '暂时无法规划配送驾车路线');
+  return {
+    ...deliveryFee(meters),
+    destination: { latitude: destinationLatitude, longitude: destinationLongitude },
+    provider: 'tencent',
+    mode: 'DRIVING',
+    testMode: false
+  };
+}
+
+async function quoteRoute(address) {
+  const mode = process.env.ROUTE_ADAPTER === 'tencent' ? 'tencent' : 'test';
+  if (mode === 'tencent') {
+    try { return await tencentRoute(address); } catch (error) {
+      if (error instanceof BusinessError) throw error;
+      throw new BusinessError('ROUTE_UNAVAILABLE', '配送路线服务暂时不可用，请稍后重试或选择自提');
+    }
+  }
+  const configured = Number(process.env.TEST_ROUTE_DISTANCE_METERS || 5000);
+  if (!Number.isSafeInteger(configured)) throw new BusinessError('ROUTE_UNAVAILABLE', '测试距离配置无效');
+  return { ...deliveryFee(configured), destination: null, provider: 'test-fixture', mode: 'DRIVING', testMode: true };
+}
+
+async function document(collection, id, source = db) {
+  try {
+    const result = await source.collection(collection).doc(id).get();
+    return result.data || null;
+  } catch (_) { return null; }
+}
+
+async function ownedOrder(orderId, openid, source = db) {
+  const order = await document('orders', validateId(orderId, '订单ID'), source);
+  if (!order || order._openid !== openid) throw new BusinessError('FORBIDDEN', '订单不存在或无权访问');
+  return order;
+}
+
+async function buildItems(source, openid, cartItemIds) {
+  const items = [];
+  for (const rawId of cartItemIds) {
+    const cartItemId = validateId(rawId, '购物车记录');
+    const cart = await document('cart', cartItemId, source);
+    if (!cart || cart._openid !== openid) throw new BusinessError('FORBIDDEN', '购物车商品不存在或无权结算');
+    const goods = await document('goods', cart.goodsId, source);
+    if (!goods || goods.status !== 1) throw new BusinessError('GOODS_OFF_SHELF', '商品已下架或不存在');
+    items.push({ cartItemId, ...pricedOrderItem({ ...goods, _id: cart.goodsId }, cart.spec || cart.specText, cart.quantity) });
+  }
+  return items;
+}
+
+function validateCartIds(value) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 20 || new Set(value).size !== value.length) {
+    throw new BusinessError('INVALID_ARGUMENT', '请选择1-20项不重复的购物车商品');
+  }
+  return value.map(id => validateId(id, '购物车记录'));
+}
+
+function publicOrder(order, now = Date.now()) {
+  const normalized = normalizeLegacyOrder(order, now);
+  delete normalized._openid;
+  return normalized;
+}
+
+async function createOrder(event, openid) {
+  const requestId = validateRequestId(event.requestId);
+  const orderId = orderDocumentId(openid, requestId);
+  const existing = await document('orders', orderId);
+  if (existing && existing._openid === openid) return { order: publicOrder(existing), idempotentReplay: true };
+
+  const cartItemIds = validateCartIds(event.cartItemIds);
+  if (!FULFILLMENT_TYPES.includes(event.fulfillmentType)) throw new BusinessError('INVALID_FULFILLMENT', '请选择有效履约方式');
+  const now = Date.now();
+  const scheduleSlot = validateSlot(event.scheduleSlot, now);
+  const address = event.fulfillmentType === 'DELIVERY' ? normalizeAddress(event.address) : null;
+  const route = address ? await quoteRoute(address) : null;
+
+  const transaction = await db.startTransaction();
+  try {
+    const replay = await document('orders', orderId, transaction);
+    if (replay) {
+      await transaction.rollback();
+      return { order: publicOrder(replay), idempotentReplay: true };
+    }
+    const items = await buildItems(transaction, openid, cartItemIds);
+    const subtotalCents = items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
+    const deliveryFeeCents = route ? route.deliveryFeeCents : 0;
+    const statusEventId = eventDocumentId(orderId, 'created');
+    const capabilities = publicCapabilities(process.env);
+    const order = {
+      _openid: openid,
+      requestId,
+      items: items.map(({ cartItemId, ...item }) => item),
+      subtotalCents,
+      deliveryFeeCents,
+      totalPriceCents: subtotalCents + deliveryFeeCents,
+      totalPrice: (subtotalCents + deliveryFeeCents) / 100,
+      fulfillmentType: event.fulfillmentType,
+      storeSnapshot: getStoreSnapshot(),
+      addressSnapshot: address ? { ...address, coordinates: route.destination } : null,
+      address: address || {},
+      phone: address ? address.phone : '',
+      scheduleSlot,
+      routeSnapshot: route,
+      paymentMode: capabilities.paymentMode,
+      notificationMode: capabilities.notificationMode,
+      status: 'PENDING_PAY',
+      statusHistory: [{ from: null, to: 'PENDING_PAY', at: now, source: 'customer', eventId: statusEventId }],
+      version: 1,
+      expiresAt: now + PAYMENT_TTL_MS,
+      createdAt: now,
+      updatedAt: now
+    };
+    await transaction.collection('orders').doc(orderId).set({ data: order });
+    for (const item of items) await transaction.collection('cart').doc(item.cartItemId).remove();
+    await transaction.collection('order_notifications').doc(statusEventId).set({ data: {
+      _openid: openid, orderId, transitionEventId: statusEventId, eventType: 'ORDER_STATUS_CHANGED',
+      from: null, to: 'PENDING_PAY', adapterMode: 'test', deliveryStatus: 'TEST_RECORDED', createdAt: now
+    } });
+    await transaction.commit();
+    return { order: publicOrder({ ...order, _id: orderId }), idempotentReplay: false };
+  } catch (error) {
+    await transaction.rollback();
+    const replay = await document('orders', orderId);
+    if (replay && replay._openid === openid) return { order: publicOrder(replay), idempotentReplay: true };
+    throw error;
+  }
+}
+
+async function transition(orderId, openid, action, eventId, source) {
+  const safeEventId = validateRequestId(eventId);
+  const transaction = await db.startTransaction();
+  try {
+    const order = await ownedOrder(orderId, openid, transaction);
+    const transitionId = eventDocumentId(orderId, safeEventId);
+    if ((order.statusHistory || []).some(item => item.eventId === transitionId)) {
+      await transaction.rollback();
+      return { order: publicOrder(order), idempotentReplay: true };
+    }
+    const to = nextStatus(order, action);
+    const now = Date.now();
+    if (action === 'pay' && now >= order.expiresAt) throw new BusinessError('ORDER_EXPIRED', '订单已超过支付有效期');
+    const history = [...(order.statusHistory || []), { from: order.status, to, at: now, source, eventId: transitionId }];
+    const dates = to === 'PAID' ? { paidAt: now } : to === 'CANCELLED' ? { cancelledAt: now } : to === 'FINISHED' ? { finishedAt: now } : {};
+    await transaction.collection('orders').doc(orderId).update({ data: {
+      status: to, statusHistory: history, version: (order.version || 0) + 1, updatedAt: now, ...dates
+    } });
+    if (to === 'PAID') {
+      for (const item of order.items || []) {
+        await transaction.collection('goods').doc(item.goodsId).update({ data: { buyCount: command.inc(item.quantity), updatedAt: now } });
+      }
+    }
+    await transaction.collection('order_notifications').doc(transitionId).set({ data: {
+      _openid: openid, orderId, transitionEventId: transitionId, eventType: 'ORDER_STATUS_CHANGED',
+      from: order.status, to, adapterMode: 'test', deliveryStatus: 'TEST_RECORDED', createdAt: now
+    } });
+    if (action === 'pay') {
+      await transaction.collection('payment_attempts').doc(deterministicId('pay', orderId, safeEventId)).set({ data: {
+        _openid: openid, orderId, attemptId: safeEventId, adapterMode: 'test', status: 'CONFIRMED',
+        transitionEventId: transitionId, amountCents: order.totalPriceCents, createdAt: now, confirmedAt: now
+      } });
+    }
+    await transaction.commit();
+    return { order: publicOrder({ ...order, status: to, statusHistory: history, version: (order.version || 0) + 1, updatedAt: now, ...dates }), idempotentReplay: false };
+  } catch (error) {
+    await transaction.rollback();
+    if (!(error instanceof BusinessError)) {
+      const current = await ownedOrder(orderId, openid);
+      const transitionId = eventDocumentId(orderId, safeEventId);
+      if ((current.statusHistory || []).some(item => item.eventId === transitionId)) return { order: publicOrder(current), idempotentReplay: true };
+    }
+    throw error;
+  }
+}
+
+async function expireIfNeeded(order, openid) {
+  if (order.status !== 'PENDING_PAY' || Date.now() < order.expiresAt) return order;
+  const eventId = `expire_${String(order.expiresAt)}`;
+  try { return (await transition(order._id, openid, 'expire', eventId, 'system')).order; }
+  catch (error) {
+    if (error instanceof BusinessError && error.code === 'INVALID_ORDER_TRANSITION') return publicOrder(await ownedOrder(order._id, openid));
+    throw error;
+  }
+}
+
+async function listOrders(openid, event) {
+  const pageSize = normalizePageSize(event.pageSize);
+  const cursor = decodeOrderCursor(event.cursor);
+  const owner = { _openid: openid };
+  const criteria = cursor ? command.and([
+    owner,
+    command.or([
+      { createdAt: command.lt(cursor.createdAt) },
+      command.and([{ createdAt: cursor.createdAt }, { _id: command.lt(cursor._id) }])
+    ])
+  ]) : owner;
+  const result = await db.collection('orders').where(criteria)
+    .orderBy('createdAt', 'desc').orderBy('_id', 'desc').limit(pageSize + 1).get();
+  const page = (result.data || []).slice(0, pageSize);
+  const orders = [];
+  for (const order of page) orders.push(order.status === 'PENDING_PAY' ? await expireIfNeeded(order, openid) : publicOrder(order));
+  const hasMore = (result.data || []).length > pageSize;
+  return { orders, hasMore, nextCursor: hasMore && page.length ? encodeOrderCursor(page[page.length - 1]) : null };
+}
+
+async function expireBatch(event) {
+  const configuredToken = process.env.EXPIRE_SCHEDULER_TOKEN;
+  if (!configuredToken || event.schedulerToken !== configuredToken) {
+    throw new BusinessError('FORBIDDEN', '定时过期入口未授权');
+  }
+  const now = Date.now();
+  const result = await db.collection('orders').where({
+    status: 'PENDING_PAY',
+    expiresAt: command.lte(now)
+  }).limit(50).get();
+  let expiredCount = 0;
+  for (const order of result.data || []) {
+    try {
+      await transition(order._id, order._openid, 'expire', `expire_${String(order.expiresAt)}`, 'scheduler');
+      expiredCount += 1;
+    } catch (error) {
+      if (!(error instanceof BusinessError) || error.code !== 'INVALID_ORDER_TRANSITION') throw error;
+    }
+  }
+  return { scannedCount: (result.data || []).length, expiredCount, hasMore: (result.data || []).length === 50 };
+}
+
+async function orderDetail(orderId, openid) {
+  const order = await ownedOrder(orderId, openid);
+  const current = order.status === 'PENDING_PAY' ? await expireIfNeeded(order, openid) : publicOrder(order);
+  const notifications = await db.collection('order_notifications').where({ _openid: openid, orderId }).orderBy('createdAt', 'asc').limit(100).get();
+  return { order: current, notifications: (notifications.data || []).map(item => ({ eventType: item.eventType, from: item.from, to: item.to, deliveryStatus: item.deliveryStatus, adapterMode: item.adapterMode, createdAt: item.createdAt })) };
+}
+
+async function handleAction(event, openid) {
+  const action = event.orderAction;
+  if (!['pay', 'cancel', 'requestRefund', 'advance'].includes(action)) throw new BusinessError('FORBIDDEN_ACTION', '不支持的订单操作');
+  if (action === 'advance' && process.env.ORDER_ADMIN_TEST_MODE !== 'enabled') throw new BusinessError('FORBIDDEN', '履约推进仅对受控测试环境开放');
+  const before = await ownedOrder(event.orderId, openid);
+  const current = before.status === 'PENDING_PAY' ? await expireIfNeeded(before, openid) : publicOrder(before);
+  if (action === 'pay' && current.status === 'CANCELLED') throw new BusinessError('ORDER_EXPIRED', '订单已取消或已过期');
+  return transition(event.orderId, openid, action, event.eventId, action === 'advance' ? 'admin-test' : 'customer');
+}
+
+exports.main = async event => {
+  const startedAt = Date.now();
+  try {
+    const action = event && event.action;
+    if (action === 'getConfig') {
+      return { success: true, data: { store: getStoreSnapshot(), slots: generateSlots(Date.now()), capabilities: publicCapabilities(process.env), rules: { minAdvanceHours: 24, hours: '09:00-21:00', maxDistanceMeters: 30000, deliveryRateCentsPerStartedKm: 300, paymentExpiresMinutes: 30 } } };
+    }
+    if (action === 'expireBatch') {
+      const data = await expireBatch(event);
+      return { success: true, data };
+    }
+    const openid = cloud.getWXContext().OPENID;
+    if (!openid) throw new BusinessError('UNAUTHENTICATED', '无法获取用户身份');
+    let data;
+    if (action === 'quote') {
+      const address = normalizeAddress(event.address);
+      data = { route: await quoteRoute(address), capabilities: publicCapabilities(process.env) };
+    } else if (action === 'create') data = await createOrder(event, openid);
+    else if (action === 'list') data = await listOrders(openid, event);
+    else if (action === 'detail') data = await orderDetail(event.orderId, openid);
+    else if (action === 'operate') data = await handleAction(event, openid);
+    else throw new BusinessError('FORBIDDEN_ACTION', '不支持的订单服务操作');
+    console.log('[云函数] [orderService] success', { action, durationMs: Date.now() - startedAt });
+    return { success: true, data };
+  } catch (error) { return responseError(error); }
+};
+
+exports._test = { buildItems, createOrder, expireBatch, getStoreSnapshot, quoteRoute, tencentRoute, transition };

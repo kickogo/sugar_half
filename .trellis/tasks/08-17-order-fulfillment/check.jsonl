@@ -1,1 +1,7 @@
-{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "Verify order ownership, server-authoritative totals, transaction and idempotency invariants"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "Backend security, state-machine and regression quality gate"}
+{"file": ".trellis/spec/backend/logging-guidelines.md", "reason": "Verify sensitive fulfillment and payment data is not logged"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "Verify checkout/order UX states and WeChat developer-tool gate"}
+{"file": ".trellis/spec/frontend/type-safety.md", "reason": "Verify runtime validation of cloud response and legacy order shapes"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "Trace price, route, payment, status and notification across all layers"}
+{"file": ".trellis/tasks/08-17-order-fulfillment/research/address-routing-official-apis.md", "reason": "Recheck implementation against official address and driving-route API constraints"}

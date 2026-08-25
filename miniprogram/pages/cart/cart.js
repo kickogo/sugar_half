@@ -490,7 +490,6 @@ Page({
 
   // 去结算
   goToCheckout: function() {
-    if (this.data.loading) return;
     const selectedItems = this.data.cartItems.filter(item => item.checked);
 
     if (selectedItems.length === 0) {
@@ -498,37 +497,7 @@ Page({
       return;
     }
 
-    const requestId = this.data.checkoutRequestId || this.createCheckoutRequestId();
-    this.setData({ loading: true, checkoutRequestId: requestId });
-
-    wx.cloud.callFunction({
-      name: 'quickOrder',
-      data: {
-        cartItemIds: selectedItems.map(item => item._id),
-        requestId,
-        fulfillmentType: 'STORE_PICKUP'
-      },
-      success: res => {
-        this.setData({ loading: false });
-        const result = res && res.result;
-        if (result && result.success) {
-          wx.showToast({ title: '订单创建成功', icon: 'success' });
-          this.setData({ checkoutRequestId: '' });
-          this.loadCartData();
-        } else {
-          wx.showToast({ title: result && result.errMsg ? result.errMsg : '结算失败', icon: 'none' });
-        }
-      },
-      fail: err => {
-        this.setData({ loading: false });
-        console.error('[cart] [goToCheckout] 失败:', err);
-        wx.showToast({ title: '结算失败', icon: 'none' });
-      }
-    });
-  },
-
-  createCheckoutRequestId: function() {
-    const random = Math.random().toString(36).slice(2, 12);
-    return `checkout_${Date.now().toString(36)}_${random}`;
+    const ids = selectedItems.map(item => item._id).join(',');
+    wx.navigateTo({ url: `/pages/checkout/checkout?ids=${encodeURIComponent(ids)}` });
   }
 });

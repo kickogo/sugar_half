@@ -298,7 +298,7 @@ test('getGoodsList filters, searches and paginates duplicate sort values', async
   assert.deepEqual(failed, { success: false, code: 'INTERNAL_ERROR', errMsg: '商品加载失败，请稍后重试' });
 });
 
-test('quickOrder is idempotent and only settles owned cart records', async () => {
+test('quickOrder fails closed and directs every legacy checkout to confirmation', async () => {
   const data = baseData();
   data.cart.push({
     _id: 'cart-a',
@@ -318,85 +318,16 @@ test('quickOrder is idempotent and only settles owned cart records', async () =>
   });
   const cloud = createFakeCloud(data, { openid: 'user-a' });
   const handler = requireWithCloud(path.join(root, 'cloudfunctions/quickOrder/index.js'), cloud);
-  const event = { cartItemIds: ['cart-a'], requestId: 'checkout_request_001' };
-
-  const unsupportedFulfillment = await handler.main({
-    ...event,
-    requestId: 'checkout_delivery_001',
-    fulfillmentType: 'DELIVERY'
-  });
-  assert.equal(unsupportedFulfillment.success, false);
-  assert.equal(unsupportedFulfillment.code, 'INVALID_FULFILLMENT');
-
-  const first = await handler.main(event);
-  const second = await handler.main(event);
-  assert.equal(first.success, true);
-  assert.equal(first.data.idempotentReplay, false);
-  assert.equal(second.success, true);
-  assert.equal(second.data.idempotentReplay, true);
-  assert.equal(cloud._database.dump('orders').length, 1);
-  assert.equal(cloud._database.dump('orders')[0].totalPriceCents, 59600);
-  assert.deepEqual(cloud._database.dump('cart').map(item => item._id), ['cart-b']);
-
-  const forbidden = await handler.main({ cartItemIds: ['cart-b'], requestId: 'checkout_request_002' });
-  assert.equal(forbidden.success, false);
-  assert.equal(forbidden.code, 'FORBIDDEN');
-});
-
-test('quickOrder transaction failure rolls back order, cart and buy count', async () => {
-  const data = baseData();
-  data.cart.push({ _id: 'cart-a', _openid: 'user-a', goodsId: 'goods-1', spec: validSpec, quantity: 1 });
-  const cloud = createFakeCloud(data, {
-    openid: 'user-a',
-    failOn: ({ operation, collectionName }) => operation === 'update' && collectionName === 'goods'
-  });
-  const handler = requireWithCloud(path.join(root, 'cloudfunctions/quickOrder/index.js'), cloud);
-  const result = await handler.main({ cartItemIds: ['cart-a'], requestId: 'checkout_rollback_001' });
-
-  assert.equal(result.success, false);
+  for (const fulfillmentType of [undefined, 'STORE_PICKUP', 'DELIVERY']) {
+    const result = await handler.main({
+      cartItemIds: ['cart-a'],
+      requestId: 'checkout_request_001',
+      fulfillmentType
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'CHECKOUT_CONFIRMATION_REQUIRED');
+  }
   assert.equal(cloud._database.dump('orders').length, 0);
-  assert.equal(cloud._database.dump('cart').length, 1);
+  assert.deepEqual(cloud._database.dump('cart').map(item => item._id), ['cart-a', 'cart-b']);
   assert.equal(cloud._database.dump('goods')[0].buyCount, 0);
-});
-
-test('concurrent retries with one request id still persist one order', async () => {
-  const data = baseData();
-  data.cart.push({
-    _id: 'cart-a',
-    _openid: 'user-a',
-    goodsId: 'goods-1',
-    spec: validSpec,
-    quantity: 1
-  });
-  const cloud = createFakeCloud(data, { openid: 'user-a' });
-  const handler = requireWithCloud(path.join(root, 'cloudfunctions/quickOrder/index.js'), cloud);
-  const event = { cartItemIds: ['cart-a'], requestId: 'checkout_concurrent_001' };
-
-  const results = await Promise.all([handler.main(event), handler.main(event)]);
-  assert.equal(results.every(result => result.success), true);
-  assert.equal(new Set(results.map(result => result.data.orderId)).size, 1);
-  assert.equal(cloud._database.dump('orders').length, 1);
-});
-
-test('quickOrder commit path identifies an order created by an earlier retry', async () => {
-  const data = baseData();
-  data.orders.push({
-    _id: 'existing-order',
-    _openid: 'user-a',
-    requestId: 'checkout_existing_001',
-    items: [],
-    totalPrice: 0,
-    totalPriceCents: 0
-  });
-  const cloud = createFakeCloud(data, { openid: 'user-a' });
-  const handler = requireWithCloud(path.join(root, 'cloudfunctions/quickOrder/index.js'), cloud);
-  const result = await handler._test.commitOrder({
-    orderId: 'existing-order',
-    openid: 'user-a',
-    requestId: 'checkout_existing_001',
-    cartItemIds: ['already-consumed']
-  });
-
-  assert.equal(result.idempotentReplay, true);
-  assert.equal(result.order.requestId, 'checkout_existing_001');
 });

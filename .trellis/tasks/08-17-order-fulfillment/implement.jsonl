@@ -1,1 +1,8 @@
-{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "CloudBase ownership, trusted pricing, transactions, idempotency and money contracts"}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "Stable cloud function error and rollback contracts"}
+{"file": ".trellis/spec/backend/logging-guidelines.md", "reason": "Protect addresses, phone numbers, keys and payment event data"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "Cloud-backed checkout/order page state and trusted server boundary"}
+{"file": ".trellis/spec/frontend/hook-guidelines.md", "reason": "Page lifecycle, refresh and duplicate-submit handling"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "Mini program page states, accessibility and manual compile gate"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "Verify checkout, payment, state and notification data flow end to end"}
+{"file": ".trellis/tasks/08-17-order-fulfillment/research/address-routing-official-apis.md", "reason": "Official wx.chooseAddress and Tencent route-service API constraints"}

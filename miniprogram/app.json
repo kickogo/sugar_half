@@ -4,7 +4,10 @@
     "pages/goods/goods",
     "pages/scores/scores",
     "pages/cart/cart",
-    "pages/my/my"
+    "pages/my/my",
+    "pages/checkout/checkout",
+    "pages/orders/orders",
+    "pages/order-detail/order-detail"
   ],
   "window": {
     "backgroundColor": "#FFF2F5",
@@ -13,6 +16,7 @@
     "navigationBarTitleText": "Tosweet",
     "navigationBarTextStyle": "black"
   },
+  "requiredPrivateInfos": ["chooseAddress"],
   "sitemapLocation": "sitemap.json",
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",

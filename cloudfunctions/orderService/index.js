@@ -26,6 +26,7 @@ const {
   validStoreCoordinates
 } = require('./core');
 const { pricedOrderItem } = require('./pricing');
+const { hash, log } = require('../_shared/observability');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
@@ -34,6 +35,7 @@ const command = db.command;
 function responseError(error) {
   const business = error instanceof BusinessError;
   const code = business ? error.code : 'INTERNAL_ERROR';
+  log('error', 'orderService', 'request', { errorCode: code });
   console.error('[云函数] [orderService] failed', { code });
   return { success: false, code, errMsg: business ? error.message : '订单服务暂时不可用，请稍后重试' };
 }
@@ -350,7 +352,7 @@ exports.main = async event => {
     else if (action === 'detail') data = await orderDetail(event.orderId, openid);
     else if (action === 'operate') data = await handleAction(event, openid);
     else throw new BusinessError('FORBIDDEN_ACTION', '不支持的订单服务操作');
-    console.log('[云函数] [orderService] success', { action, durationMs: Date.now() - startedAt });
+    log('log', 'orderService', action, { requestIdHash: hash(event && (event.requestId || event.eventId)), userHash: hash(openid), durationMs: Date.now() - startedAt });
     return { success: true, data };
   } catch (error) { return responseError(error); }
 };

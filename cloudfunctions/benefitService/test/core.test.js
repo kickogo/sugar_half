@@ -20,3 +20,10 @@ test('admin adjustment validation requires bounded integer and reason', () => {
   assert.equal(core.validateAdjustment(0, '补偿'), false);
   assert.equal(core.validateAdjustment(10.5, '补偿'), false);
 });
+test('benefit cursors preserve descending timestamp and id ordering', () => {
+  const cursor = core.encodeBenefitCursor({ _id: 'benefit-2', createdAt: 123 });
+  assert.deepEqual(core.decodeBenefitCursor(cursor), { createdAt: 123, id: 'benefit-2' });
+  assert.equal(core.decodeBenefitCursor('not-a-cursor'), null);
+  assert.equal(core.pageSize(0), null);
+  assert.equal(core.pageSize(20), 20);
+});

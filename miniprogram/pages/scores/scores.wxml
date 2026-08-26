@@ -18,6 +18,7 @@
       <view class="exchange-btn"><text class="exchange-icon">+</text></view>
     </view>
   </view>
+  <view wx:if="{{loadingMore || benefitsLoadingMore}}" class="empty-state">Loading more...</view>
   <view class="benefits-section" wx:if="{{benefits.length}}">
     <view class="section-title">My Benefits</view>
     <view class="benefit-row" wx:for="{{benefits}}" wx:key="benefitCode">

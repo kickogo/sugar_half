@@ -5,18 +5,26 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
 const command = db.command;
 const core = require('./core');
+const { hash, safeErrorCode, log } = require('../_shared/observability');
 
 const fail = (code, errMsg) => ({ success: false, code, errMsg });
-const userHash = id => require('crypto').createHash('sha256').update(String(id)).digest('hex').slice(0, 12);
+const userHash = hash;
 
 async function currentUser(openid, source = db) {
   const result = await source.collection('users').where({ _openid: openid }).limit(1).get();
   return result.data && result.data[0];
 }
 
-async function listStore() {
-  const result = await db.collection('scores_store').where({ status: 1 }).get();
-  return (result.data || []).map(core.normalizeItem).filter(Boolean);
+async function listStore(event = {}) {
+  const size = core.pageSize(event.pageSize);
+  if (size === null) return fail('INVALID_QUERY', 'pageSize 参数无效');
+  const cursor = core.decodeCursor(event.cursor);
+  if (event.cursor != null && event.cursor !== '' && cursor === null) return fail('INVALID_CURSOR', '分页位置已失效，请重新加载');
+  const criteria = cursor ? command.and([{ status: 1 }, { _id: command.gt(cursor) }]) : { status: 1 };
+  const result = await db.collection('scores_store').where(criteria).orderBy('_id', 'asc').limit(size + 1).get();
+  const rows = (result.data || []).map(core.normalizeItem).filter(Boolean);
+  const items = rows.slice(0, size);
+  return { items, nextCursor: rows.length > size && items.length ? core.encodeCursor(items[items.length - 1]) : null, hasMore: rows.length > size };
 }
 
 async function redeem(openid, event) {
@@ -46,13 +54,27 @@ async function redeem(openid, event) {
     await tx.collection('benefit_redemptions').add({ data: { _openid: openid, requestId, result, createdAt: now } });
     await tx.commit();
     return { success: true, data: result };
-  } catch (error) { await tx.rollback(); console.error('[benefitService] redeem failed', { userHash: userHash(openid), code: error.code || 'TRANSACTION_FAILED' }); return fail('REDEEM_FAILED', '兑换失败，请稍后重试'); }
+  } catch (error) { await tx.rollback(); log('error', 'benefitService', 'redeem', { userHash: userHash(openid), requestIdHash: hash(requestId), errorCode: safeErrorCode(error, 'TRANSACTION_FAILED') }); return fail('REDEEM_FAILED', '兑换失败，请稍后重试'); }
 }
 
-async function listBenefits(openid) {
-  const result = await db.collection('benefits').where({ _openid: openid }).get();
+async function listBenefits(openid, event = {}) {
+  const size = core.pageSize(event.pageSize);
+  if (size === null) return fail('INVALID_QUERY', 'pageSize 参数无效');
+  const cursor = core.decodeBenefitCursor(event.cursor);
+  if (event.cursor != null && event.cursor !== '' && cursor === null) return fail('INVALID_CURSOR', '分页位置已失效，请重新加载');
+  const owner = { _openid: openid };
+  const filters = [owner];
+  if (cursor) filters.push(command.or([
+    { createdAt: command.lt(cursor.createdAt) },
+    command.and([{ createdAt: cursor.createdAt }, { _id: command.lt(cursor.id) }])
+  ]));
+  const criteria = filters.length === 1 ? owner : command.and(filters);
+  const result = await db.collection('benefits').where(criteria)
+    .orderBy('createdAt', 'desc').orderBy('_id', 'desc').limit(size + 1).get();
   const now = Date.now();
-  return (result.data || []).map(item => ({ ...item, status: core.effectiveStatus(item, now) }));
+  const rows = result.data || [];
+  const items = rows.slice(0, size).map(item => ({ ...item, status: core.effectiveStatus(item, now) }));
+  return { items, nextCursor: rows.length > size && items.length ? core.encodeBenefitCursor(rows[size - 1]) : null, hasMore: rows.length > size };
 }
 
 async function redeemBenefit(openid, event) {
@@ -75,7 +97,7 @@ async function redeemBenefit(openid, event) {
     }
     await tx.commit();
     return { success: true, data: { benefitCode: code, status: core.BENEFIT_STATUS.USED } };
-  } catch (error) { await tx.rollback(); console.error('[benefitService] redeem benefit failed', { userHash: userHash(openid), code: error.code || 'TRANSACTION_FAILED' }); return fail('REDEEM_FAILED', '核销失败'); }
+  } catch (error) { await tx.rollback(); log('error', 'benefitService', 'redeemBenefit', { userHash: userHash(openid), errorCode: safeErrorCode(error, 'TRANSACTION_FAILED') }); return fail('REDEEM_FAILED', '核销失败'); }
 }
 
 async function adjust(openid, event) {
@@ -95,7 +117,7 @@ async function adjust(openid, event) {
     await tx.collection('scores_log').add({ data: { _openid: target, type: delta > 0 ? 'add' : 'deduct', scoresChange: delta, currentScores: before + delta, source: 'admin', reason: event.reason.trim(), operatorHash: userHash(openid), createdAt: now } });
     await tx.commit();
     return { success: true, data: { targetOpenid: target, remainingScores: before + delta } };
-  } catch (error) { await tx.rollback(); console.error('[benefitService] adjust failed', { userHash: userHash(openid), code: error.code || 'TRANSACTION_FAILED' }); return fail('ADJUST_FAILED', '积分调整失败'); }
+  } catch (error) { await tx.rollback(); log('error', 'benefitService', 'adjust', { userHash: userHash(openid), errorCode: safeErrorCode(error, 'TRANSACTION_FAILED') }); return fail('ADJUST_FAILED', '积分调整失败'); }
 }
 
 exports.main = async event => {
@@ -103,13 +125,19 @@ exports.main = async event => {
   if (!openid) return fail('UNAUTHENTICATED', '请先登录');
   try {
     switch (event && event.action) {
-      case 'listStore': return { success: true, data: await listStore() };
-      case 'listBenefits': return { success: true, data: await listBenefits(openid) };
+      case 'listStore': {
+        const data = await listStore(event || {});
+        return data && data.success === false ? data : { success: true, data };
+      }
+      case 'listBenefits': {
+        const data = await listBenefits(openid, event || {});
+        return data && data.success === false ? data : { success: true, data };
+      }
       case 'redeem': return await redeem(openid, event);
       case 'redeemBenefit': return await redeemBenefit(openid, event);
       case 'adjust': return await adjust(openid, event);
       default: return fail('FORBIDDEN_ACTION', '不支持的积分权益操作');
     }
-  } catch (error) { console.error('[benefitService] failed', { userHash: userHash(openid), code: error.code || 'INTERNAL_ERROR' }); return fail('INTERNAL_ERROR', '服务暂时不可用'); }
+  } catch (error) { log('error', 'benefitService', event && event.action, { userHash: userHash(openid), errorCode: safeErrorCode(error) }); return fail('INTERNAL_ERROR', '服务暂时不可用'); }
 };
 exports._test = { redeem, listStore, core };

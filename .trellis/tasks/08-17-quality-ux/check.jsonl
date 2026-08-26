@@ -1,1 +1,4 @@
-{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"检查自动化测试、边界验证和回归质量门"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"检查日志脱敏、requestId、耗时和错误分类"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"检查页面可用性、窄屏、大字号和错误重试体验"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"检查跨层数据流、响应契约和状态闭环"}

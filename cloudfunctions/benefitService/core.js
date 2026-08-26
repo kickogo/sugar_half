@@ -42,4 +42,35 @@ function validateAdjustment(delta, reason) {
   return Number.isInteger(delta) && delta !== 0 && Math.abs(delta) <= 1000000 && typeof reason === 'string' && reason.trim().length >= 2 && reason.length <= 200;
 }
 
-module.exports = { BENEFIT_STATUS, normalizeItem, makeRequestId, makeBenefitCode, effectiveStatus, validateAdjustment };
+function pageSize(value) {
+  if (value == null) return 20;
+  return Number.isInteger(value) && value >= 1 && value <= 50 ? value : null;
+}
+
+function encodeCursor(item) {
+  return Buffer.from(JSON.stringify({ id: item._id }), 'utf8').toString('base64');
+}
+
+function decodeCursor(value) {
+  if (value == null || value === '') return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, 'base64').toString('utf8'));
+    if (!parsed || typeof parsed.id !== 'string' || !parsed.id) throw new Error('invalid');
+    return parsed.id;
+  } catch (_) { return null; }
+}
+
+function encodeBenefitCursor(item) {
+  return Buffer.from(JSON.stringify({ createdAt: Number(item.createdAt) || 0, id: item._id }), 'utf8').toString('base64');
+}
+
+function decodeBenefitCursor(value) {
+  if (value == null || value === '') return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, 'base64').toString('utf8'));
+    if (!Number.isFinite(parsed.createdAt) || typeof parsed.id !== 'string' || !parsed.id) throw new Error('invalid');
+    return { createdAt: parsed.createdAt, id: parsed.id };
+  } catch (_) { return null; }
+}
+
+module.exports = { BENEFIT_STATUS, normalizeItem, makeRequestId, makeBenefitCode, effectiveStatus, validateAdjustment, pageSize, encodeCursor, decodeCursor, encodeBenefitCursor, decodeBenefitCursor };

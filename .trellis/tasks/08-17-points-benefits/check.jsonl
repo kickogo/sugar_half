@@ -1,1 +1,3 @@
-{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"事务并发、幂等、权限与回归测试质量门禁"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"积分与权益页面交互、错误态和真机验收"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"追踪积分余额、库存、流水、权益码跨层一致性"}

@@ -1,92 +1,35 @@
-// pages/scores/scores.js
 Page({
-  data: {
-    couponList: [
-      {
-        id: 1,
-        title: '代金券 10 元',
-        requiredScores: 300,
-        image: '/image/points_mall/代金券_10_300积分.png'
-      },
-      {
-        id: 2,
-        title: '代金券 20 元',
-        requiredScores: 600,
-        image: '/image/points_mall/代金券_20_600积分.png'
-      },
-      {
-        id: 3,
-        title: '代金券 30 元',
-        requiredScores: 900,
-        image: '/image/points_mall/代金券_30_900积分.png'
-      },
-      {
-        id: 4,
-        title: '代金券 50 元',
-        requiredScores: 1200,
-        image: '/image/points_mall/代金券_50_1200积分.png'
-      },
-      {
-        id: 5,
-        title: '8寸蛋糕 8.8折',
-        requiredScores: 1500,
-        image: '/image/points_mall/8寸蛋糕8.8折代金券_1500积分.png'
-      },
-      {
-        id: 6,
-        title: '8折代金券',
-        requiredScores: 2000,
-        image: '/image/points_mall/8折代金券_2000积分.png'
-      }
-    ],
-    userScores: 0,
-    loading: false
+  data: { store: [], benefits: [], userScores: 0, loading: false, error: '' },
+  onShow() { this.load(); },
+  async load() {
+    this.setData({ loading: true, error: '' });
+    try {
+      const [storeRes, benefitsRes, userRes] = await Promise.all([
+        wx.cloud.callFunction({ name: 'benefitService', data: { action: 'listStore' } }),
+        wx.cloud.callFunction({ name: 'benefitService', data: { action: 'listBenefits' } }),
+        wx.cloud.callFunction({ name: 'getUserInfo', data: {} })
+      ]);
+      if (!storeRes.result || !storeRes.result.success) throw new Error('商品加载失败');
+      this.setData({ store: storeRes.result.data || [], benefits: benefitsRes.result && benefitsRes.result.success ? benefitsRes.result.data || [] : [], userScores: userRes.result && userRes.result.data ? userRes.result.data.scores || 0 : 0 });
+    } catch (error) { console.error('[scores] load failed', error); this.setData({ error: '加载失败，请稍后重试' }); }
+    finally { this.setData({ loading: false }); }
   },
-
-  onLoad: function() {
-    this.getUserScores();
+  redeem(e) {
+    const item = e.currentTarget.dataset.item;
+    if (!item) return;
+    if (this.data.userScores < item.requiredScores) { wx.showToast({ title: '积分不足', icon: 'none' }); return; }
+    wx.showModal({ title: '确认兑换', content: `兑换「${item.title}」需要 ${item.requiredScores} 积分`, success: async res => {
+      if (!res.confirm) return;
+      const requestId = `wx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      wx.showLoading({ title: '兑换中' });
+      try {
+        const result = await wx.cloud.callFunction({ name: 'benefitService', data: { action: 'redeem', scoreItemId: item._id, requestId } });
+        if (!result.result || !result.result.success) throw new Error(result.result && result.result.errMsg || '兑换失败');
+        wx.showModal({ title: '兑换成功', content: `权益码：${result.result.data.benefitCode}`, showCancel: false });
+        this.load();
+      } catch (error) { wx.showToast({ title: error.message || '兑换失败', icon: 'none' }); }
+      finally { wx.hideLoading(); }
+    } });
   },
-
-  onShow: function() {
-    this.getUserScores();
-  },
-
-  // 获取用户当前积分
-  getUserScores: function() {
-    wx.cloud.callFunction({
-      name: 'getUserInfo',
-      data: {},
-      success: res => {
-        if (res.result.success && res.result.data) {
-          this.setData({ userScores: res.result.data.scores || 0 });
-        }
-      },
-      fail: err => {
-        console.error('[scores] [getUserScores] 失败:', err);
-      }
-    });
-  },
-
-  // 兑换代金券
-  redeemCoupon: function(e) {
-    const couponId = e.currentTarget.dataset.id;
-    const coupon = this.data.couponList.find(item => item.id === couponId);
-
-    if (!coupon) return;
-
-    if (this.data.userScores < coupon.requiredScores) {
-      wx.showToast({ title: '积分不足', icon: 'none' });
-      return;
-    }
-
-    wx.showModal({
-      title: '确认兑换',
-      content: `确定要兑换「${coupon.title}」吗？需消耗 ${coupon.requiredScores} 积分`,
-      success: res => {
-        if (res.confirm) {
-          wx.showToast({ title: '兑换成功', icon: 'success' });
-        }
-      }
-    });
-  }
+  retry() { this.load(); }
 });

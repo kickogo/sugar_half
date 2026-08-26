@@ -1,40 +1,28 @@
 <!-- pages/scores/scores.wxml -->
 <view class="container scores-page">
-  <!-- Rewards 装饰头部 -->
   <view class="rewards-header">
     <view class="rewards-bg-text">Rewards</view>
-    <text class="rewards-title">积分商城</text>
-    <text class="rewards-subtitle">专属兑换福利</text>
-    <text class="user-scores">当前积分：{{userScores}}</text>
+    <text class="rewards-title">Points Store</text>
+    <text class="rewards-subtitle">Member benefits</text>
+    <text class="user-scores">Points: {{userScores}}</text>
   </view>
-
-  <!-- 代金券网格 -->
-  <view class="coupon-grid">
-    <view
-      class="coupon-card clickable"
-      wx:for="{{couponList}}"
-      wx:key="id"
-      data-id="{{item.id}}"
-      bindtap="redeemCoupon"
-    >
-      <!-- 代金券图案 -->
-      <view class="coupon-img-wrap">
-        <image class="coupon-img" src="{{item.image}}" mode="aspectFill"></image>
-      </view>
-
-      <!-- 代金券信息 -->
+  <view wx:if="{{error}}" class="empty-state" bindtap="retry">{{error}} Retry</view>
+  <view wx:elif="{{!loading && !store.length}}" class="empty-state">No benefits available</view>
+  <view wx:else class="coupon-grid">
+    <view class="coupon-card clickable" wx:for="{{store}}" wx:key="_id" data-item="{{item}}" bindtap="redeem">
+      <view class="coupon-img-wrap"><image class="coupon-img" src="{{item.imageUrl}}" mode="aspectFill"></image></view>
       <view class="coupon-info">
         <view class="coupon-title">{{item.title}}</view>
-        <view class="coupon-points">
-          <text class="points-num">{{item.requiredScores}}</text>
-          <text class="points-label">积分</text>
-        </view>
+        <view class="coupon-points"><text class="points-num">{{item.requiredScores}}</text><text class="points-label">points</text></view>
       </view>
-
-      <!-- 加号按钮 -->
-      <view class="exchange-btn">
-        <text class="exchange-icon">+</text>
-      </view>
+      <view class="exchange-btn"><text class="exchange-icon">+</text></view>
+    </view>
+  </view>
+  <view class="benefits-section" wx:if="{{benefits.length}}">
+    <view class="section-title">My Benefits</view>
+    <view class="benefit-row" wx:for="{{benefits}}" wx:key="benefitCode">
+      <view><text class="coupon-title">{{item.title}}</text><text class="benefit-code">{{item.benefitCode}}</text></view>
+      <text class="benefit-status">{{item.status}}</text>
     </view>
   </view>
 </view>

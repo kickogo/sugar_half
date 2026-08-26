@@ -1,0 +1,6 @@
+{
+  "collectionName": "benefit_redemptions",
+  "description": "benefit redemption idempotency results",
+  "indexes": [{ "name": "owner_request_unique", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "requestId", "order": "asc" }], "unique": true }],
+  "properties": { "_openid": { "type": "string", "required": true }, "requestId": { "type": "string", "required": true }, "result": { "type": "object", "required": true }, "createdAt": { "type": "number", "required": true } }
+}

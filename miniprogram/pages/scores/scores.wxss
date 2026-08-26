@@ -153,3 +153,9 @@
   color: #FFFFFF;
   line-height: 1;
 }
+.empty-state { padding: 80rpx 30rpx; text-align: center; color: #999; }
+.benefits-section { margin: 20rpx 30rpx 50rpx; background: #fff; border-radius: 16rpx; padding: 24rpx; }
+.section-title { font-size: 30rpx; font-weight: bold; color: #555; margin-bottom: 16rpx; }
+.benefit-row { display: flex; justify-content: space-between; align-items: center; padding: 18rpx 0; border-bottom: 1rpx solid #f2e5e9; }
+.benefit-code { display: block; color: #999; font-size: 22rpx; margin-top: 6rpx; }
+.benefit-status { color: #e27d9a; font-size: 24rpx; }

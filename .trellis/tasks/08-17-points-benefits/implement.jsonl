@@ -1,1 +1,3 @@
-{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"积分余额、库存、流水与权益事务及所有权契约"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"兑换、核销、管理员调整的稳定错误码与失败回滚"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"积分余额、流水、权益列表的 loading/empty/error 与刷新约定"}

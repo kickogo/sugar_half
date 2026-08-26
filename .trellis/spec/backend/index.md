@@ -1,6 +1,7 @@
 # CloudBase Backend Guidelines
 
 Order fulfillment contracts are documented in [order-fulfillment.md](./order-fulfillment.md).
+Points and benefits contracts are documented in [points-benefits.md](./points-benefits.md).
 
 本目录约束 `cloudfunctions/`、`config/` 以及小程序与云函数之间的数据边界。
 

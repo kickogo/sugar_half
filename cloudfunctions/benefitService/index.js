@@ -1,0 +1,115 @@
+'use strict';
+
+const cloud = require('wx-server-sdk');
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const db = cloud.database();
+const command = db.command;
+const core = require('./core');
+
+const fail = (code, errMsg) => ({ success: false, code, errMsg });
+const userHash = id => require('crypto').createHash('sha256').update(String(id)).digest('hex').slice(0, 12);
+
+async function currentUser(openid, source = db) {
+  const result = await source.collection('users').where({ _openid: openid }).limit(1).get();
+  return result.data && result.data[0];
+}
+
+async function listStore() {
+  const result = await db.collection('scores_store').where({ status: 1 }).get();
+  return (result.data || []).map(core.normalizeItem).filter(Boolean);
+}
+
+async function redeem(openid, event) {
+  const scoreItemId = typeof event.scoreItemId === 'string' ? event.scoreItemId : '';
+  const requestId = core.makeRequestId(event.requestId);
+  if (!scoreItemId || !requestId) return fail('INVALID_ARGUMENT', '商品和幂等请求编号无效');
+  const existing = await db.collection('benefit_redemptions').where({ _openid: openid, requestId }).limit(1).get();
+  if (existing.data && existing.data[0]) return { success: true, data: existing.data[0].result, idempotent: true };
+  const tx = await db.startTransaction();
+  try {
+    const itemResult = await tx.collection('scores_store').doc(scoreItemId).get();
+    const item = core.normalizeItem(itemResult.data);
+    if (!item || item.status !== 1) { await tx.rollback(); return fail('ITEM_UNAVAILABLE', '权益商品不可兑换'); }
+    if (item.stock <= 0) { await tx.rollback(); return fail('OUT_OF_STOCK', '库存不足'); }
+    const user = await currentUser(openid, tx);
+    if (!user) { await tx.rollback(); return fail('USER_NOT_FOUND', '用户不存在'); }
+    const balance = Number.isInteger(user.scores) && user.scores >= 0 ? user.scores : 0;
+    if (balance < item.requiredScores) { await tx.rollback(); return fail('INSUFFICIENT_SCORES', '积分不足'); }
+    const now = Date.now();
+    const expiresAt = Number.isFinite(item.expireTime) && item.expireTime > now ? item.expireTime : now + 30 * 86400000;
+    const code = core.makeBenefitCode(openid, requestId, now);
+    const result = { benefitCode: code, title: item.title, remainingScores: balance - item.requiredScores, status: core.BENEFIT_STATUS.ACTIVE, expiresAt };
+    await tx.collection('users').doc(user._id).update({ data: { scores: command.inc(-item.requiredScores), updatedAt: now } });
+    await tx.collection('scores_store').doc(scoreItemId).update({ data: { stock: command.inc(-1), redeemCount: command.inc(1), updatedAt: now } });
+    await tx.collection('scores_log').add({ data: { _openid: openid, type: 'redeem', title: item.title, scoreItemId, scoresChange: -item.requiredScores, currentScores: result.remainingScores, requestId, createdAt: now } });
+    await tx.collection('benefits').add({ data: { benefitCode: code, _openid: openid, scoreItemId, itemSnapshot: item, status: result.status, expiresAt, createdAt: now } });
+    await tx.collection('benefit_redemptions').add({ data: { _openid: openid, requestId, result, createdAt: now } });
+    await tx.commit();
+    return { success: true, data: result };
+  } catch (error) { await tx.rollback(); console.error('[benefitService] redeem failed', { userHash: userHash(openid), code: error.code || 'TRANSACTION_FAILED' }); return fail('REDEEM_FAILED', '兑换失败，请稍后重试'); }
+}
+
+async function listBenefits(openid) {
+  const result = await db.collection('benefits').where({ _openid: openid }).get();
+  const now = Date.now();
+  return (result.data || []).map(item => ({ ...item, status: core.effectiveStatus(item, now) }));
+}
+
+async function redeemBenefit(openid, event) {
+  const code = typeof event.benefitCode === 'string' ? event.benefitCode.trim() : '';
+  const operator = await currentUser(openid);
+  if (!operator || (operator.role !== 'admin' && operator.role !== 'staff' && operator.isAdmin !== true)) return fail('FORBIDDEN', '无核销权限');
+  if (!code || code.length > 64) return fail('INVALID_ARGUMENT', '权益码无效');
+  const tx = await db.startTransaction();
+  try {
+    const found = await tx.collection('benefits').where({ benefitCode: code }).limit(1).get();
+    const benefit = found.data && found.data[0];
+    if (!benefit) { await tx.rollback(); return fail('BENEFIT_NOT_FOUND', '权益不存在'); }
+    const now = Date.now();
+    const status = core.effectiveStatus(benefit, now);
+    if (status !== core.BENEFIT_STATUS.ACTIVE) { await tx.rollback(); return fail('BENEFIT_UNAVAILABLE', '权益不可核销'); }
+    const updated = await tx.collection('benefits').where({ _id: benefit._id, status: core.BENEFIT_STATUS.ACTIVE, expiresAt: command.gt(now) }).update({ data: { status: core.BENEFIT_STATUS.USED, redeemedAt: now, redeemedBy: userHash(openid), updatedAt: now } });
+    if (!updated || !updated.stats || updated.stats.updated !== 1) {
+      await tx.rollback();
+      return fail('BENEFIT_UNAVAILABLE', '权益不可核销');
+    }
+    await tx.commit();
+    return { success: true, data: { benefitCode: code, status: core.BENEFIT_STATUS.USED } };
+  } catch (error) { await tx.rollback(); console.error('[benefitService] redeem benefit failed', { userHash: userHash(openid), code: error.code || 'TRANSACTION_FAILED' }); return fail('REDEEM_FAILED', '核销失败'); }
+}
+
+async function adjust(openid, event) {
+  const user = await currentUser(openid);
+  if (!user || (user.role !== 'admin' && user.isAdmin !== true)) return fail('FORBIDDEN', '无管理员权限');
+  const target = typeof event.targetOpenid === 'string' ? event.targetOpenid : '';
+  const delta = event.delta;
+  if (!target || !core.validateAdjustment(delta, event.reason)) return fail('INVALID_ARGUMENT', '调整参数无效');
+  const tx = await db.startTransaction();
+  try {
+    const targetUser = await currentUser(target, tx);
+    if (!targetUser) { await tx.rollback(); return fail('USER_NOT_FOUND', '目标用户不存在'); }
+    const before = Number.isInteger(targetUser.scores) && targetUser.scores >= 0 ? targetUser.scores : 0;
+    if (before + delta < 0) { await tx.rollback(); return fail('INSUFFICIENT_SCORES', '扣减后积分不能为负'); }
+    const now = Date.now();
+    await tx.collection('users').doc(targetUser._id).update({ data: { scores: before + delta, updatedAt: now } });
+    await tx.collection('scores_log').add({ data: { _openid: target, type: delta > 0 ? 'add' : 'deduct', scoresChange: delta, currentScores: before + delta, source: 'admin', reason: event.reason.trim(), operatorHash: userHash(openid), createdAt: now } });
+    await tx.commit();
+    return { success: true, data: { targetOpenid: target, remainingScores: before + delta } };
+  } catch (error) { await tx.rollback(); console.error('[benefitService] adjust failed', { userHash: userHash(openid), code: error.code || 'TRANSACTION_FAILED' }); return fail('ADJUST_FAILED', '积分调整失败'); }
+}
+
+exports.main = async event => {
+  const openid = cloud.getWXContext().OPENID;
+  if (!openid) return fail('UNAUTHENTICATED', '请先登录');
+  try {
+    switch (event && event.action) {
+      case 'listStore': return { success: true, data: await listStore() };
+      case 'listBenefits': return { success: true, data: await listBenefits(openid) };
+      case 'redeem': return await redeem(openid, event);
+      case 'redeemBenefit': return await redeemBenefit(openid, event);
+      case 'adjust': return await adjust(openid, event);
+      default: return fail('FORBIDDEN_ACTION', '不支持的积分权益操作');
+    }
+  } catch (error) { console.error('[benefitService] failed', { userHash: userHash(openid), code: error.code || 'INTERNAL_ERROR' }); return fail('INTERNAL_ERROR', '服务暂时不可用'); }
+};
+exports._test = { redeem, listStore, core };

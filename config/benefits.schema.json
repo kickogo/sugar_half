@@ -1,0 +1,19 @@
+{
+  "collectionName": "benefits",
+  "description": "user benefits and redemption status",
+  "indexes": [
+    { "name": "benefit_code_unique", "fields": [{ "fieldPath": "benefitCode", "order": "asc" }], "unique": true },
+    { "name": "owner_created", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }] }
+  ],
+  "properties": {
+    "benefitCode": { "type": "string", "required": true },
+    "_openid": { "type": "string", "required": true },
+    "scoreItemId": { "type": "string", "required": true },
+    "status": { "type": "string", "enum": ["ACTIVE", "USED", "EXPIRED", "REVOKED"], "required": true },
+    "expiresAt": { "type": "number", "required": true },
+    "createdAt": { "type": "number", "required": true },
+    "redeemedAt": { "type": "number" },
+    "redeemedBy": { "type": "string" },
+    "itemSnapshot": { "type": "object", "required": true }
+  }
+}

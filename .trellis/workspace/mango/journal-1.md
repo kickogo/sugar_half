@@ -107,3 +107,37 @@
 ### Next Steps
 
 - 部署 CloudBase 索引与角色权限并进行真机验收
+
+
+## Session 5: 建立工程质量与体验基线
+
+**Date**: 2026-08-26
+**Task**: 建立工程质量与体验基线
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成 grill-to-trellis 需求澄清并实施质量与体验基线；新增结构化日志脱敏、积分权益游标分页、页面加载更多与质量规范。
+
+### Main Changes
+
+- 新增 cloudfunctions/_shared/observability.js 及测试；迁移订单与积分权益日志；实现 listStore/listBenefits 游标分页和非法参数错误；scores 页面增加重复请求保护、加载更多、去重和空错误状态；同步 Trellis PRD/设计/实施/检查记录及后端规范。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `8bbebdd` | (see git log) |
+| `8e45e78` | (see git log) |
+
+### Testing
+
+- [OK] npm test（24/24）；node --test cloudfunctions/_shared/observability.test.js cloudfunctions/benefitService/test/core.test.js（6/6）；node --check；task.py validate；git diff --check。
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 在微信开发者工具完成窄屏、大字号、弱网、图片失败人工验收，并在 CloudBase 测试/生产环境确认索引与部署。

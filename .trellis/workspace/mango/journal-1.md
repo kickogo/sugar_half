@@ -69,3 +69,41 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 4: 完成积分权益闭环
+
+**Date**: 2026-08-26
+**Task**: 完成积分权益闭环
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成积分商城、权益兑换、核销、积分调整与审计闭环，并补齐并发安全和数据契约。
+
+### Main Changes
+
+- 新增 benefitService 事务兑换、幂等、库存与权益状态管理
+- 接入积分商城页面并修复 WXML 结构
+- 补充积分权益数据库 schema 与后端规范
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f0b6da3` | (see git log) |
+| `d1c0b11` | (see git log) |
+
+### Testing
+
+- [OK] npm test（24/24）
+- [OK] 积分权益核心测试（3/3）
+- [OK] JS 语法、WXML 标签、JSON schema、任务校验
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 部署 CloudBase 索引与角色权限并进行真机验收

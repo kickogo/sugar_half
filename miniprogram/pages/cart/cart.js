@@ -8,6 +8,8 @@ const PREFERRED_DEFAULTS = {
   packaging: '礼盒',
   cream: '无需增量'
 };
+const CART_LOAD_ERROR = '购物车加载失败，请点击重试';
+const RECOMMEND_LOAD_ERROR = '推荐商品加载失败，请点击重试';
 
 function optionName(option) {
   return typeof option === 'string' ? option : option && option.name;
@@ -29,6 +31,9 @@ Page({
     totalPrice: 0,
     selectedCount: 0,
     loading: false,
+    cartError: '',
+    recommendLoading: false,
+    recommendError: '',
 
     // 规格选项（复用 goods.js 的规格数据）
     specOptions: {},
@@ -44,27 +49,43 @@ Page({
     checkoutRequestId: ''
   },
 
-  onLoad: function() {
-    this.loadCartData();
-  },
-
   onShow: function() {
-    this.loadCartData();
+    return this.loadCartData();
   },
 
   // 加载购物车数据（从云数据库）
   loadCartData: function() {
-    wx.showLoading({ title: '加载中...' });
+    const requestId = (this._loadRequestId || 0) + 1;
+    this._loadRequestId = requestId;
+    this.setData({ loading: true, cartError: '', recommendLoading: true, recommendError: '' });
 
-    // 并行加载购物车和推荐商品
-    Promise.all([
-      this.callGetCartList(),
-      this.callGetRecommendGoods()
-    ]).catch(err => {
-      console.error('[cart] [loadCartData] 失败:', err);
-    }).finally(() => {
-      wx.hideLoading();
+    const cartTask = this.callGetCartList().then(items => {
+      if (requestId !== this._loadRequestId) return;
+      this.setData({ cartItems: items, allChecked: false, checkoutRequestId: '', loading: false });
+      this.calculateTotal();
+    }).catch(err => {
+      console.error('[cart] [getCartList] 失败:', err);
+      if (requestId !== this._loadRequestId) return;
+      this.setData({
+        cartItems: [],
+        allChecked: false,
+        totalPrice: '0.00',
+        selectedCount: 0,
+        loading: false,
+        cartError: CART_LOAD_ERROR
+      });
     });
+
+    const recommendTask = this.callGetRecommendGoods().then(items => {
+      if (requestId !== this._loadRequestId) return;
+      this.setData({ recommendItems: items, recommendLoading: false });
+    }).catch(err => {
+      console.error('[cart] [getRecommendGoods] 失败:', err);
+      if (requestId !== this._loadRequestId) return;
+      this.setData({ recommendItems: [], recommendLoading: false, recommendError: RECOMMEND_LOAD_ERROR });
+    });
+
+    return Promise.all([cartTask, recommendTask]);
   },
 
   callGetCartList: function() {
@@ -73,11 +94,10 @@ Page({
       data: {}
     }).then(res => {
       const result = res && res.result;
-      if (result && result.success) {
-        this.convertToTempUrls(result.data);
-      } else {
-        throw new Error(result && result.errMsg ? result.errMsg : '购物车加载失败');
+      if (!result || !result.success || !Array.isArray(result.data)) {
+        throw new Error(result && result.errMsg ? result.errMsg : '购物车返回数据异常');
       }
+      return this.convertToTempUrls(result.data);
     });
   },
 
@@ -86,11 +106,10 @@ Page({
       name: 'getRecommendGoods'
     }).then(res => {
       const result = res && res.result;
-      if (result && result.success) {
-        this.setData({ recommendItems: result.data });
-      } else {
-        throw new Error(result && result.errMsg ? result.errMsg : '推荐商品加载失败');
+      if (!result || !result.success || !Array.isArray(result.data)) {
+        throw new Error(result && result.errMsg ? result.errMsg : '推荐商品返回数据异常');
       }
+      return this.convertToTempUrls(result.data);
     });
   },
 
@@ -151,75 +170,50 @@ Page({
   },
 
   // 转换云存储URL为临时链接
-  convertToTempUrls: function(items, listType) {
+  convertToTempUrls: function(items) {
     const fileIDs = items
       .filter(item => item.imageUrl && item.imageUrl.startsWith('cloud://'))
       .map(item => item.imageUrl);
 
-    if (fileIDs.length === 0) {
-      const list = items.map(item => {
-        const { coreSpec, extraSpec } = this.parseSpec(item.spec);
-        return {
-          ...item,
-          displayUrl: item.imageUrl || '',
-          coreSpec,
-          extraSpec
-        };
-      });
-      if (listType === 'recommend') {
-        this.setData({ recommendItems: list });
-      } else {
-        this.setData({ cartItems: list });
-        this.calculateTotal();
-      }
-      return;
+    const buildList = (urlMap = {}) => items.map(item => {
+      const { coreSpec, extraSpec } = this.parseSpec(item.spec);
+      return {
+        ...item,
+        displayUrl: urlMap[item.imageUrl] || item.imageUrl || '',
+        coreSpec,
+        extraSpec
+      };
+    });
+
+    if (fileIDs.length === 0 || typeof wx.cloud.getTempFileURL !== 'function') {
+      return Promise.resolve(buildList());
     }
 
-    wx.cloud.getTempFileURL({
-      fileList: fileIDs,
-      success: res => {
-        const fileList = res.fileList;
-        const urlMap = {};
-
-        fileList.forEach(file => {
-          if (file.status === 0) {
-            urlMap[file.fileID] = file.tempFileURL;
-          } else {
-            urlMap[file.fileID] = file.fileID;
-          }
-        });
-
-        const updatedList = items.map(item => {
-          const { coreSpec, extraSpec } = this.parseSpec(item.spec);
-          return {
-            ...item,
-            displayUrl: urlMap[item.imageUrl] || item.imageUrl || '',
-            coreSpec,
-            extraSpec
-          };
-        });
-
-        if (listType === 'recommend') {
-          this.setData({ recommendItems: updatedList });
-        } else {
-          this.setData({ cartItems: updatedList });
-          this.calculateTotal();
+    return new Promise(resolve => {
+      wx.cloud.getTempFileURL({
+        fileList: Array.from(new Set(fileIDs)),
+        success: res => {
+          const fileList = Array.isArray(res && res.fileList) ? res.fileList : [];
+          const urlMap = {};
+          fileList.forEach(file => {
+            urlMap[file.fileID] = file.status === 0 ? file.tempFileURL : file.fileID;
+          });
+          resolve(buildList(urlMap));
+        },
+        fail: err => {
+          console.error('[cart] [getTempFileURL] 失败:', err);
+          resolve(buildList());
         }
-      },
-      fail: err => {
-        console.error('[cart] [getTempFileURL] 失败:', err);
-        const list = items.map(item => {
-          const { coreSpec, extraSpec } = this.parseSpec(item.spec);
-          return { ...item, coreSpec, extraSpec };
-        });
-        if (listType === 'recommend') {
-          this.setData({ recommendItems: list });
-        } else {
-          this.setData({ cartItems: list });
-          this.calculateTotal();
-        }
-      }
+      });
     });
+  },
+
+  retryCart: function() {
+    return this.loadCartData();
+  },
+
+  retryRecommend: function() {
+    return this.loadCartData();
   },
 
   // 点击商品卡片 → 打开规格弹窗

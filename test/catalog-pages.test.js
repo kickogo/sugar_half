@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
@@ -45,6 +46,35 @@ function goodsResult(goodsId) {
   };
 }
 
+const selectedSpec = {
+  size: '6寸',
+  filling: '草莓',
+  card: '不需要',
+  candle: '无需蜡烛',
+  mention: '不需要',
+  packaging: '礼盒',
+  cream: '无需增量'
+};
+
+const specOptions = {
+  size: [{ name: '6寸', priceDeltaCents: 0 }],
+  filling: ['草莓'],
+  card: ['不需要'],
+  candle: ['无需蜡烛'],
+  mention: ['不需要'],
+  packaging: [{ name: '礼盒', priceDeltaCents: 0 }],
+  cream: [{ name: '无需增量', priceDeltaCents: 0 }]
+};
+
+function prepareSelectedGoods(page) {
+  Object.assign(page.data, {
+    currentItem: { goodsId: 'goods-1', name: '测试蛋糕' },
+    selectedSpec: { ...selectedSpec },
+    specOptions,
+    showSpecPopup: true
+  });
+}
+
 test('a category change supersedes an in-flight goods request', async () => {
   const first = deferred();
   const second = deferred();
@@ -74,5 +104,264 @@ test('a category change supersedes an in-flight goods request', async () => {
   await Promise.resolve();
   assert.deepEqual(page.data.filteredGoods.map(item => item.goodsId), ['current-goods']);
   assert.equal(page.data.loading, false);
+  delete global.wx;
+});
+
+test('goods page refreshes the order mode when a cached tab is shown again', () => {
+  let storedMode = 'delivery';
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    getStorageSync() { return storedMode; },
+    cloud: { callFunction() { return Promise.resolve(goodsResult('goods')); } }
+  });
+
+  page.onLoad();
+  assert.equal(page.data.orderMode, 'delivery');
+
+  storedMode = 'pickup';
+  page.onShow();
+  assert.equal(page.data.orderMode, 'pickup');
+  delete global.wx;
+});
+
+test('additional specification options remain selectable', () => {
+  const page = loadPage('miniprogram/pages/goods/goods.js', {});
+  page.data.currentItem = { priceCents: 1000 };
+  page.data.specOptions = {
+    packaging: [
+      { name: '普通包装', priceDeltaCents: 0 },
+      { name: '礼盒', priceDeltaCents: 200 }
+    ]
+  };
+  page.data.selectedSpec = { packaging: '普通包装' };
+
+  page.onSpecOptionTap({ currentTarget: { dataset: { spec: 'packaging', name: '礼盒' } } });
+
+  assert.equal(page.data.selectedSpec.packaging, '礼盒');
+  assert.equal(page.data.totalPriceCents, 1200);
+  assert.equal(page.data.totalPrice, '12.00');
+  delete global.wx;
+});
+
+test('goods specification footer binds both order actions', () => {
+  const wxml = fs.readFileSync(path.join(root, 'miniprogram/pages/goods/goods.wxml'), 'utf8');
+  assert.match(wxml, /bindtap="onConfirmAddToCart"/);
+  assert.match(wxml, /bindtap="onBuyNow"/);
+  assert.doesNotMatch(wxml, /最快今日可取|会员价|骑行约|promotion-row|促销/);
+});
+
+test('homepage omits redundant order-entry badges', () => {
+  const wxml = fs.readFileSync(path.join(root, 'miniprogram/pages/index/index.wxml'), 'utf8');
+  assert.doesNotMatch(wxml, /entry-icon|>店<|>送<|>车</);
+});
+
+test('homepage refreshes its cart quantity hint from the existing cart query', async () => {
+  const calls = [];
+  const page = loadPage('miniprogram/pages/index/index.js', {
+    cloud: {
+      callFunction(options) {
+        calls.push(options);
+        return Promise.resolve({
+          result: { success: true, data: [{ quantity: 2 }, { quantity: 3 }] }
+        });
+      }
+    }
+  });
+
+  await page.onShow();
+
+  assert.deepEqual(calls, [{ name: 'getCartList', data: {} }]);
+  assert.equal(page.data.cartCount, 5);
+  delete global.wx;
+});
+
+test('adding a selected specification syncs the trusted cart payload', async () => {
+  const calls = [];
+  const toasts = [];
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: {
+      callFunction(options) {
+        calls.push(options);
+        return Promise.resolve({ result: { success: true, data: { cartItemId: 'cart-1' } } });
+      }
+    },
+    showToast(options) { toasts.push(options); }
+  });
+  prepareSelectedGoods(page);
+
+  const submitted = await page.onConfirmAddToCart();
+
+  assert.equal(submitted, true);
+  assert.deepEqual(calls, [{
+    name: 'syncCart',
+    data: { items: [{ goodsId: 'goods-1', spec: selectedSpec, quantity: 1 }] }
+  }]);
+  assert.equal(toasts[0].title, '已加入购物车');
+  assert.equal(page.data.showSpecPopup, false);
+  assert.equal(page.data.submittingAction, '');
+  delete global.wx;
+});
+
+test('buying a selected specification navigates with the synced cart item id', async () => {
+  const navigations = [];
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: {
+      callFunction() {
+        return Promise.resolve({ result: { success: true, data: { cartItemId: 'cart id/1' } } });
+      }
+    },
+    navigateTo(options) { navigations.push(options); },
+    showToast() {}
+  });
+  prepareSelectedGoods(page);
+
+  const submitted = await page.onBuyNow();
+
+  assert.equal(submitted, true);
+  assert.equal(navigations.length, 1);
+  assert.equal(navigations[0].url, '/pages/checkout/checkout?ids=cart%20id%2F1');
+  assert.equal(page.data.showSpecPopup, false);
+  assert.equal(page.data.submittingAction, '');
+  delete global.wx;
+});
+
+test('buy now resolves the cart id from a legacy successful sync response without writing twice', async () => {
+  const calls = [];
+  const navigations = [];
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: {
+      callFunction(options) {
+        calls.push(options);
+        if (options.name === 'syncCart') {
+          return Promise.resolve({ result: { success: true } });
+        }
+        return Promise.resolve({
+          result: {
+            success: true,
+            data: [{
+              _id: 'legacy-cart-1',
+              goodsId: 'goods-1',
+              specData: { ...selectedSpec },
+              quantity: 1
+            }]
+          }
+        });
+      }
+    },
+    navigateTo(options) { navigations.push(options); },
+    showToast() {}
+  });
+  prepareSelectedGoods(page);
+
+  const submitted = await page.onBuyNow();
+
+  assert.equal(submitted, true);
+  assert.deepEqual(calls.map(call => call.name), ['syncCart', 'getCartList']);
+  assert.equal(calls.filter(call => call.name === 'syncCart').length, 1);
+  assert.equal(navigations[0].url, '/pages/checkout/checkout?ids=legacy-cart-1');
+  assert.equal(page.data.showSpecPopup, false);
+  assert.equal(page.data.submittingAction, '');
+  delete global.wx;
+});
+
+test('a cloud function deployment failure is surfaced without a legacy read fallback', async () => {
+  const calls = [];
+  const toasts = [];
+  const navigations = [];
+  const deploymentError = new Error("cloud.callFunction:fail -504002 Cannot find module 'wx-server-sdk'");
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: {
+      callFunction(options) {
+        calls.push(options);
+        return Promise.reject(deploymentError);
+      }
+    },
+    navigateTo(options) { navigations.push(options); },
+    showToast(options) { toasts.push(options); }
+  });
+  prepareSelectedGoods(page);
+
+  const submitted = await page.onBuyNow();
+
+  assert.equal(submitted, false);
+  assert.deepEqual(calls.map(call => call.name), ['syncCart']);
+  assert.equal(navigations.length, 0);
+  assert.equal(toasts[0].title, deploymentError.message);
+  assert.equal(page.data.submittingAction, '');
+  delete global.wx;
+});
+
+test('an incomplete specification is rejected before syncing the cart', async () => {
+  let cloudCalls = 0;
+  const toasts = [];
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: {
+      callFunction() {
+        cloudCalls += 1;
+        return Promise.resolve({ result: { success: true } });
+      }
+    },
+    showToast(options) { toasts.push(options); }
+  });
+  prepareSelectedGoods(page);
+  page.data.selectedSpec.cream = '';
+
+  const submitted = await page.onBuyNow();
+
+  assert.equal(submitted, false);
+  assert.equal(cloudCalls, 0);
+  assert.equal(toasts[0].title, '请先完成规格选择');
+  assert.equal(page.data.showSpecPopup, true);
+  assert.equal(page.data.submittingAction, '');
+  delete global.wx;
+});
+
+test('a complete but unavailable specification is rejected before syncing the cart', async () => {
+  let cloudCalls = 0;
+  const toasts = [];
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: {
+      callFunction() {
+        cloudCalls += 1;
+        return Promise.resolve({ result: { success: true } });
+      }
+    },
+    showToast(options) { toasts.push(options); }
+  });
+  prepareSelectedGoods(page);
+  page.data.selectedSpec.filling = '不存在的夹心';
+
+  const submitted = await page.onConfirmAddToCart();
+
+  assert.equal(submitted, false);
+  assert.equal(cloudCalls, 0);
+  assert.equal(toasts[0].title, '请先完成规格选择');
+  assert.equal(page.data.showSpecPopup, true);
+  delete global.wx;
+});
+
+test('a pending specification submit blocks duplicate cart writes', async () => {
+  const response = deferred();
+  let cloudCalls = 0;
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: {
+      callFunction() {
+        cloudCalls += 1;
+        return response.promise;
+      }
+    },
+    showToast() {}
+  });
+  prepareSelectedGoods(page);
+
+  const firstSubmit = page.onConfirmAddToCart();
+  const duplicateSubmit = await page.onBuyNow();
+
+  assert.equal(duplicateSubmit, false);
+  assert.equal(cloudCalls, 1);
+  assert.equal(page.data.submittingAction, 'cart');
+
+  response.resolve({ result: { success: true, data: { cartItemId: 'cart-1' } } });
+  assert.equal(await firstSubmit, true);
+  assert.equal(page.data.submittingAction, '');
   delete global.wx;
 });

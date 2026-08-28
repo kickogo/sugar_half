@@ -73,10 +73,23 @@ test('syncCart creates server-owned snapshots and ignores forged price fields', 
 
   assert.equal(result.success, true);
   const stored = cloud._database.dump('cart')[0];
+  assert.equal(result.data.cartItemId, stored._id);
   assert.equal(stored._openid, 'user-a');
   assert.equal(stored.name, '可信蛋糕');
   assert.equal(stored.priceCents, 29800);
   assert.equal(stored.imageUrl, '/trusted.png');
+
+  const repeated = await handler.main({
+    items: [{ goodsId: 'goods-1', spec: validSpec, quantity: 1 }]
+  });
+  assert.equal(repeated.data.cartItemId, stored._id);
+  assert.equal(cloud._database.dump('cart')[0].quantity, 2);
+
+  const updated = await handler.main({
+    items: [{ _id: stored._id, spec: validSpec, quantity: 3 }]
+  });
+  assert.equal(updated.data.cartItemId, stored._id);
+  assert.equal(cloud._database.dump('cart')[0].quantity, 3);
 });
 
 test('syncCart rejects multi-item writes before creating a partial cart', async () => {
@@ -169,6 +182,29 @@ test('manageScores redeems atomically for the authenticated user', async () => {
   assert.equal(cloud._database.dump('users')[0].scores, 60);
   assert.equal(cloud._database.dump('scores_store')[0].stock, 1);
   assert.equal(cloud._database.dump('scores_log')[0]._openid, 'user-a');
+});
+
+test('benefitService lists only the current user benefits with deterministic pagination', async () => {
+  const data = baseData();
+  data.benefits = [
+    { _id: 'benefit-c', _openid: 'user-a', benefitCode: 'C', status: 'ACTIVE', createdAt: 20, expiresAt: Date.now() + 100000 },
+    { _id: 'benefit-b', _openid: 'user-a', benefitCode: 'B', status: 'ACTIVE', createdAt: 20, expiresAt: Date.now() + 100000 },
+    { _id: 'benefit-a', _openid: 'user-a', benefitCode: 'A', status: 'ACTIVE', createdAt: 10, expiresAt: Date.now() + 100000 },
+    { _id: 'benefit-z', _openid: 'user-b', benefitCode: 'Z', status: 'ACTIVE', createdAt: 30, expiresAt: Date.now() + 100000 }
+  ];
+  const cloud = createFakeCloud(data, { openid: 'user-a' });
+  const handler = requireWithCloud(path.join(root, 'cloudfunctions/benefitService/index.js'), cloud);
+
+  const first = await handler.main({ action: 'listBenefits', pageSize: 1 });
+  assert.equal(first.success, true);
+  assert.deepEqual(first.data.items.map(item => item.benefitCode), ['C']);
+  assert.equal(first.data.hasMore, true);
+
+  const second = await handler.main({ action: 'listBenefits', pageSize: 2, cursor: first.data.nextCursor });
+  assert.equal(second.success, true);
+  assert.deepEqual(second.data.items.map(item => item.benefitCode), ['B', 'A']);
+  assert.equal(second.data.hasMore, false);
+  assert.equal(second.data.nextCursor, null);
 });
 
 test('getCartList keeps legacy specs readable and exposes structured specs', async () => {

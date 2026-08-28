@@ -5,7 +5,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
 const command = db.command;
 const core = require('./core');
-const { hash, safeErrorCode, log } = require('../_shared/observability');
+const { hash, safeErrorCode, log } = require('./observability');
 
 const fail = (code, errMsg) => ({ success: false, code, errMsg });
 const userHash = hash;
@@ -140,4 +140,4 @@ exports.main = async event => {
     }
   } catch (error) { log('error', 'benefitService', event && event.action, { userHash: userHash(openid), errorCode: safeErrorCode(error) }); return fail('INTERNAL_ERROR', '服务暂时不可用'); }
 };
-exports._test = { redeem, listStore, core };
+exports._test = { redeem, listStore, listBenefits, core };

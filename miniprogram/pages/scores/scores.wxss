@@ -56,6 +56,14 @@
   border: 2rpx solid #F178B6;
 }
 
+.scores-error {
+  position: relative;
+  display: block;
+  margin-top: 14rpx;
+  color: #b85f7d;
+  font-size: 22rpx;
+}
+
 /* ---------- 代金券网格 ---------- */
 .coupon-grid {
   display: grid;
@@ -154,8 +162,12 @@
   line-height: 1;
 }
 .empty-state { padding: 80rpx 30rpx; text-align: center; color: #999; }
+.compact-state { padding: 20rpx 30rpx 40rpx; }
+.state-action { color: #b85f7d; }
 .benefits-section { margin: 20rpx 30rpx 50rpx; background: #fff; border-radius: 16rpx; padding: 24rpx; }
 .section-title { font-size: 30rpx; font-weight: bold; color: #555; margin-bottom: 16rpx; }
 .benefit-row { display: flex; justify-content: space-between; align-items: center; padding: 18rpx 0; border-bottom: 1rpx solid #f2e5e9; }
+.benefit-title { display: block; text-align: left; margin-bottom: 0; }
 .benefit-code { display: block; color: #999; font-size: 22rpx; margin-top: 6rpx; }
 .benefit-status { color: #e27d9a; font-size: 24rpx; }
+.benefits-state { padding: 30rpx 0; text-align: center; color: #999; font-size: 24rpx; }

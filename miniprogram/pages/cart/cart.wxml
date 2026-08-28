@@ -14,7 +14,10 @@
   </view>
 
   <!-- 购物车列表 -->
-  <view class="cart-list">
+  <view wx:if="{{loading}}" class="cart-state">购物车加载中…</view>
+  <view wx:elif="{{cartError}}" class="cart-state state-action" bindtap="retryCart">{{cartError}}</view>
+  <view wx:elif="{{!cartItems.length}}" class="cart-state">购物车还是空的，去挑选喜欢的商品吧</view>
+  <view wx:else class="cart-list">
     <view class="cart-item clickable" wx:for="{{cartItems}}" wx:key="_id">
       <!-- 自定义 Checkbox -->
       <view class="custom-checkbox {{item.checked ? 'checked' : ''}}" bindtap="toggleCheck" data-id="{{item._id}}">
@@ -22,7 +25,7 @@
       </view>
 
       <!-- 商品图片 -->
-      <image class="item-img" src="{{item.imageUrl}}" mode="aspectFill" bindtap="onItemTap" data-id="{{item._id}}"></image>
+      <image class="item-img" src="{{item.displayUrl || item.imageUrl}}" mode="aspectFill" bindtap="onItemTap" data-id="{{item._id}}"></image>
 
       <!-- 商品信息（点击可重新选规格） -->
       <view class="item-detail" bindtap="onItemTap" data-id="{{item._id}}">
@@ -48,7 +51,10 @@
       <text class="header-title">推荐商品</text>
       <view class="header-line"></view>
     </view>
-    <view class="recommend-grid">
+    <view wx:if="{{recommendLoading}}" class="recommend-state">推荐商品加载中…</view>
+    <view wx:elif="{{recommendError}}" class="recommend-state state-action" bindtap="retryRecommend">{{recommendError}}</view>
+    <view wx:elif="{{!recommendItems.length}}" class="recommend-state">暂无推荐商品</view>
+    <view wx:else class="recommend-grid">
       <view
         class="recommend-card clickable"
         wx:for="{{recommendItems}}"
@@ -57,7 +63,7 @@
         data-goods-id="{{item.goodsId}}"
       >
         <view class="recommend-img-wrap">
-          <image class="recommend-img" src="{{item.imageUrl}}" mode="aspectFill"></image>
+          <image class="recommend-img" src="{{item.displayUrl || item.imageUrl}}" mode="aspectFill"></image>
         </view>
         <view class="recommend-info">
           <text class="recommend-name">{{item.name}}</text>

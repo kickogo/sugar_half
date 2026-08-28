@@ -3,7 +3,7 @@
   "description": "user benefits and redemption status",
   "indexes": [
     { "name": "benefit_code_unique", "fields": [{ "fieldPath": "benefitCode", "order": "asc" }], "unique": true },
-    { "name": "owner_created", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }] }
+    { "name": "owner_created_id", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }
   ],
   "properties": {
     "benefitCode": { "type": "string", "required": true },

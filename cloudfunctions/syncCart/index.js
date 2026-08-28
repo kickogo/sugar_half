@@ -57,6 +57,7 @@ async function updateOwnedCartItem(openid, requestedItem) {
   await db.collection('cart').doc(current._id).update({
     data: { ...snapshot, updatedAt: Date.now() }
   });
+  return current._id;
 }
 
 async function addCartItem(openid, requestedItem) {
@@ -86,13 +87,14 @@ async function addCartItem(openid, requestedItem) {
     await db.collection('cart').doc(existing._id).update({
       data: { ...snapshot, quantity, updatedAt: Date.now() }
     });
-    return;
+    return existing._id;
   }
 
   const now = Date.now();
-  await db.collection('cart').add({
+  const created = await db.collection('cart').add({
     data: { _openid: openid, ...snapshot, createdAt: now, updatedAt: now }
   });
+  return created._id;
 }
 
 exports.main = async event => {
@@ -109,6 +111,7 @@ exports.main = async event => {
       throw new BusinessError('INVALID_ARGUMENT', '每次请求必须且只能执行一种购物车操作');
     }
 
+    let data;
     if (hasDelete) {
       await removeOwnedCartItem(openid, validateId(event.deleteId, '购物车记录'));
     }
@@ -122,15 +125,15 @@ exports.main = async event => {
           throw new BusinessError('INVALID_ARGUMENT', '购物车商品无效');
         }
         if (item._id) {
-          await updateOwnedCartItem(openid, item);
+          data = { cartItemId: await updateOwnedCartItem(openid, item) };
         } else {
-          await addCartItem(openid, item);
+          data = { cartItemId: await addCartItem(openid, item) };
         }
       }
     }
 
     console.log('[云函数] [syncCart] success', { durationMs: Date.now() - startedAt });
-    return { success: true };
+    return data ? { success: true, data } : { success: true };
   } catch (error) {
     const code = error instanceof BusinessError ? error.code : 'INTERNAL_ERROR';
     console.error('[云函数] [syncCart] failed', { code, durationMs: Date.now() - startedAt });

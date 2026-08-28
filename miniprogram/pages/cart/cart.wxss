@@ -497,3 +497,19 @@
   border-radius: 40rpx;
   box-shadow: var(--retro-shadow);
 }
+
+.cart-state,
+.recommend-state {
+  padding: 56rpx 30rpx;
+  text-align: center;
+  color: var(--text-grey);
+  font-size: 25rpx;
+}
+
+.recommend-state {
+  padding-top: 20rpx;
+}
+
+.state-action {
+  color: var(--active-red);
+}

@@ -10,3 +10,4 @@
 | [State Management](./state-management.md) | `data`、`setData`、云端状态 |
 | [Type Safety](./type-safety.md) | JavaScript 运行时校验和数据契约 |
 | [Quality Guidelines](./quality-guidelines.md) | UI、性能、可访问性和验证 |
+| [Order Page Guidelines](./order-page-guidelines.md) | 点单页规格、购物车同步与立即购买契约 |

@@ -1,0 +1,5 @@
+{"file":".trellis/spec/frontend/index.md","reason":"遵循原生小程序页面、组件、生命周期与质量规范"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"落实窄屏、大字号、安全区、图片失败和可访问性验收"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"确保首页入口与现有商品/我的/积分流程保持跨层一致"}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"遵循规格加购、立即购买、旧响应兼容与部署错误契约"}
+{"file":".trellis/spec/backend/points-benefits.md","reason":"遵循权益 owner 分页、三字段复合索引与部署契约"}

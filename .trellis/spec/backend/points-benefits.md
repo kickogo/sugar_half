@@ -39,3 +39,69 @@ Bad: trust a client-supplied balance, decrement stock outside the transaction, o
 ## Verification
 
 Unit tests cover normalization, request IDs, expiry, and adjustment validation. Before release run `npm test`, `node --check` for changed functions, JSON parsing for new schemas, and a CloudBase/real-device smoke test covering duplicate redemption, insufficient points, stock exhaustion, staff/admin roles, and cross-account isolation.
+
+## Scenario: 已兑权益稳定分页与复合索引
+
+### 1. Scope / Trigger
+
+- 触发条件：修改 `listBenefits` 的 owner 过滤、排序字段、游标或 `benefits` 索引。
+
+### 2. Signatures
+
+- API：`benefitService({ action: 'listBenefits', cursor?: string, pageSize?: number })`。
+- Query：`where({ _openid }).orderBy('createdAt', 'desc').orderBy('_id', 'desc')`。
+- Index：`owner_created_id(_openid ASC, createdAt DESC, _id DESC)`。
+- Response：`{ success: true, data: { items, nextCursor, hasMore } }`。
+
+### 3. Contracts
+
+- `_openid` 始终来自 `cloud.getWXContext()`，客户端不得指定 owner。
+- `nextCursor` 同时编码 `createdAt` 和 `_id`，用 `_id` 解决同一毫秒内的稳定顺序。
+- 云端必须创建 `benefits` 集合和上述三字段复合索引；两字段的 `owner_created` 不能替代它。
+
+### 4. Validation & Error Matrix
+
+| 条件 | 结果 |
+| --- | --- |
+| `pageSize` 不在 1..50 | `INVALID_QUERY` |
+| 游标无法解码为 `{ createdAt, id }` | `INVALID_CURSOR` |
+| `benefits` 集合为空 | 成功返回 `items: []`、`hasMore: false` |
+| 集合未创建或复合索引缺失 | 记录服务端错误并返回 `INTERNAL_ERROR` |
+
+### 5. Good / Base / Bad Cases
+
+- Good：同一 `createdAt` 的多条权益按 `_id DESC` 稳定分页，不重复也不漏项。
+- Base：新用户没有权益，页面显示空态，不视为错误。
+- Bad：查询按 `_id` 二次排序，但 schema 只声明 `_openid + createdAt`。
+
+### 6. Tests Required
+
+- 契约测试同时读取 `benefitService/index.js` 和 `config/benefits.schema.json`，断言查询顺序与索引字段完全一致。
+- 单元测试覆盖游标编解码、同时间戳顺序和空列表。
+- CloudBase 冒烟测试覆盖无权益用户、多页权益和跨账号隔离。
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```json
+{
+  "fields": [
+    { "fieldPath": "_openid", "order": "asc" },
+    { "fieldPath": "createdAt", "order": "desc" }
+  ]
+}
+```
+
+#### Correct
+
+```json
+{
+  "name": "owner_created_id",
+  "fields": [
+    { "fieldPath": "_openid", "order": "asc" },
+    { "fieldPath": "createdAt", "order": "desc" },
+    { "fieldPath": "_id", "order": "desc" }
+  ]
+}
+```

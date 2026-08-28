@@ -1,0 +1,6 @@
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"检查视觉层级、响应式布局、加载失败和人工验收"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"检查首页状态最小化及无效请求移除"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"检查入口跳转与既有业务页面契约"}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"检查规格校验、单次写入、cartItemId 返回与旧响应兼容"}
+{"file":".trellis/spec/backend/directory-structure.md","reason":"检查云函数依赖声明与云端安装依赖部署要求"}
+{"file":".trellis/spec/backend/points-benefits.md","reason":"检查权益稳定分页、三字段复合索引与客户端错误状态"}

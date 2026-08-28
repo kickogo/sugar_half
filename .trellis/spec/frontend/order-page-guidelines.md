@@ -1,0 +1,106 @@
+# 点单页实现约定
+
+## Scope
+
+商品页（`miniprogram/pages/goods/goods.*`）采用“门店信息 → 取货方式 → 搜索 → 分类侧栏 + 商品列表”的单一任务流。
+
+## Scenario: 规格加购与立即购买
+
+### 1. Scope / Trigger
+
+- 适用于 `miniprogram/pages/goods/goods.*` 调用 `syncCart` 后进入购物车或结算页的链路。
+- 该链路跨越页面、云函数和 `cart` 集合；任何请求或响应字段变化都必须同步更新本节与回归测试。
+
+### 2. Signatures
+
+```js
+wx.cloud.callFunction({
+  name: 'syncCart',
+  data: { items: [{ goodsId, spec, quantity: 1 }] }
+})
+// => { result: { success: true, data: { cartItemId: string } } }
+
+wx.cloud.callFunction({ name: 'getCartList', data: {} })
+// => { result: { success: true, data: Array<CartItem> } }
+```
+
+- `syncCart` 的新增、同规格合并和按 `_id` 更新路径都必须返回最终记录的 `cartItemId`。
+- 结算页入口为 `/pages/checkout/checkout?ids=<encodeURIComponent(cartItemId)>`。
+
+### 3. Contracts
+
+- `getGoodsList` 仍由服务端执行分类、关键词和游标分页；页面只负责传递 `category`、`keyword`、`cursor`、`pageSize`。
+- 商品卡片使用 DTO 的 `goodsId`、`name`、`desc`、`priceText/priceCents`、`imageUrl`、`specConfig`。
+- 规格确认继续调用 `syncCart`，价格展示由整数分格式化，客户端不得信任外部价格字段。
+- `syncCart` 的新增、同规格合并和按 `_id` 更新路径均返回 `data.cartItemId`；立即购买只使用该服务端 ID 跳转结算页。
+- 为兼容尚未部署返回 ID 的旧版 `syncCart`，写入成功但缺少 ID 时只读调用 `getCartList`，按 `goodsId + specData` 精确匹配唯一记录；不得再次调用 `syncCart` 创建重复项。
+- `orderMode` 仅允许 `pickup` 或 `delivery`，切换时同步本地存储。
+
+运行环境契约：
+
+- `cloudfunctions/syncCart/package.json` 必须声明 `wx-server-sdk`。
+- 部署必须选择“上传并部署：云端安装依赖”；页面不得把函数启动错误伪装成加购成功。
+
+### 4. Validation & Error Matrix
+
+| 条件 | 必须行为 |
+| --- | --- |
+| 当前商品为空、规格缺项或值不在 `specConfig` 中 | 不调用云函数，显示规格提示 |
+| 已有加购/购买请求尚未结束 | 忽略重复点击，不重复写入 |
+| `syncCart.success !== true` | 显示服务端错误，保留弹窗供重试 |
+| 新响应含非空 `data.cartItemId` | 使用该 ID 加购完成或进入结算 |
+| 旧成功响应缺少 ID | 只读调用 `getCartList`，按 `goodsId + 完整规格` 唯一匹配 |
+| 旧响应回查得到 0 条或多条匹配 | 停止结算并显示可恢复错误，不得再次写入 |
+| `-504002` / `Cannot find module 'wx-server-sdk'` | 原样进入失败态；重新部署对应云函数并安装依赖 |
+| `wx.navigateTo` 失败 | 显示进入结算失败提示，允许用户从购物车继续 |
+
+### 5. Good / Base / Bad Cases
+
+- Good：选择全部合法规格后点击“立即购买”，`syncCart` 返回 ID，页面只写入一次并携带编码后的 ID 跳转。
+- Base：云端仍是旧成功响应；页面回查购物车得到唯一匹配项后继续结算，不产生重复记录。
+- Bad：规格值虽非空但不属于服务端选项；页面必须在调用云函数前拒绝。
+- Bad：云函数因依赖缺失无法启动；购物车不会产生记录，部署成功后需要用户重新加购。
+
+### 6. Tests Required
+
+- 断言新增、同规格合并、按 `_id` 更新三条 `syncCart` 路径均返回对应 `cartItemId`。
+- 断言合法规格下“加入购物车”和“立即购买”各自绑定正确，结算 ID 使用 `encodeURIComponent`。
+- 断言旧成功响应只触发一次 `syncCart`，再通过 `getCartList` 唯一匹配继续结算。
+- 断言规格缺项、非法完整规格、重复点击、回查无匹配/多匹配均不会产生额外写入。
+- 断言云函数拒绝或启动失败时页面进入显式错误态，而不是空购物车或成功提示。
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```js
+await callSyncCart();
+if (!cartItemId) await callSyncCart(); // 可能重复加购
+```
+
+#### Correct
+
+```js
+const result = await callSyncCart();
+const cartItemId = result.data?.cartItemId || await findUniqueCartItemReadOnly();
+if (!cartItemId) throw new Error('暂时无法进入结算，请从购物车继续');
+```
+
+## Page Validation
+
+- 请求版本号必须丢弃过期响应，避免切换分类或搜索时旧数据覆盖新数据。
+- `specConfig` 缺失、规格不完整或选中值不属于服务端选项时，禁止加购并给出可见提示。
+- 加购和立即购买共享提交锁，云函数返回前不得重复写入购物车。
+- 商品无结果、加载失败、加载更多状态必须分别呈现，不能与空列表混淆。
+
+## UI Convention
+
+- 底部 TabBar 商品入口文案使用“点单”；历史图标资源可继续沿用“全部商品”文件名以保持兼容。
+- 页面底部和滚动容器需预留安全区，避免 TabBar 遮挡最后一项商品。
+
+## Required Checks
+
+- `node --check miniprogram/pages/goods/goods.js`
+- WXML 标签配对检查
+- `npm test`
+- `git diff --check`

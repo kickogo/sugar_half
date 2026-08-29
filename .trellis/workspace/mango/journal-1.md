@@ -141,3 +141,26 @@
 ### Next Steps
 
 - 在微信开发者工具完成窄屏、大字号、弱网、图片失败人工验收，并在 CloudBase 测试/生产环境确认索引与部署。
+
+
+## Session 6: 积分商城、生产配置与基础合同地基
+
+**Date**: 2026-08-29
+**Task**: 积分商城、生产配置与基础合同地基
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成六种积分商城代金券目录与部署修复，补齐生产外部配置模板，并实现 T01 跨阶段合同、schema、幂等审计 outbox 及安全迁移地基；完整测试 76/76 通过。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `6ea1c81` | (see git log) |
+| `2932139` | (see git log) |
+| `5491691` | (see git log) |
+
+### Status
+
+[OK] **Completed**

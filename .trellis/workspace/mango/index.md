@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 5
-- **Last Active**: 2026-08-26
+- **Total Sessions**: 6
+- **Last Active**: 2026-08-29
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~143 | Active |
+| `journal-1.md` | ~166 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 6 | 2026-08-29 | 积分商城、生产配置与基础合同地基 | `6ea1c81`, `2932139`, `5491691` | `toSweet_futrue` |
 | 5 | 2026-08-26 | 建立工程质量与体验基线 | `8bbebdd`, `8e45e78` | `toSweet_futrue` |
 | 4 | 2026-08-26 | 完成积分权益闭环 | `f0b6da3`, `d1c0b11` | `toSweet_futrue` |
 | 3 | 2026-08-26 | 完成订单支付与履约闭环 | `c937994`, `62a2397` | `toSweet_futrue` |

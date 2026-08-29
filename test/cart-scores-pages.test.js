@@ -206,6 +206,52 @@ test('scores reports a listBenefits contract failure without hiding the store', 
   assert.match(page.data.benefitsError, /加载失败/);
 });
 
+test('scores maps known rewards to the packaged points mall artwork', async () => {
+  const rewards = [
+    ['10元代金券', 300, '代金券_10_300积分.png'],
+    ['20元代金券', 600, '代金券_20_600积分.png'],
+    ['30元代金券', 900, '代金券_30_900积分.png'],
+    ['50元代金券', 1200, '代金券_50_1200积分.png'],
+    ['8寸蛋糕8.8折代金券', 1500, '8寸蛋糕8.8折代金券_1500积分.png'],
+    ['8折代金券', 2000, '8折代金券_2000积分.png']
+  ];
+  const wxMock = {
+    cloud: {
+      callFunction({ name, data }) {
+        if (name === 'getUserInfo') return Promise.resolve({ result: { success: true, data: { scores: 9999 } } });
+        if (data.action === 'listStore') {
+          return Promise.resolve({
+            result: {
+              success: true,
+              data: {
+                items: rewards.map(([title, requiredScores], index) => ({
+                  _id: `reward-${index}`,
+                  title,
+                  requiredScores,
+                  imageUrl: '/image/goods/legacy.png'
+                })),
+                hasMore: false
+              }
+            }
+          });
+        }
+        return Promise.resolve({ result: { success: true, data: { items: [], hasMore: false } } });
+      }
+    }
+  };
+  const page = loadPage('miniprogram/pages/scores/scores.js', wxMock);
+
+  global.wx = wxMock;
+  await page.load();
+  delete global.wx;
+
+  rewards.forEach(([, , fileName], index) => {
+    const expectedPath = `/image/points_mall/${fileName}`;
+    assert.equal(page.data.store[index].imageUrl, expectedPath);
+    assert.equal(fs.existsSync(path.join(ROOT, 'miniprogram', expectedPath)), true);
+  });
+});
+
 test('scores page uses localized labels and renders normalized benefit fields', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'miniprogram/pages/scores/scores.wxml'), 'utf8');
   assert.match(wxml, /积分商城/);

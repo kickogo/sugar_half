@@ -26,7 +26,7 @@ const {
   validStoreCoordinates
 } = require('./core');
 const { pricedOrderItem } = require('./pricing');
-const { hash, log } = require('../_shared/observability');
+const { hash, log } = require('./observability');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();

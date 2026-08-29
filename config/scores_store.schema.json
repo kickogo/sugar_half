@@ -6,7 +6,7 @@
     {
       "fieldPath": "_id",
       "type": "string",
-      "description": "商品ID（云数据库自动生成）",
+      "description": "商品ID（积分商城目录使用固定 scores_001 至 scores_006）",
       "required": true
     },
     {
@@ -68,13 +68,29 @@
       "type": "number",
       "description": "更新时间（时间戳）",
       "required": false
+    },
+    {
+      "fieldPath": "usageRule",
+      "type": "object",
+      "description": "固定商品 ID 对应的结构化使用规则；不得按标题推导",
+      "required": false
+    },
+    {
+      "fieldPath": "ruleVersion",
+      "type": "string",
+      "description": "结构化规则版本",
+      "required": false
+    },
+    {
+      "fieldPath": "migrationVersion",
+      "type": "string",
+      "required": false
     }
   ],
   "indexes": [
     {
-      "indexName": "status",
-      "fieldPaths": ["status"],
-      "type": "default"
+      "name": "status",
+      "fields": [{ "fieldPath": "status", "order": "asc" }]
     }
   ]
 }

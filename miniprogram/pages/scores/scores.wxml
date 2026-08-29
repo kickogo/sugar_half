@@ -14,7 +14,7 @@
   <view wx:elif="{{!store.length}}" class="empty-state">暂无可兑换权益</view>
   <view wx:else class="coupon-grid">
     <view class="coupon-card clickable" wx:for="{{store}}" wx:key="_id" data-item="{{item}}" bindtap="redeem">
-      <view class="coupon-img-wrap"><image class="coupon-img" src="{{item.imageUrl}}" mode="aspectFill"></image></view>
+      <view class="coupon-img-wrap"><image class="coupon-img" src="{{item.imageUrl}}" mode="aspectFit" lazy-load></image></view>
       <view class="coupon-info">
         <view class="coupon-title">{{item.title}}</view>
         <view class="coupon-points"><text class="points-num">{{item.requiredScores}}</text><text class="points-label">积分</text></view>

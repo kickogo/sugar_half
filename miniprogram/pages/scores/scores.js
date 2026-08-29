@@ -11,6 +11,26 @@ const STATUS_TEXT = {
   expired: '已过期'
 };
 
+const POINTS_MALL_IMAGES = Object.freeze({
+  '10元代金券|300': '/image/points_mall/代金券_10_300积分.png',
+  '20元代金券|600': '/image/points_mall/代金券_20_600积分.png',
+  '30元代金券|900': '/image/points_mall/代金券_30_900积分.png',
+  '50元代金券|1200': '/image/points_mall/代金券_50_1200积分.png',
+  '8寸蛋糕8.8折代金券|1500': '/image/points_mall/8寸蛋糕8.8折代金券_1500积分.png',
+  '8折代金券|2000': '/image/points_mall/8折代金券_2000积分.png'
+});
+
+function normalizeStoreItem(item) {
+  if (!item || typeof item !== 'object') return item;
+  const title = typeof item.title === 'string' ? item.title.replace(/\s+/g, '') : '';
+  const requiredScores = Number(item.requiredScores);
+  const localImage = POINTS_MALL_IMAGES[`${title}|${requiredScores}`];
+  return {
+    ...item,
+    imageUrl: localImage || item.imageUrl || ''
+  };
+}
+
 function readListPayload(result) {
   if (!result || !result.success) return null;
   const payload = result.data;
@@ -98,7 +118,8 @@ Page({
       const payload = readListPayload(result);
       if (!payload) throw Object.assign(new Error(ERROR_TEXT), { code: result && result.code });
 
-      const merged = reset ? payload.items : this.data.store.concat(payload.items);
+      const incoming = payload.items.map(normalizeStoreItem);
+      const merged = reset ? incoming : this.data.store.concat(incoming);
       this.setData({
         store: uniqueBy(merged, '_id'),
         loading: false,

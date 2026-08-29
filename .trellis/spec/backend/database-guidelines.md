@@ -68,6 +68,74 @@ const query = validateCatalogQuery(event);
 const page = await listGoods(query);
 ```
 
+## Scenario: Foundation schemas, indexes, and migrations
+
+### 1. Scope / Trigger
+
+- Apply when changing a foundation collection schema, compound index, compatibility migration, role/money normalization, CAS write, or production-facing feature flag.
+- This contract prevents index drift, unsafe legacy coercion, accidental privilege elevation, and unintended production writes.
+
+### 2. Signatures
+
+- Schema index: `{ name, fields: [{ fieldPath, order }], unique, sparse }`; `order` is `asc` or `desc` and field order is significant.
+- Deployment manifest: `config/foundation.indexes.json` records the same collection and index signature as every foundation `config/*.schema.json`.
+- Migration: `runFoundationMigration(adapter, collection, { mode = 'dry-run', confirmApply = false, cursor?, pageSize?, cursorSecret? })`.
+- Conditional write: `update(id, expectedVersion, patch)` increments `version` once or returns `VERSION_CONFLICT` without a partial write.
+
+### 3. Contracts
+
+- Schema and deployment manifest must match exactly on collection, index name, field order/direction, `unique`, and `sparse`; update both in one change.
+- Migration is dry-run by default. `mode: 'apply'` requires `confirmApply: true`, uses a stable opaque cursor containing `collection + _id`, applies CAS against the scanned record, and is safe to resume or rerun.
+- Unknown statuses, malformed money, inconsistent totals, unsafe counters, and untrusted roles become `conflict` or `manual_review`; never guess a replacement value. Identity comes from trusted `OPENID`, and roles come only from the role store—legacy user fields never elevate access.
+- Monetary values are finite safe integer cents and preserve `subtotalCents - discountCents + deliveryFeeCents === totalPriceCents`.
+- Voucher normalization is keyed only by fixed IDs `scores_001` through `scores_006`; labels, images, and array position are not identifiers.
+- Missing, malformed, or disabled foundation flags evaluate to `false`. Tests and task automation use memory/test adapters only and must never connect to or write a production database; a production apply is a separately authorized operator action.
+
+### 4. Validation & Error Matrix
+
+| Condition | Required behavior |
+| --- | --- |
+| Schema/manifest signature differs | contract test fails; block deployment |
+| Apply requested without explicit confirmation | reject before scan/write |
+| Cursor is malformed, tampered, or for another collection | `INVALID_CURSOR` or cursor mismatch; no write |
+| CAS version/hash changed after scan | `VERSION_CONFLICT`; report conflict and continue safely |
+| Money is missing, fractional, non-finite, unsafe, or inconsistent | isolate as conflict; do not coerce or partially update |
+| Status/role/counter is unknown or untrusted | conflict/manual review; no automatic privilege elevation |
+| Voucher ID is outside the fixed mapping | manual review; do not infer a rule |
+| Feature flag is absent, invalid, or false | remain disabled (`false`) |
+
+### 5. Good/Base/Bad Cases
+
+- Good: update schema and manifest together, inspect dry-run conflicts, then an explicitly authorized non-production apply resumes through stable cursors and CAS.
+- Base: rerun an already completed page or migration; migrated rows are skipped and no duplicate voucher or write is produced.
+- Bad: deploy a schema-only index edit, migrate floating yuan by rounding, trust `event.openid`/legacy `role`, infer a voucher from its title, enable a missing flag, or point verification at production.
+
+### 6. Tests Required
+
+- Assert exact bidirectional schema/manifest parity for collection, name, ordered fields/directions, `unique`, and `sparse`.
+- Assert default dry-run writes zero rows; unconfirmed apply is rejected; apply/resume and a second full run are deterministic and idempotent.
+- Assert duplicate sort values paginate once with `_id` tie-break, tampered/cross-collection cursors fail, and CAS races report conflicts without overwrites.
+- Assert fractional/missing/inconsistent money, unknown states/counters/roles, and unknown voucher IDs are isolated; trusted role lookup never uses request or legacy role fields.
+- Assert fixed voucher IDs produce stable rules, all flags fail closed, and tests use only memory/test adapters with no production credentials or writes.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```js
+await migrate({ mode: 'apply', role: row.role, totalPriceCents: Math.round(row.totalPrice * 100) });
+// Schema changed, but config/foundation.indexes.json and CAS were omitted.
+```
+
+#### Correct
+
+```js
+const preview = await runFoundationMigration(adapter, collection); // dry-run
+const applied = await runFoundationMigration(adapter, collection, {
+  mode: 'apply', confirmApply: true, cursor: approvedCursor
+}); // authorized non-production adapter; schema + manifest already match
+```
+
 ## Scenario: Trusted cart and idempotent checkout
 
 ### 1. Scope / Trigger

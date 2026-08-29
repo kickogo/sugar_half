@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "score_ledgers", "description": "不可变积分账本",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "_openid", "type": "string", "required": true },
+    { "fieldPath": "sourceType", "type": "string", "required": true }, { "fieldPath": "sourceId", "type": "string", "required": true },
+    { "fieldPath": "delta", "type": "number", "required": true }, { "fieldPath": "balanceAfter", "type": "number", "required": true },
+    { "fieldPath": "debtAfter", "type": "number", "required": true }, { "fieldPath": "createdAt", "type": "number", "required": true }
+  ],
+  "indexes": [
+    { "name": "source_unique", "fields": [{ "fieldPath": "sourceType", "order": "asc" }, { "fieldPath": "sourceId", "order": "asc" }], "unique": true },
+    { "name": "owner_created_id", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }
+  ]
+}

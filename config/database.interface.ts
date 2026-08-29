@@ -21,3 +21,6 @@ export * from './order.interface';
 
 // 积分日志
 export * from './scoresLog.interface';
+
+// 跨阶段共享基础合同
+export * from './foundation.interface';

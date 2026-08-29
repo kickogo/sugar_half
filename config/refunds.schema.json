@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "collectionName": "refunds",
+  "description": "每订单唯一的退款聚合；本合同不发起真实退款",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true },
+    { "fieldPath": "_openid", "type": "string", "required": true },
+    { "fieldPath": "orderId", "type": "string", "required": true },
+    { "fieldPath": "requestId", "type": "string", "required": true },
+    { "fieldPath": "externalRefundNo", "type": "string", "required": false },
+    { "fieldPath": "amountCents", "type": "number", "required": true },
+    { "fieldPath": "status", "type": "string", "required": true },
+    { "fieldPath": "version", "type": "number", "required": true },
+    { "fieldPath": "createdAt", "type": "number", "required": true },
+    { "fieldPath": "updatedAt", "type": "number", "required": true }
+  ],
+  "indexes": [
+    { "name": "order_unique", "fields": [{ "fieldPath": "orderId", "order": "asc" }], "unique": true },
+    { "name": "external_refund_unique", "fields": [{ "fieldPath": "externalRefundNo", "order": "asc" }], "unique": true, "sparse": true },
+    { "name": "owner_created_id", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "public_config", "description": "固定公开配置；默认未发布且功能关闭",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "version", "type": "number", "required": true },
+    { "fieldPath": "published", "type": "boolean", "required": true }, { "fieldPath": "content", "type": "object", "required": true },
+    { "fieldPath": "featureFlags", "type": "object", "required": true }, { "fieldPath": "updatedAt", "type": "number", "required": true }
+  ],
+  "indexes": [{ "name": "published_version", "fields": [{ "fieldPath": "published", "order": "asc" }, { "fieldPath": "version", "order": "desc" }] }]
+}

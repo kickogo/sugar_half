@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "collectionName": "idempotency_records",
+  "description": "Server-owned idempotency records; payloads and owner identities are stored only as hashes.",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true },
+    { "fieldPath": "domain", "type": "string", "required": true },
+    { "fieldPath": "ownerHash", "type": "string", "required": true },
+    { "fieldPath": "idempotencyKey", "type": "string", "required": true },
+    { "fieldPath": "requestHash", "type": "string", "required": true },
+    { "fieldPath": "status", "type": "string", "required": true },
+    { "fieldPath": "result", "type": "object", "required": false },
+    { "fieldPath": "createdAt", "type": "number", "required": true },
+    { "fieldPath": "updatedAt", "type": "number", "required": true }
+  ],
+  "indexes": [
+    { "name": "domain_owner_key_unique", "fields": [{ "fieldPath": "domain", "order": "asc" }, { "fieldPath": "ownerHash", "order": "asc" }, { "fieldPath": "idempotencyKey", "order": "asc" }], "unique": true },
+    { "name": "status_updated_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "updatedAt", "order": "asc" }, { "fieldPath": "_id", "order": "asc" }] }
+  ]
+}

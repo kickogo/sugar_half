@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "audit_events", "description": "不可变运营审计，不存原始身份或输入全文",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "actorHash", "type": "string", "required": true },
+    { "fieldPath": "action", "type": "string", "required": true }, { "fieldPath": "resourceType", "type": "string", "required": true },
+    { "fieldPath": "resourceId", "type": "string", "required": true }, { "fieldPath": "resultCode", "type": "string", "required": true },
+    { "fieldPath": "createdAt", "type": "number", "required": true }
+  ],
+  "indexes": [{ "name": "resource_created_id", "fields": [{ "fieldPath": "resourceType", "order": "asc" }, { "fieldPath": "resourceId", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }]
+}

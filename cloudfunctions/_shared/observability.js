@@ -12,7 +12,7 @@ function safeErrorCode(error, fallback = 'INTERNAL_ERROR') {
 
 function log(level, service, action, fields = {}) {
   const allowed = {};
-  ['service', 'action', 'requestIdHash', 'userHash', 'durationMs', 'errorCode'].forEach(key => {
+  ['service', 'action', 'requestIdHash', 'requestHash', 'userHash', 'actorHash', 'resourceId', 'durationMs', 'errorCode'].forEach(key => {
     if (fields[key] !== undefined) allowed[key] = fields[key];
   });
   const writer = typeof console[level] === 'function' ? console[level] : console.log;

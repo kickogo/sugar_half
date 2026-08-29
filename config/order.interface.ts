@@ -2,6 +2,7 @@ import { CartSpec } from './spec.interface';
 
 export type FulfillmentType = 'STORE_PICKUP' | 'DELIVERY';
 export type OrderStatus = 'PENDING_PAY' | 'PAID' | 'BAKING' | 'READY_FOR_PICKUP' | 'SHIPPING' | 'FINISHED' | 'CANCELLED' | 'REFUND_REQUESTED';
+export type RefundStatus = 'NONE' | 'REQUESTED' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'REJECTED';
 
 export interface OrderItem { goodsId: string; name: string; spec: CartSpec; specText: string; unitPriceCents: number; unitPrice: number; quantity: number; imageUrl?: string; }
 export interface Coordinates { latitude: number; longitude: number; }
@@ -13,9 +14,10 @@ export interface RouteSnapshot { distanceMeters: number; roundedKilometers: numb
 
 export interface Order {
   _id: string; _openid: string; requestId: string; items: OrderItem[];
-  subtotalCents: number; deliveryFeeCents: number; totalPriceCents: number; totalPrice: number;
+  subtotalCents: number; discountCents: number; deliveryFeeCents: number; totalPriceCents: number; totalPrice: number;
   fulfillmentType: FulfillmentType; storeSnapshot: StoreSnapshot; addressSnapshot: AddressSnapshot | null;
   scheduleSlot: ScheduleSlot; routeSnapshot: RouteSnapshot | null; paymentMode: 'test'; notificationMode: 'test';
-  status: OrderStatus; statusHistory: StatusHistoryItem[]; version: number; expiresAt: number;
+  status: OrderStatus; refundStatus: RefundStatus; statusHistory: StatusHistoryItem[]; version: number; expiresAt: number;
+  benefitSnapshot?: Record<string, unknown> | null; paymentTransactionId?: string; refundId?: string;
   createdAt: number; updatedAt: number; paidAt?: number; cancelledAt?: number; finishedAt?: number;
 }

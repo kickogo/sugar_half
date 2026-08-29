@@ -1,0 +1,32 @@
+{
+  "version": "foundation-v1",
+  "applyByDefault": false,
+  "preflight": {
+    "required": true,
+    "onConflict": "stop_and_report",
+    "notes": "创建唯一索引前按完整键分组；任何重复都停止该索引，不自动删除或合并记录。"
+  },
+  "indexes": [
+    { "collection": "orders", "name": "owner_request_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "requestId", "order": "asc" }], "unique": true },
+    { "collection": "orders", "name": "owner_created_at", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "orders", "name": "status_expires_at", "fields": [{ "path": "status", "order": "asc" }, { "path": "expiresAt", "order": "asc" }] },
+    { "collection": "refunds", "name": "order_unique", "fields": [{ "path": "orderId", "order": "asc" }], "unique": true },
+    { "collection": "refunds", "name": "external_refund_unique", "fields": [{ "path": "externalRefundNo", "order": "asc" }], "unique": true, "sparse": true },
+    { "collection": "refunds", "name": "owner_created_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "benefits", "name": "benefit_code_unique", "fields": [{ "path": "benefitCode", "order": "asc" }], "unique": true },
+    { "collection": "benefits", "name": "owner_created_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "users", "name": "_openid_unique", "fields": [{ "path": "_openid", "order": "asc" }], "unique": true },
+    { "collection": "roles", "name": "openid_unique", "fields": [{ "path": "_openid", "order": "asc" }], "unique": true },
+    { "collection": "score_ledgers", "name": "source_unique", "fields": [{ "path": "sourceType", "order": "asc" }, { "path": "sourceId", "order": "asc" }], "unique": true },
+    { "collection": "score_ledgers", "name": "owner_created_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "addresses", "name": "owner_default_updated_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "isDefault", "order": "desc" }, { "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "idempotency_records", "name": "domain_owner_key_unique", "fields": [{ "path": "domain", "order": "asc" }, { "path": "ownerHash", "order": "asc" }, { "path": "idempotencyKey", "order": "asc" }], "unique": true },
+    { "collection": "idempotency_records", "name": "status_updated_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "updatedAt", "order": "asc" }, { "path": "_id", "order": "asc" }] },
+    { "collection": "outbox", "name": "event_unique", "fields": [{ "path": "eventType", "order": "asc" }, { "path": "aggregateId", "order": "asc" }, { "path": "idempotencyKey", "order": "asc" }], "unique": true },
+    { "collection": "outbox", "name": "status_available_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "availableAt", "order": "asc" }, { "path": "_id", "order": "asc" }] },
+    { "collection": "audit_events", "name": "resource_created_id", "fields": [{ "path": "resourceType", "order": "asc" }, { "path": "resourceId", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "security_events", "name": "type_created_id", "fields": [{ "path": "eventType", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "public_config", "name": "published_version", "fields": [{ "path": "published", "order": "asc" }, { "path": "version", "order": "desc" }] },
+    { "collection": "scores_store", "name": "status", "fields": [{ "path": "status", "order": "asc" }] }
+  ]
+}

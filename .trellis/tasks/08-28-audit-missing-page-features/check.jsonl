@@ -1,0 +1,12 @@
+{"file":".trellis/spec/backend/index.md","reason":"复核云函数自包含依赖和服务端可信边界"}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"复核状态机、幂等、测试和可维护性"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"复核稳定错误结构与外部依赖失败行为"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"复核支付、退款、地址和身份日志脱敏"}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"复核订单、配送、价格与履约合同"}
+{"file":".trellis/spec/backend/points-benefits.md","reason":"复核券 RESERVED、积分 ledger 和分页索引"}
+{"file":".trellis/spec/frontend/index.md","reason":"复核新页面结构和小程序规范"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"复核四态、错误恢复和交互质量"}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"复核交易页面服务端权威与拆页策略"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"复核完整数据流、失败路径与部署一致性"}
+{"file":".trellis/tasks/08-28-audit-missing-page-features/research/refund-cancellation-mvp.md","reason":"复核退款状态、权限、积分和测试矩阵"}
+{"file":".trellis/tasks/08-28-audit-missing-page-features/research/prd-code-evidence.md","reason":"复核缺失功能结论与代码锚点一致"}

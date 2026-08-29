@@ -1,0 +1,5 @@
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"约束可信 OPENID、整数分、事务、稳定 cursor、幂等下单和默认 dry-run 迁移。"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"约束统一成功/失败响应与稳定错误码。"}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"约束脱敏结构化日志和不透明稳定 cursor。"}
+{"file":".trellis/tasks/08-28-audit-missing-page-features/research/prd-code-evidence.md","reason":"提供现有页面、云函数测试路径和缺失闭环的代码证据。"}
+{"file":".trellis/tasks/08-28-audit-missing-page-features/research/refund-cancellation-mvp.md","reason":"约束旧 REFUND_REQUESTED 兼容迁移、退款正交状态和证据不足时的安全处理。"}

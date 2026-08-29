@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "outbox", "description": "通知 outbox；不保存第三方原始载荷",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "eventType", "type": "string", "required": true },
+    { "fieldPath": "aggregateType", "type": "string", "required": true }, { "fieldPath": "aggregateId", "type": "string", "required": true },
+    { "fieldPath": "idempotencyKey", "type": "string", "required": true }, { "fieldPath": "status", "type": "string", "required": true },
+    { "fieldPath": "attempts", "type": "number", "required": true }, { "fieldPath": "availableAt", "type": "number", "required": true },
+    { "fieldPath": "createdAt", "type": "number", "required": true }, { "fieldPath": "updatedAt", "type": "number", "required": true }
+  ],
+  "indexes": [
+    { "name": "event_unique", "fields": [{ "fieldPath": "eventType", "order": "asc" }, { "fieldPath": "aggregateId", "order": "asc" }, { "fieldPath": "idempotencyKey", "order": "asc" }], "unique": true },
+    { "name": "status_available_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "availableAt", "order": "asc" }, { "fieldPath": "_id", "order": "asc" }] }
+  ]
+}

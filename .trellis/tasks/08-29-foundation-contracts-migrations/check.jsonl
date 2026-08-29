@@ -1,0 +1,5 @@
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"检查后端实现质量、测试覆盖和部署门禁。"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"复核服务端权威、整数分、事务、索引和迁移幂等。"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"复核日志脱敏、安全事件和敏感字段边界。"}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"复核结构化观测、错误包络和稳定分页。"}
+{"file":".trellis/tasks/08-28-audit-missing-page-features/research/refund-cancellation-mvp.md","reason":"检查旧退款状态迁移没有被误判为成功或恢复履约。"}

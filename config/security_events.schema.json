@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "security_events", "description": "脱敏安全事件",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "actorHash", "type": "string", "required": true },
+    { "fieldPath": "eventType", "type": "string", "required": true }, { "fieldPath": "fieldNames", "type": "array", "required": false },
+    { "fieldPath": "resourceId", "type": "string", "required": false }, { "fieldPath": "createdAt", "type": "number", "required": true }
+  ],
+  "indexes": [{ "name": "type_created_id", "fields": [{ "fieldPath": "eventType", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }]
+}

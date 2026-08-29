@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "addresses", "description": "用户地址合同；本任务不实现 CRUD",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "_openid", "type": "string", "required": true },
+    { "fieldPath": "name", "type": "string", "required": true }, { "fieldPath": "phone", "type": "string", "required": true },
+    { "fieldPath": "detail", "type": "string", "required": true }, { "fieldPath": "coordinates", "type": "object", "required": false },
+    { "fieldPath": "isDefault", "type": "boolean", "required": true }, { "fieldPath": "version", "type": "number", "required": true },
+    { "fieldPath": "createdAt", "type": "number", "required": true }, { "fieldPath": "updatedAt", "type": "number", "required": true }
+  ],
+  "indexes": [{ "name": "owner_default_updated_id", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "isDefault", "order": "desc" }, { "fieldPath": "updatedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }]
+}

@@ -1,0 +1,12 @@
+{"file":".trellis/spec/backend/index.md","reason":"后端分层、云函数依赖与统一接口总则"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"订单、退款、权益、积分、地址和角色集合的事务与索引约束"}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"订单状态、整数分、配送报价、时段和幂等履约合同"}
+{"file":".trellis/spec/backend/points-benefits.md","reason":"积分 ledger、权益状态、兑换与稳定分页合同"}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"脱敏可观测性、outbox 和稳定 cursor 约束"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"统一业务错误码与失败关闭策略"}
+{"file":".trellis/spec/frontend/index.md","reason":"小程序页面组织和生命周期总则"}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"结算、订单详情和独立新流程的页面边界"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"页面并发、刷新和加载/空/错/成功状态"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"跨页面、云函数、集合、回调和部署的端到端合同"}
+{"file":".trellis/tasks/08-28-audit-missing-page-features/research/refund-cancellation-mvp.md","reason":"整单退款、取消和积分撤销的专题研究结论"}
+{"file":".trellis/tasks/08-28-audit-missing-page-features/research/prd-code-evidence.md","reason":"现有页面与部分实现的 file:line 代码证据"}

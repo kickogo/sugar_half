@@ -9,11 +9,20 @@
     "benefitCode": { "type": "string", "required": true },
     "_openid": { "type": "string", "required": true },
     "scoreItemId": { "type": "string", "required": true },
-    "status": { "type": "string", "enum": ["ACTIVE", "USED", "EXPIRED", "REVOKED"], "required": true },
+    "status": { "type": "string", "enum": ["ACTIVE", "RESERVED", "USED", "EXPIRED", "REVOKED"], "required": true },
     "expiresAt": { "type": "number", "required": true },
     "createdAt": { "type": "number", "required": true },
     "redeemedAt": { "type": "number" },
     "redeemedBy": { "type": "string" },
-    "itemSnapshot": { "type": "object", "required": true }
+    "itemSnapshot": { "type": "object", "required": true },
+    "usageRule": { "type": "object" },
+    "ruleVersion": { "type": "string" },
+    "reservedOrderId": { "type": "string" },
+    "reservedAt": { "type": "number" },
+    "reservationExpiresAt": { "type": "number" },
+    "usedChannel": { "type": "string", "enum": ["ONLINE", "POS"] },
+    "posIdempotencyKey": { "type": "string" },
+    "version": { "type": "number" },
+    "migrationVersion": { "type": "string" }
   }
 }

@@ -5,20 +5,23 @@
   "fields": [
     { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "_openid", "type": "string", "required": true },
     { "fieldPath": "requestId", "type": "string", "required": true }, { "fieldPath": "items", "type": "array", "required": true },
-    { "fieldPath": "subtotalCents", "type": "number", "required": true }, { "fieldPath": "deliveryFeeCents", "type": "number", "required": true },
+    { "fieldPath": "subtotalCents", "type": "number", "required": true }, { "fieldPath": "discountCents", "type": "number", "required": false }, { "fieldPath": "deliveryFeeCents", "type": "number", "required": true },
     { "fieldPath": "totalPriceCents", "type": "number", "required": true }, { "fieldPath": "totalPrice", "type": "number", "required": true },
     { "fieldPath": "fulfillmentType", "type": "string", "required": true }, { "fieldPath": "storeSnapshot", "type": "object", "required": true },
     { "fieldPath": "addressSnapshot", "type": "object", "required": false }, { "fieldPath": "scheduleSlot", "type": "object", "required": true },
     { "fieldPath": "routeSnapshot", "type": "object", "required": false }, { "fieldPath": "paymentMode", "type": "string", "required": true },
-    { "fieldPath": "notificationMode", "type": "string", "required": true }, { "fieldPath": "status", "type": "string", "required": true },
+    { "fieldPath": "notificationMode", "type": "string", "required": true }, { "fieldPath": "status", "type": "string", "required": true }, { "fieldPath": "refundStatus", "type": "string", "required": false },
     { "fieldPath": "statusHistory", "type": "array", "required": true }, { "fieldPath": "version", "type": "number", "required": true },
     { "fieldPath": "expiresAt", "type": "number", "required": true }, { "fieldPath": "createdAt", "type": "number", "required": true },
     { "fieldPath": "updatedAt", "type": "number", "required": true }, { "fieldPath": "paidAt", "type": "number", "required": false },
-    { "fieldPath": "cancelledAt", "type": "number", "required": false }, { "fieldPath": "finishedAt", "type": "number", "required": false }
+    { "fieldPath": "cancelledAt", "type": "number", "required": false }, { "fieldPath": "finishedAt", "type": "number", "required": false },
+    { "fieldPath": "benefitSnapshot", "type": "object", "required": false }, { "fieldPath": "paymentTransactionId", "type": "string", "required": false },
+    { "fieldPath": "refundId", "type": "string", "required": false }, { "fieldPath": "migrationVersion", "type": "string", "required": false },
+    { "fieldPath": "manualReview", "type": "boolean", "required": false }, { "fieldPath": "fulfillmentPaused", "type": "boolean", "required": false }
   ],
   "indexes": [
-    { "indexName": "owner_request_id", "fieldPaths": ["_openid", "requestId"], "type": "unique" },
-    { "indexName": "owner_created_at", "fieldPaths": ["_openid", "createdAt", "_id"], "type": "desc" },
-    { "indexName": "status_expires_at", "fieldPaths": ["status", "expiresAt"], "type": "asc" }
+    { "name": "owner_request_id", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "requestId", "order": "asc" }], "unique": true },
+    { "name": "owner_created_at", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] },
+    { "name": "status_expires_at", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "expiresAt", "order": "asc" }] }
   ]
 }

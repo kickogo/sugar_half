@@ -46,6 +46,35 @@
       "required": true
     },
     {
+      "fieldPath": "memberStatus",
+      "type": "string",
+      "description": "会员状态：NONE/ACTIVE/SUSPENDED/EXPIRED；旧记录缺失时按 isVIP 兼容读取",
+      "required": false
+    },
+    {
+      "fieldPath": "memberOpenedAt",
+      "type": "number",
+      "description": "开卡时间戳",
+      "required": false
+    },
+    {
+      "fieldPath": "pointsDebt",
+      "type": "number",
+      "description": "积分债务，非负安全整数",
+      "required": false
+    },
+    {
+      "fieldPath": "role",
+      "type": "string",
+      "description": "受保护兼容角色；长期鉴权以 roles 集合为准",
+      "required": false
+    },
+    {
+      "fieldPath": "migrationVersion",
+      "type": "string",
+      "required": false
+    },
+    {
       "fieldPath": "createdAt",
       "type": "number",
       "description": "创建时间（时间戳）",
@@ -60,9 +89,9 @@
   ],
   "indexes": [
     {
-      "indexName": "_openid_unique",
-      "fieldPaths": ["_openid"],
-      "type": "unique"
+      "name": "_openid_unique",
+      "fields": [{ "fieldPath": "_openid", "order": "asc" }],
+      "unique": true
     }
   ]
 }

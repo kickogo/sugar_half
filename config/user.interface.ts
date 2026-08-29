@@ -9,4 +9,9 @@ export interface User {
   scores: number;        // 积分余额
   phone?: string;        // 联系电话（可选）
   avatarUrl?: string;    // 头像URL（可选）
+  memberStatus?: 'NONE' | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED';
+  memberOpenedAt?: number;
+  pointsDebt?: number;
+  /** 受保护服务端字段；公开客户端不得写入，运行时权限优先读取 roles 集合。 */
+  role?: 'customer' | 'staff' | 'admin';
 }

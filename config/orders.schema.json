@@ -15,7 +15,7 @@
     { "fieldPath": "expiresAt", "type": "number", "required": true }, { "fieldPath": "createdAt", "type": "number", "required": true },
     { "fieldPath": "updatedAt", "type": "number", "required": true }, { "fieldPath": "paidAt", "type": "number", "required": false },
     { "fieldPath": "cancelledAt", "type": "number", "required": false }, { "fieldPath": "finishedAt", "type": "number", "required": false },
-    { "fieldPath": "benefitSnapshot", "type": "object", "required": false }, { "fieldPath": "paymentTransactionId", "type": "string", "required": false },
+    { "fieldPath": "benefitSnapshot", "type": "object", "required": false }, { "fieldPath": "paymentAttemptId", "type": "string", "required": false }, { "fieldPath": "paymentTransactionId", "type": "string", "required": false },
     { "fieldPath": "refundId", "type": "string", "required": false }, { "fieldPath": "migrationVersion", "type": "string", "required": false },
     { "fieldPath": "manualReview", "type": "boolean", "required": false }, { "fieldPath": "fulfillmentPaused", "type": "boolean", "required": false }
   ],

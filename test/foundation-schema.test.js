@@ -6,7 +6,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const SCHEMAS = [
-  'orders', 'refunds', 'benefits', 'users', 'roles', 'score_ledgers', 'addresses',
+  'orders', 'payment_attempts', 'refunds', 'benefits', 'users', 'roles', 'score_ledgers', 'addresses',
   'idempotency_records', 'outbox', 'audit_events', 'security_events', 'public_config', 'scores_store'
 ];
 
@@ -59,4 +59,6 @@ test('new authoritative money fields use cents names', () => {
   }
   const refunds = readConfig('refunds.schema.json');
   assert.ok(refunds.fields.some(field => field.fieldPath === 'amountCents'));
+  const payments = readConfig('payment_attempts.schema.json');
+  assert.ok(payments.fields.some(field => field.fieldPath === 'amountCents'));
 });

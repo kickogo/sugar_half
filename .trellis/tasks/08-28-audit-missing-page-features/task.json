@@ -19,7 +19,8 @@
   "pr_url": null,
   "subtasks": [],
   "children": [
-    "08-29-foundation-contracts-migrations"
+    "08-29-foundation-contracts-migrations",
+    "08-29-wechat-payment-adapter"
   ],
   "parent": null,
   "relatedFiles": [],

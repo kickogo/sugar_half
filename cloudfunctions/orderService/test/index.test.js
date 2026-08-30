@@ -7,6 +7,9 @@ const path = require('node:path');
 const { createFakeCloud, requireWithCloud } = require('../../../test/support/fakeCloud');
 const { generateSlots, orderDocumentId } = require('../core');
 
+process.env.WECHAT_PAY_MODE = 'test';
+process.env.FEATURE_PAYMENT_ENABLED = 'true';
+
 const validSpec = {
   size: '6寸', filling: '草莓', card: '不需要', candle: '无需蜡烛',
   mention: '不需要', packaging: '礼盒', cream: '无需增量'
@@ -121,7 +124,7 @@ test('create reprices on the server, ignores forged identity and is concurrency-
   }
 });
 
-test('ownership and payment event idempotency protect reads and side effects', async () => {
+test('ownership and payment attempt idempotency protect reads and side effects', async () => {
   const { cloud, identity, service } = serviceFixture();
   const created = await service.main(checkoutEvent({ fulfillmentType: 'STORE_PICKUP', address: undefined }));
   assert.equal(created.success, true);
@@ -133,10 +136,19 @@ test('ownership and payment event idempotency protect reads and side effects', a
   assert.equal(forbidden.code, 'FORBIDDEN');
 
   identity.openid = 'owner-a';
-  const payment = { action: 'operate', orderId, orderAction: 'pay', eventId: 'payment_attempt_1234' };
-  const confirmations = await Promise.all([service.main(payment), service.main(payment)]);
-  assert.equal(confirmations.every(result => result.success), true);
-  assert.equal(confirmations.filter(result => result.data.idempotentReplay).length, 1);
+  const directPay = await service.main({ action: 'operate', orderId, orderAction: 'pay', eventId: 'direct_pay_1234' });
+  assert.equal(directPay.success, false);
+  assert.equal(directPay.code, 'FORBIDDEN_ACTION');
+  const payment = { action: 'payment.create', orderId, requestId: 'payment_attempt_1234' };
+  const starts = await Promise.all([service.main(payment), service.main(payment)]);
+  assert.equal(starts.every(result => result.success), true);
+  const attemptId = starts[0].data.attemptId;
+  const confirmation = await service.main({ action: 'payment.query', orderId, attemptId });
+  assert.equal(confirmation.success, true);
+  assert.equal(confirmation.data.state, 'CONFIRMED');
+  const replay = await service.main({ action: 'payment.query', orderId, attemptId });
+  assert.equal(replay.success, true);
+  assert.equal(replay.data.state, 'CONFIRMED');
   assert.equal(cloud._database.dump('goods')[0].buyCount, 2);
   assert.equal(cloud._database.dump('payment_attempts').length, 1);
   assert.equal(cloud._database.dump('order_notifications').length, 2);
@@ -162,7 +174,7 @@ test('expired payment is refused and production route failure does not block pic
     assert.equal(created.success, true);
     const orderId = created.data.order._id;
     await cloud._database.collection('orders').doc(orderId).update({ data: { expiresAt: Date.now() - 1 } });
-    const payment = await service.main({ action: 'operate', orderId, orderAction: 'pay', eventId: 'late_payment_1234' });
+    const payment = await service.main({ action: 'payment.create', orderId, requestId: 'late_payment_1234' });
     assert.equal(payment.success, false);
     assert.equal(payment.code, 'ORDER_EXPIRED');
     assert.equal(cloud._database.dump('orders')[0].status, 'CANCELLED');

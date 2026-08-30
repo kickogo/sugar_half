@@ -1,0 +1,16 @@
+{"file":".trellis/spec/backend/index.md","reason":"Backend spec routing and shared invariants."}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"Trusted OPENID, integer cents, additive schema, transactions and idempotency."}
+{"file":".trellis/spec/backend/error-handling.md","reason":"Stable safe errors for configuration, provider and validation failures."}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"Payment logs must exclude secrets, PII and raw provider payloads."}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"Response envelopes, metrics, security events and compensation scans."}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"Server-authoritative payment state and idempotent side effects."}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"Backend tests and multi-write transaction expectations."}
+{"file":".trellis/spec/frontend/index.md","reason":"Frontend spec routing for mini-program changes."}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"Checkout and order-detail loading/error/action behavior."}
+{"file":".trellis/spec/frontend/state-management.md","reason":"Ignore stale results and keep server order authoritative."}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"Page interaction and verification requirements."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Trace payment intent through provider facts, persistence and UI."}
+{"file":".trellis/tasks/08-29-wechat-payment-adapter/prd.md","reason":"Requirements, scope and acceptance criteria for T02."}
+{"file":".trellis/tasks/08-29-wechat-payment-adapter/design.md","reason":"Crypto, state convergence, client flow and rollout design."}
+{"file":".trellis/tasks/08-29-wechat-payment-adapter/implement.md","reason":"Phased implementation and verification sequence."}
+{"file":".trellis/tasks/08-29-wechat-payment-adapter/research/wechat-pay-v3.md","reason":"Official WeChat Pay v3 references and current-code evidence."}

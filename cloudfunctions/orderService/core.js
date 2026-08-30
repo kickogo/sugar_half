@@ -165,7 +165,6 @@ function nextStatus(order, action) {
   const status = order.status;
   if (action === 'cancel' && status === 'PENDING_PAY') return 'CANCELLED';
   if (action === 'requestRefund' && ['PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING'].includes(status)) return 'REFUND_REQUESTED';
-  if (action === 'pay' && status === 'PENDING_PAY') return 'PAID';
   if (action === 'expire' && status === 'PENDING_PAY') return 'CANCELLED';
   if (action === 'advance') {
     const path = mainPath(order.fulfillmentType);
@@ -177,7 +176,7 @@ function nextStatus(order, action) {
 
 function allowedActions(order, now) {
   if (order.status === 'PENDING_PAY') {
-    return now >= order.expiresAt ? [] : ['pay', 'cancel'];
+    return now >= order.expiresAt ? [] : ['startPayment', 'cancel'];
   }
   if (['PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING'].includes(order.status)) return ['requestRefund'];
   return [];
@@ -207,11 +206,27 @@ function validStoreCoordinates(env) {
 
 function publicCapabilities(env) {
   const routeMode = env.ROUTE_ADAPTER === 'tencent' ? 'tencent' : 'test';
+  const requestedPaymentMode = ['test', 'production'].includes(env.WECHAT_PAY_MODE)
+    ? env.WECHAT_PAY_MODE
+    : 'disabled';
+  const paymentFeatureEnabled = env.FEATURE_PAYMENT_ENABLED === 'true';
+  const productionFields = [
+    'WECHAT_PAY_APP_ID', 'WECHAT_PAY_MCH_ID', 'WECHAT_PAY_MCH_CERT_SERIAL_NO',
+    'WECHAT_PAY_MCH_PRIVATE_KEY_REF', 'WECHAT_PAY_API_V3_KEY_REF',
+    'WECHAT_PAY_PUBLIC_KEY_ID', 'WECHAT_PAY_PUBLIC_KEY_REF', 'WECHAT_PAY_NOTIFY_URL'
+  ];
+  const productionConfigured = requestedPaymentMode !== 'production'
+    || (env.WECHAT_PAY_VERIFY_MODE === 'public_key'
+      && productionFields.every(name => typeof env[name] === 'string' && env[name].trim() && !env[name].startsWith('TODO_')));
+  const paymentAvailable = paymentFeatureEnabled
+    && requestedPaymentMode !== 'disabled'
+    && productionConfigured;
   return {
-    paymentMode: 'test',
+    paymentMode: paymentAvailable ? requestedPaymentMode : 'disabled',
+    paymentAvailable,
     notificationMode: 'test',
     routeMode,
-    testPayment: true,
+    testPayment: paymentAvailable && requestedPaymentMode === 'test',
     testNotification: true,
     testDistance: routeMode === 'test',
     deliveryAvailable: routeMode === 'test' || Boolean(env.TENCENT_MAP_KEY && validStoreCoordinates(env))

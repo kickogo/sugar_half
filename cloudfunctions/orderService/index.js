@@ -27,10 +27,21 @@ const {
 } = require('./core');
 const { pricedOrderItem } = require('./pricing');
 const { hash, log } = require('./observability');
+const { createPaymentService } = require('./payment/service');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
 const command = db.command;
+const paymentService = createPaymentService({
+  db,
+  command,
+  BusinessError,
+  deterministicId,
+  eventDocumentId,
+  validateId,
+  validateRequestId,
+  env: process.env
+});
 
 function responseError(error) {
   const business = error instanceof BusinessError;
@@ -147,6 +158,8 @@ function validateCartIds(value) {
 function publicOrder(order, now = Date.now()) {
   const normalized = normalizeLegacyOrder(order, now);
   delete normalized._openid;
+  delete normalized.paymentAttemptId;
+  delete normalized.paymentTransactionId;
   return normalized;
 }
 
@@ -227,7 +240,6 @@ async function transition(orderId, openid, action, eventId, source) {
     }
     const to = nextStatus(order, action);
     const now = Date.now();
-    if (action === 'pay' && now >= order.expiresAt) throw new BusinessError('ORDER_EXPIRED', '订单已超过支付有效期');
     const history = [...(order.statusHistory || []), { from: order.status, to, at: now, source, eventId: transitionId }];
     const dates = to === 'PAID' ? { paidAt: now } : to === 'CANCELLED' ? { cancelledAt: now } : to === 'FINISHED' ? { finishedAt: now } : {};
     await transaction.collection('orders').doc(orderId).update({ data: {
@@ -242,12 +254,6 @@ async function transition(orderId, openid, action, eventId, source) {
       _openid: openid, orderId, transitionEventId: transitionId, eventType: 'ORDER_STATUS_CHANGED',
       from: order.status, to, adapterMode: 'test', deliveryStatus: 'TEST_RECORDED', createdAt: now
     } });
-    if (action === 'pay') {
-      await transaction.collection('payment_attempts').doc(deterministicId('pay', orderId, safeEventId)).set({ data: {
-        _openid: openid, orderId, attemptId: safeEventId, adapterMode: 'test', status: 'CONFIRMED',
-        transitionEventId: transitionId, amountCents: order.totalPriceCents, createdAt: now, confirmedAt: now
-      } });
-    }
     await transaction.commit();
     return { order: publicOrder({ ...order, status: to, statusHistory: history, version: (order.version || 0) + 1, updatedAt: now, ...dates }), idempotentReplay: false };
   } catch (error) {
@@ -317,17 +323,29 @@ async function orderDetail(orderId, openid) {
   const order = await ownedOrder(orderId, openid);
   const current = order.status === 'PENDING_PAY' ? await expireIfNeeded(order, openid) : publicOrder(order);
   const notifications = await db.collection('order_notifications').where({ _openid: openid, orderId }).orderBy('createdAt', 'asc').limit(100).get();
-  return { order: current, notifications: (notifications.data || []).map(item => ({ eventType: item.eventType, from: item.from, to: item.to, deliveryStatus: item.deliveryStatus, adapterMode: item.adapterMode, createdAt: item.createdAt })) };
+  return {
+    order: current,
+    capabilities: publicCapabilities(process.env),
+    notifications: (notifications.data || []).map(item => ({ eventType: item.eventType, from: item.from, to: item.to, deliveryStatus: item.deliveryStatus, adapterMode: item.adapterMode, createdAt: item.createdAt }))
+  };
 }
 
 async function handleAction(event, openid) {
   const action = event.orderAction;
-  if (!['pay', 'cancel', 'requestRefund', 'advance'].includes(action)) throw new BusinessError('FORBIDDEN_ACTION', '不支持的订单操作');
+  if (!['cancel', 'requestRefund', 'advance'].includes(action)) throw new BusinessError('FORBIDDEN_ACTION', '不支持的订单操作');
   if (action === 'advance' && process.env.ORDER_ADMIN_TEST_MODE !== 'enabled') throw new BusinessError('FORBIDDEN', '履约推进仅对受控测试环境开放');
   const before = await ownedOrder(event.orderId, openid);
   const current = before.status === 'PENDING_PAY' ? await expireIfNeeded(before, openid) : publicOrder(before);
-  if (action === 'pay' && current.status === 'CANCELLED') throw new BusinessError('ORDER_EXPIRED', '订单已取消或已过期');
   return transition(event.orderId, openid, action, event.eventId, action === 'advance' ? 'admin-test' : 'customer');
+}
+
+async function startPayment(event, openid) {
+  const order = await ownedOrder(event.orderId, openid);
+  if (order.status === 'PENDING_PAY' && Date.now() >= order.expiresAt) {
+    await expireIfNeeded(order, openid);
+    throw new BusinessError('ORDER_EXPIRED', '订单已取消或已过期');
+  }
+  return paymentService.createPayment(event, openid);
 }
 
 exports.main = async event => {
@@ -348,6 +366,8 @@ exports.main = async event => {
       const address = normalizeAddress(event.address);
       data = { route: await quoteRoute(address), capabilities: publicCapabilities(process.env) };
     } else if (action === 'create') data = await createOrder(event, openid);
+    else if (action === 'payment.create') data = await startPayment(event, openid);
+    else if (action === 'payment.query') data = await paymentService.queryPayment(event, openid);
     else if (action === 'list') data = await listOrders(openid, event);
     else if (action === 'detail') data = await orderDetail(event.orderId, openid);
     else if (action === 'operate') data = await handleAction(event, openid);

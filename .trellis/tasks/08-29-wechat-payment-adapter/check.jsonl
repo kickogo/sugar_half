@@ -1,0 +1,14 @@
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"Verify trusted identity, cents, schema compatibility, transactions and idempotency."}
+{"file":".trellis/spec/backend/error-handling.md","reason":"Verify stable fail-closed errors without internal detail leakage."}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"Verify no secrets, raw callbacks, Authorization or payment PII in logs."}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"Verify metrics, security events and stable compensation scans."}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"Verify server-authoritative payment status and one-time side effects."}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"Verify hostile-path, concurrency and rollback tests."}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"Verify checkout/detail loading, unknown, failure and retry states."}
+{"file":".trellis/spec/frontend/state-management.md","reason":"Verify stale responses and duplicate taps cannot corrupt UI."}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"Verify page tests and WeChat Developer Tools checks."}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"Verify checkout and order detail share one payment flow."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Verify end-to-end intent, fact and state data flow."}
+{"file":".trellis/tasks/08-29-wechat-payment-adapter/prd.md","reason":"Check all T02 acceptance criteria and scope boundaries."}
+{"file":".trellis/tasks/08-29-wechat-payment-adapter/design.md","reason":"Check approved payment security and convergence design."}
+{"file":".trellis/tasks/08-29-wechat-payment-adapter/research/wechat-pay-v3.md","reason":"Check protocol behavior against official sources."}

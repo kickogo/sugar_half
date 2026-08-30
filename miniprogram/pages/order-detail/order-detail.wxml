@@ -1,11 +1,11 @@
 <view class="page">
   <view wx:if="{{loading}}" class="state">正在加载…</view><view wx:elif="{{error}}" class="state error" bindtap="loadDetail">{{error}}，点击重试</view>
   <block wx:elif="{{order}}">
-    <view class="banner">测试支付，不会真实扣款 · 测试通知</view>
+    <view wx:if="{{order.paymentMode === 'test'}}" class="banner">测试支付，不会真实扣款 · 测试通知</view>
     <view wx:if="{{order.routeSnapshot.testMode}}" class="banner warning">该订单使用测试距离</view>
     <view class="card"><view class="status">{{order.statusText}}</view><view>{{order.fulfillmentType === 'DELIVERY' ? '同城配送' : '到店自提'}}</view><view>{{order.scheduleSlot.label || '历史订单未记录时段'}}</view><view>{{order.storeSnapshot.address}}</view><view wx:if="{{order.addressSnapshot}}">{{order.addressSnapshot.name}} {{order.addressSnapshot.phone}} {{order.addressSnapshot.province}}{{order.addressSnapshot.city}}{{order.addressSnapshot.district}}{{order.addressSnapshot.street}}{{order.addressSnapshot.detail}}</view></view>
     <view class="card"><view wx:for="{{order.items}}" wx:key="goodsId" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.unitPriceCents / 100}}</text></view><view class="row total"><text>合计</text><text>¥{{order.totalText}}</text></view></view>
     <view class="card"><view class="title">状态时间线</view><view wx:for="{{order.statusHistory}}" wx:key="eventId" class="timeline">{{item.statusText}} · {{item.timeText}}</view></view>
-    <view class="actions"><button wx:if="{{order.canPay}}" loading="{{operating}}" data-action="pay" bindtap="operate">测试支付</button><button wx:if="{{order.canCancel}}" loading="{{operating}}" data-action="cancel" bindtap="operate">取消订单</button><button wx:if="{{order.canRefund}}" loading="{{operating}}" data-action="requestRefund" bindtap="operate">申请退款</button></view>
+    <view class="actions"><button wx:if="{{order.canPay}}" loading="{{operating}}" bindtap="pay">立即支付</button><button wx:if="{{order.canCancel}}" loading="{{operating}}" data-action="cancel" bindtap="operate">取消订单</button><button wx:if="{{order.canRefund}}" loading="{{operating}}" data-action="requestRefund" bindtap="operate">申请退款</button></view>
   </block>
 </view>

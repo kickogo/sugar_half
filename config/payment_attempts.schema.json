@@ -1,11 +1,40 @@
 {
-  "schemaVersion": "1.0.0", "collectionName": "payment_attempts", "description": "Idempotent test payment attempts",
+  "schemaVersion": "2.0.0",
+  "collectionName": "payment_attempts",
+  "description": "Idempotent WeChat Pay attempts; provider facts converge into orders transactionally",
   "fields": [
-    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "_openid", "type": "string", "required": true },
-    { "fieldPath": "orderId", "type": "string", "required": true }, { "fieldPath": "attemptId", "type": "string", "required": true },
-    { "fieldPath": "adapterMode", "type": "string", "required": true }, { "fieldPath": "status", "type": "string", "required": true },
-    { "fieldPath": "amountCents", "type": "number", "required": true }, { "fieldPath": "transitionEventId", "type": "string", "required": true },
-    { "fieldPath": "createdAt", "type": "number", "required": true }, { "fieldPath": "confirmedAt", "type": "number", "required": true }
+    { "fieldPath": "_id", "type": "string", "required": true },
+    { "fieldPath": "_openid", "type": "string", "required": true },
+    { "fieldPath": "attemptId", "type": "string", "required": true },
+    { "fieldPath": "requestId", "type": "string", "required": false },
+    { "fieldPath": "orderId", "type": "string", "required": true },
+    { "fieldPath": "outTradeNo", "type": "string", "required": false },
+    { "fieldPath": "adapterMode", "type": "string", "required": true },
+    { "fieldPath": "appId", "type": "string", "required": false },
+    { "fieldPath": "mchId", "type": "string", "required": false },
+    { "fieldPath": "currency", "type": "string", "required": false },
+    { "fieldPath": "amountCents", "type": "number", "required": true },
+    { "fieldPath": "status", "type": "string", "required": true },
+    { "fieldPath": "providerState", "type": "string", "required": false },
+    { "fieldPath": "transactionId", "type": "string", "required": false },
+    { "fieldPath": "successTime", "type": "string", "required": false },
+    { "fieldPath": "prepayId", "type": "string", "required": false },
+    { "fieldPath": "requestPayment", "type": "object", "required": false },
+    { "fieldPath": "transitionEventId", "type": "string", "required": false },
+    { "fieldPath": "errorCode", "type": "string", "required": false },
+    { "fieldPath": "version", "type": "number", "required": false },
+    { "fieldPath": "createdAt", "type": "number", "required": true },
+    { "fieldPath": "updatedAt", "type": "number", "required": false },
+    { "fieldPath": "prepayReadyAt", "type": "number", "required": false },
+    { "fieldPath": "confirmedAt", "type": "number", "required": false },
+    { "fieldPath": "failedAt", "type": "number", "required": false },
+    { "fieldPath": "manualReviewAt", "type": "number", "required": false }
   ],
-  "indexes": [ { "indexName": "owner_order_created", "fieldPaths": ["_openid", "orderId", "createdAt"], "type": "desc" }, { "indexName": "order_attempt", "fieldPaths": ["orderId", "attemptId"], "type": "unique" } ]
+  "indexes": [
+    { "name": "order_attempt", "fields": [{ "fieldPath": "orderId", "order": "asc" }, { "fieldPath": "attemptId", "order": "asc" }], "unique": true },
+    { "name": "out_trade_no_unique", "fields": [{ "fieldPath": "outTradeNo", "order": "asc" }], "unique": true, "sparse": true },
+    { "name": "owner_order_created", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "orderId", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }] },
+    { "name": "order_status_created", "fields": [{ "fieldPath": "orderId", "order": "asc" }, { "fieldPath": "status", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }] },
+    { "name": "status_updated_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "updatedAt", "order": "asc" }, { "fieldPath": "_id", "order": "asc" }] }
+  ]
 }

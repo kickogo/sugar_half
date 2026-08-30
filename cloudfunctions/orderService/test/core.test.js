@@ -63,7 +63,7 @@ test('pickup and delivery use separate legal state paths', () => {
 });
 
 test('pending-pay actions close at expiry and document ids are deterministic', () => {
-  assert.deepEqual(allowedActions({ status: 'PENDING_PAY', expiresAt: 101 }, 100), ['pay', 'cancel']);
+  assert.deepEqual(allowedActions({ status: 'PENDING_PAY', expiresAt: 101 }, 100), ['startPayment', 'cancel']);
   assert.deepEqual(allowedActions({ status: 'PENDING_PAY', expiresAt: 100 }, 100), []);
   assert.equal(orderDocumentId('owner', 'request_123456'), orderDocumentId('owner', 'request_123456'));
   assert.notEqual(eventDocumentId('order', 'event_123456'), eventDocumentId('order', 'event_654321'));
@@ -82,9 +82,15 @@ test('production route capability fails closed while pickup configuration remain
   assert.equal(publicCapabilities({ ROUTE_ADAPTER: 'tencent', TENCENT_MAP_KEY: 'key', STORE_LATITUDE: '31.2', STORE_LONGITUDE: '120.5' }).deliveryAvailable, true);
   const testMode = publicCapabilities({});
   assert.equal(testMode.deliveryAvailable, true);
-  assert.equal(testMode.testPayment, true);
+  assert.equal(testMode.paymentMode, 'disabled');
+  assert.equal(testMode.paymentAvailable, false);
+  assert.equal(testMode.testPayment, false);
   assert.equal(testMode.testNotification, true);
   assert.equal(testMode.testDistance, true);
+  const enabledTestMode = publicCapabilities({ WECHAT_PAY_MODE: 'test', FEATURE_PAYMENT_ENABLED: 'true' });
+  assert.equal(enabledTestMode.paymentMode, 'test');
+  assert.equal(enabledTestMode.paymentAvailable, true);
+  assert.equal(enabledTestMode.testPayment, true);
 });
 
 test('pricing only accepts current server specification and ignores forged price fields', () => {

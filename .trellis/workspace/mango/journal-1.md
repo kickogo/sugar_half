@@ -164,3 +164,24 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 7: 微信支付适配器
+
+**Date**: 2026-08-30
+**Task**: 微信支付适配器
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成微信支付 v3 适配层、支付尝试幂等与并发锁、支付查询和回调收敛、结算及订单详情前端接入、生产配置契约与回归测试。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `25e5791` | (see git log) |
+
+### Status
+
+[OK] **Completed**

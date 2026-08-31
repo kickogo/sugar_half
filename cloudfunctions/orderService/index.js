@@ -6,6 +6,7 @@ const {
   BusinessError,
   FULFILLMENT_TYPES,
   PAYMENT_TTL_MS,
+  REFUND_PAUSED_STATUSES,
   STORE,
   deliveryFee,
   decodeOrderCursor,
@@ -28,6 +29,7 @@ const {
 const { pricedOrderItem } = require('./pricing');
 const { hash, log } = require('./observability');
 const { createPaymentService } = require('./payment/service');
+const { createRefundService } = require('./refund/service');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
@@ -38,6 +40,15 @@ const paymentService = createPaymentService({
   BusinessError,
   deterministicId,
   eventDocumentId,
+  validateId,
+  validateRequestId,
+  env: process.env
+});
+const refundService = createRefundService({
+  db,
+  command,
+  BusinessError,
+  deterministicId,
   validateId,
   validateRequestId,
   env: process.env
@@ -206,6 +217,9 @@ async function createOrder(event, openid) {
       paymentMode: capabilities.paymentMode,
       notificationMode: capabilities.notificationMode,
       status: 'PENDING_PAY',
+      refundStatus: 'NONE',
+      refundId: null,
+      fulfillmentPaused: false,
       statusHistory: [{ from: null, to: 'PENDING_PAY', at: now, source: 'customer', eventId: statusEventId }],
       version: 1,
       expiresAt: now + PAYMENT_TTL_MS,
@@ -237,6 +251,10 @@ async function transition(orderId, openid, action, eventId, source) {
     if ((order.statusHistory || []).some(item => item.eventId === transitionId)) {
       await transaction.rollback();
       return { order: publicOrder(order), idempotentReplay: true };
+    }
+    const refundStatus = order.refundStatus || 'NONE';
+    if (action === 'advance' && (REFUND_PAUSED_STATUSES.includes(refundStatus) || refundStatus === 'SUCCEEDED')) {
+      throw new BusinessError('REFUND_STATE_CONFLICT', '退款处理中，当前订单不可继续履约');
     }
     const to = nextStatus(order, action);
     const now = Date.now();
@@ -323,8 +341,12 @@ async function orderDetail(orderId, openid) {
   const order = await ownedOrder(orderId, openid);
   const current = order.status === 'PENDING_PAY' ? await expireIfNeeded(order, openid) : publicOrder(order);
   const notifications = await db.collection('order_notifications').where({ _openid: openid, orderId }).orderBy('createdAt', 'asc').limit(100).get();
+  const refundResult = await refundService.detail({ orderId }, openid);
+  current.allowedActions = (current.allowedActions || []).filter(action => action !== 'requestRefund');
+  if (refundResult.canRequest) current.allowedActions.push('requestRefund');
   return {
     order: current,
+    refund: refundResult.refund,
     capabilities: publicCapabilities(process.env),
     notifications: (notifications.data || []).map(item => ({ eventType: item.eventType, from: item.from, to: item.to, deliveryStatus: item.deliveryStatus, adapterMode: item.adapterMode, createdAt: item.createdAt }))
   };
@@ -332,7 +354,7 @@ async function orderDetail(orderId, openid) {
 
 async function handleAction(event, openid) {
   const action = event.orderAction;
-  if (!['cancel', 'requestRefund', 'advance'].includes(action)) throw new BusinessError('FORBIDDEN_ACTION', '不支持的订单操作');
+  if (!['cancel', 'advance'].includes(action)) throw new BusinessError('FORBIDDEN_ACTION', '不支持的订单操作');
   if (action === 'advance' && process.env.ORDER_ADMIN_TEST_MODE !== 'enabled') throw new BusinessError('FORBIDDEN', '履约推进仅对受控测试环境开放');
   const before = await ownedOrder(event.orderId, openid);
   const current = before.status === 'PENDING_PAY' ? await expireIfNeeded(before, openid) : publicOrder(before);
@@ -368,6 +390,12 @@ exports.main = async event => {
     } else if (action === 'create') data = await createOrder(event, openid);
     else if (action === 'payment.create') data = await startPayment(event, openid);
     else if (action === 'payment.query') data = await paymentService.queryPayment(event, openid);
+    else if (action === 'refund.request') data = await refundService.requestRefund(event, openid);
+    else if (action === 'refund.detail') data = await refundService.detail(event, openid);
+    else if (action === 'refund.staffList') data = await refundService.staffList(event, openid);
+    else if (action === 'refund.review') data = await refundService.review(event, openid);
+    else if (action === 'refund.retry') data = await refundService.retry(event, openid);
+    else if (action === 'refund.query') data = await refundService.query(event, openid);
     else if (action === 'list') data = await listOrders(openid, event);
     else if (action === 'detail') data = await orderDetail(event.orderId, openid);
     else if (action === 'operate') data = await handleAction(event, openid);
@@ -377,4 +405,4 @@ exports.main = async event => {
   } catch (error) { return responseError(error); }
 };
 
-exports._test = { buildItems, createOrder, expireBatch, getStoreSnapshot, quoteRoute, tencentRoute, transition };
+exports._test = { buildItems, createOrder, expireBatch, getStoreSnapshot, quoteRoute, tencentRoute, transition, refundService };

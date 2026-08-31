@@ -58,7 +58,8 @@ test('pickup and delivery use separate legal state paths', () => {
   assert.deepEqual(mainPath('DELIVERY'), ['PENDING_PAY', 'PAID', 'BAKING', 'SHIPPING', 'FINISHED']);
   assert.equal(nextStatus({ status: 'BAKING', fulfillmentType: 'STORE_PICKUP' }, 'advance'), 'READY_FOR_PICKUP');
   assert.equal(nextStatus({ status: 'BAKING', fulfillmentType: 'DELIVERY' }, 'advance'), 'SHIPPING');
-  assert.equal(nextStatus({ status: 'PAID', fulfillmentType: 'DELIVERY' }, 'requestRefund'), 'REFUND_REQUESTED');
+  expectCode(() => nextStatus({ status: 'PAID', fulfillmentType: 'DELIVERY' }, 'requestRefund'), 'INVALID_ORDER_TRANSITION');
+  assert.deepEqual(allowedActions({ status: 'PAID', refundStatus: 'NONE' }, Date.now()), ['requestRefund']);
   expectCode(() => nextStatus({ status: 'CANCELLED', fulfillmentType: 'DELIVERY' }, 'pay'), 'INVALID_ORDER_TRANSITION');
 });
 

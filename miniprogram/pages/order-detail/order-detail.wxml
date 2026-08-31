@@ -6,6 +6,15 @@
     <view class="card"><view class="status">{{order.statusText}}</view><view>{{order.fulfillmentType === 'DELIVERY' ? '同城配送' : '到店自提'}}</view><view>{{order.scheduleSlot.label || '历史订单未记录时段'}}</view><view>{{order.storeSnapshot.address}}</view><view wx:if="{{order.addressSnapshot}}">{{order.addressSnapshot.name}} {{order.addressSnapshot.phone}} {{order.addressSnapshot.province}}{{order.addressSnapshot.city}}{{order.addressSnapshot.district}}{{order.addressSnapshot.street}}{{order.addressSnapshot.detail}}</view></view>
     <view class="card"><view wx:for="{{order.items}}" wx:key="goodsId" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.unitPriceCents / 100}}</text></view><view class="row total"><text>合计</text><text>¥{{order.totalText}}</text></view></view>
     <view class="card"><view class="title">状态时间线</view><view wx:for="{{order.statusHistory}}" wx:key="eventId" class="timeline">{{item.statusText}} · {{item.timeText}}</view></view>
-    <view class="actions"><button wx:if="{{order.canPay}}" loading="{{operating}}" bindtap="pay">立即支付</button><button wx:if="{{order.canCancel}}" loading="{{operating}}" data-action="cancel" bindtap="operate">取消订单</button><button wx:if="{{order.canRefund}}" loading="{{operating}}" data-action="requestRefund" bindtap="operate">申请退款</button></view>
+    <view wx:if="{{refund}}" class="card refund-card">
+      <view class="title">退款进度</view>
+      <view class="refund-status refund-{{refund.status}}">{{refund.statusText}}</view>
+      <view wx:if="{{refund.status !== 'NONE'}}" class="refund-detail">退款金额 ¥{{refund.amountText}}</view>
+      <view wx:if="{{refund.requestedText}}" class="refund-detail">申请时间 {{refund.requestedText}}</view>
+      <view wx:if="{{refund.status === 'REJECTED' && refund.safeRejectReason}}" class="refund-detail">原因：{{refund.safeRejectReason}}</view>
+      <view wx:if="{{refund.status === 'SUCCEEDED' && refund.succeededText}}" class="refund-detail">完成时间 {{refund.succeededText}}</view>
+      <view wx:if="{{refund.status === 'NONE'}}" class="refund-note">仅支持整单退款；退款后优惠券不退回。</view>
+    </view>
+    <view class="actions"><button wx:if="{{order.canPay}}" loading="{{operating}}" bindtap="pay">立即支付</button><button wx:if="{{order.canCancel}}" loading="{{operating}}" data-action="cancel" bindtap="operate">取消订单</button><button wx:if="{{order.canRefund}}" loading="{{refundSubmitting}}" disabled="{{operating || refundSubmitting}}" bindtap="requestRefund">申请整单退款</button></view>
   </block>
 </view>

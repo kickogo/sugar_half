@@ -94,8 +94,10 @@ function normalizeOrder(order) {
       delete patch.migrationVersion;
       manualReason = 'REFUND_STATUS_WITHOUT_PRIOR_STATE';
     }
-  } else if (order.refundStatus === undefined) {
-    patch.refundStatus = 'NONE';
+  } else {
+    const normalizedRefundStatus = order.refundStatus || 'NONE';
+    if (order.refundStatus === undefined) patch.refundStatus = normalizedRefundStatus;
+    patch.fulfillmentPaused = ['REQUESTED', 'PROCESSING', 'FAILED', 'SUCCEEDED'].includes(normalizedRefundStatus);
   }
   return { kind: 'update', patch, manualReason };
 }
@@ -142,7 +144,34 @@ function normalizeVoucher(item) {
   return { kind: 'update', patch: { usageRule: rule, ruleVersion: 'voucher-rule-v1', migrationVersion: MIGRATION_VERSION } };
 }
 
-const NORMALIZERS = Object.freeze({ orders: normalizeOrder, users: normalizeUser, scores_store: normalizeVoucher });
+function normalizeRefund(refund) {
+  if (!refund || typeof refund !== 'object' || Array.isArray(refund)) return { kind: 'conflict', reason: 'MALFORMED_RECORD' };
+  if (refund.migrationVersion === MIGRATION_VERSION) return { kind: 'skip', reason: 'ALREADY_MIGRATED' };
+  if (!refund.orderId || !refund._openid) return { kind: 'conflict', reason: 'MISSING_REFUND_IDENTITY' };
+  if (!VALID_REFUND_STATUSES.has(refund.status) || refund.status === 'NONE') {
+    return { kind: 'conflict', reason: 'UNKNOWN_REFUND_STATUS' };
+  }
+  for (const field of ['amountCents', 'totalCents']) {
+    if (!Number.isSafeInteger(refund[field]) || refund[field] <= 0) return { kind: 'conflict', reason: 'UNSAFE_REFUND_MONEY' };
+  }
+  if (refund.amountCents > refund.totalCents) return { kind: 'conflict', reason: 'INCONSISTENT_REFUND_MONEY' };
+  if (refund.version !== undefined && (!Number.isSafeInteger(refund.version) || refund.version < 1)) {
+    return { kind: 'conflict', reason: 'INVALID_VERSION' };
+  }
+  if (refund.outRefundNo && refund.externalRefundNo && refund.outRefundNo !== refund.externalRefundNo) {
+    return { kind: 'manual', reason: 'CONFLICTING_REFUND_NUMBERS' };
+  }
+  const patch = {
+    version: refund.version || 1,
+    manualReview: refund.manualReview === true,
+    history: Array.isArray(refund.history) ? refund.history : [],
+    migrationVersion: MIGRATION_VERSION
+  };
+  if (!refund.outRefundNo && refund.externalRefundNo) patch.outRefundNo = refund.externalRefundNo;
+  return { kind: 'update', patch };
+}
+
+const NORMALIZERS = Object.freeze({ orders: normalizeOrder, refunds: normalizeRefund, users: normalizeUser, scores_store: normalizeVoucher });
 
 class MemoryMigrationAdapter {
   constructor(collections = {}) {
@@ -244,5 +273,5 @@ async function runFoundationMigration(options = {}) {
 
 module.exports = {
   MIGRATION_VERSION, FIXED_VOUCHER_RULES, MemoryMigrationAdapter,
-  normalizeOrder, normalizeUser, normalizeVoucher, runFoundationMigration, recordHash
+  normalizeOrder, normalizeRefund, normalizeUser, normalizeVoucher, runFoundationMigration, recordHash
 };

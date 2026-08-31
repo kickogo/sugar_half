@@ -9,7 +9,8 @@ const STORE = Object.freeze({
   configVersion: 'mudu-2026-08-25'
 });
 const FULFILLMENT_TYPES = Object.freeze(['STORE_PICKUP', 'DELIVERY']);
-const TERMINAL_STATUSES = Object.freeze(['CANCELLED', 'FINISHED', 'REFUND_REQUESTED']);
+const TERMINAL_STATUSES = Object.freeze(['CANCELLED', 'FINISHED']);
+const REFUND_PAUSED_STATUSES = Object.freeze(['REQUESTED', 'PROCESSING', 'FAILED']);
 const MAX_ROUTE_METERS = 30000;
 const DELIVERY_RATE_CENTS = 300;
 const PAYMENT_TTL_MS = 30 * 60 * 1000;
@@ -164,7 +165,6 @@ function mainPath(fulfillmentType) {
 function nextStatus(order, action) {
   const status = order.status;
   if (action === 'cancel' && status === 'PENDING_PAY') return 'CANCELLED';
-  if (action === 'requestRefund' && ['PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING'].includes(status)) return 'REFUND_REQUESTED';
   if (action === 'expire' && status === 'PENDING_PAY') return 'CANCELLED';
   if (action === 'advance') {
     const path = mainPath(order.fulfillmentType);
@@ -178,7 +178,8 @@ function allowedActions(order, now) {
   if (order.status === 'PENDING_PAY') {
     return now >= order.expiresAt ? [] : ['startPayment', 'cancel'];
   }
-  if (['PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING'].includes(order.status)) return ['requestRefund'];
+  if (['PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING', 'FINISHED'].includes(order.status)
+    && (order.refundStatus || 'NONE') === 'NONE') return ['requestRefund'];
   return [];
 }
 
@@ -234,6 +235,11 @@ function publicCapabilities(env) {
 }
 
 function normalizeLegacyOrder(order, now) {
+  const legacyRefund = order.status === 'REFUND_REQUESTED';
+  const previousStatus = legacyRefund && Array.isArray(order.statusHistory)
+    ? [...order.statusHistory].reverse().find(item => item && item.to === 'REFUND_REQUESTED'
+      && ['PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING', 'FINISHED'].includes(item.from))
+    : null;
   const deliveryFeeCents = Number.isSafeInteger(order.deliveryFeeCents) ? order.deliveryFeeCents : 0;
   const legacyTotalCents = Number.isSafeInteger(order.totalPriceCents)
     ? order.totalPriceCents
@@ -244,6 +250,10 @@ function normalizeLegacyOrder(order, now) {
   const totalPriceCents = Number.isSafeInteger(order.totalPriceCents) ? order.totalPriceCents : subtotalCents + deliveryFeeCents;
   return {
     ...order,
+    status: previousStatus ? previousStatus.from : order.status,
+    refundStatus: order.refundStatus || (legacyRefund ? 'REQUESTED' : 'NONE'),
+    refundId: order.refundId || null,
+    fulfillmentPaused: REFUND_PAUSED_STATUSES.includes(order.refundStatus || (legacyRefund ? 'REQUESTED' : 'NONE')),
     subtotalCents,
     deliveryFeeCents,
     totalPriceCents,
@@ -267,6 +277,7 @@ module.exports = {
   FULFILLMENT_TYPES,
   MAX_ROUTE_METERS,
   PAYMENT_TTL_MS,
+  REFUND_PAUSED_STATUSES,
   STORE,
   TERMINAL_STATUSES,
   allowedActions,

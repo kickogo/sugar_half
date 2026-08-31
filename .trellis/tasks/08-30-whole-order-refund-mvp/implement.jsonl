@@ -1,0 +1,19 @@
+{"file":".trellis/spec/backend/index.md","reason":"Backend layering, cloud-function routing and shared invariants."}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"Server-authoritative financial facts, orthogonal refund state and idempotent convergence."}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"Trusted identity, schema/index parity, transactions, CAS and fail-closed adapters."}
+{"file":".trellis/spec/backend/error-handling.md","reason":"Stable safe refund and provider error contracts."}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"Refund logs must exclude secrets, raw callbacks, OPENID and provider payloads."}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"Backend hostile-path, transaction and regression testing requirements."}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"Audit, outbox and stable staff-list cursor contracts."}
+{"file":".trellis/spec/frontend/index.md","reason":"Mini-program page organization and lifecycle routing."}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"Order-detail action, status and remote-region behavior."}
+{"file":".trellis/spec/frontend/state-management.md","reason":"Server authority, onShow refresh and stale-response protection."}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"Interaction sizing, duplicate-tap and page verification requirements."}
+{"file":".trellis/spec/frontend/type-safety.md","reason":"Frontend DTO defaults and contract-safe derived state."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Trace refund intent through provider fact, persistence and UI."}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"Reuse payment crypto, adapter and convergence patterns without duplication."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/prd.md","reason":"Approved requirements, boundaries and acceptance criteria for T03."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/design.md","reason":"Refund state machine, data, APIs, security and provider design."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/implement.md","reason":"Phased implementation and verification sequence."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/research/current-refund-contracts.md","reason":"Current code evidence, reusable T02 patterns, risks and affected files."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/research/wechat-refund-v3.md","reason":"Official WeChat Pay v3 refund protocol facts and implementation implications."}

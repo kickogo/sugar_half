@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
-  FIXED_VOUCHER_RULES, MemoryMigrationAdapter, normalizeOrder, normalizeUser, normalizeVoucher, runFoundationMigration
+  FIXED_VOUCHER_RULES, MemoryMigrationAdapter, normalizeOrder, normalizeRefund, normalizeUser, normalizeVoucher, runFoundationMigration
 } = require('../scripts/migrations/foundation-v1');
 
 test('migration defaults to dry-run and performs zero writes', async () => {
@@ -49,6 +49,48 @@ test('legacy refund request restores only reliable prior status', () => {
   assert.equal(unknown.patch.manualReview, true);
   assert.equal(unknown.patch.fulfillmentPaused, true);
   assert.equal(unknown.manualReason, 'REFUND_STATUS_WITHOUT_PRIOR_STATE');
+});
+
+test('order migration derives fulfillment pause from the orthogonal refund state', () => {
+  for (const refundStatus of ['REQUESTED', 'PROCESSING', 'FAILED', 'SUCCEEDED']) {
+    const result = normalizeOrder({ _id: refundStatus, status: 'PAID', totalPriceCents: 1000, refundStatus });
+    assert.equal(result.patch.fulfillmentPaused, true);
+  }
+  for (const refundStatus of ['NONE', 'REJECTED']) {
+    const result = normalizeOrder({ _id: refundStatus, status: 'PAID', totalPriceCents: 1000, refundStatus, fulfillmentPaused: true });
+    assert.equal(result.patch.fulfillmentPaused, false);
+  }
+});
+
+test('refund migration canonicalizes the provider refund number without writing in dry-run', async () => {
+  const legacy = {
+    _id: 'r1', _openid: 'owner', orderId: 'o1', status: 'PROCESSING',
+    amountCents: 1000, totalCents: 1000, externalRefundNo: 'old-refund-no'
+  };
+  const normalized = normalizeRefund(legacy);
+  assert.equal(normalized.patch.outRefundNo, 'old-refund-no');
+  assert.equal(normalized.patch.version, 1);
+  const adapter = new MemoryMigrationAdapter({ refunds: [legacy] });
+  const report = await runFoundationMigration({ adapter, collection: 'refunds' });
+  assert.equal(report.wouldUpdate, 1);
+  assert.equal(adapter.writeCount, 0);
+});
+
+test('refund migration isolates conflicting provider identities', () => {
+  const result = normalizeRefund({
+    _id: 'r1', _openid: 'owner', orderId: 'o1', status: 'FAILED', amountCents: 100, totalCents: 100,
+    outRefundNo: 'new', externalRefundNo: 'old'
+  });
+  assert.deepEqual(result, { kind: 'manual', reason: 'CONFLICTING_REFUND_NUMBERS' });
+});
+
+test('refund migration rejects zero-value provider facts', () => {
+  assert.deepEqual(normalizeRefund({
+    _id: 'r-zero', _openid: 'owner', orderId: 'o1', status: 'PROCESSING', amountCents: 0, totalCents: 100
+  }), { kind: 'conflict', reason: 'UNSAFE_REFUND_MONEY' });
+  assert.deepEqual(normalizeRefund({
+    _id: 'r-total-zero', _openid: 'owner', orderId: 'o1', status: 'PROCESSING', amountCents: 100, totalCents: 0
+  }), { kind: 'conflict', reason: 'UNSAFE_REFUND_MONEY' });
 });
 
 test('unsafe legacy money becomes a conflict instead of being rounded', () => {

@@ -159,6 +159,63 @@ test('ownership and payment attempt idempotency protect reads and side effects',
   assert.equal(invalidCancel.code, 'INVALID_ORDER_TRANSITION');
 });
 
+test('refund routes preserve the order state and pause fulfillment advancement', async () => {
+  const previousMode = process.env.WECHAT_REFUND_MODE;
+  const previousEnabled = process.env.FEATURE_REFUND_ENABLED;
+  const previousDays = process.env.REFUND_AFTER_SALES_DAYS;
+  const previousAdminMode = process.env.ORDER_ADMIN_TEST_MODE;
+  process.env.WECHAT_REFUND_MODE = 'test';
+  process.env.FEATURE_REFUND_ENABLED = 'true';
+  process.env.REFUND_AFTER_SALES_DAYS = '7';
+  process.env.ORDER_ADMIN_TEST_MODE = 'enabled';
+  try {
+    const { cloud, service } = serviceFixture();
+    const created = await service.main(checkoutEvent({ fulfillmentType: 'STORE_PICKUP', address: undefined }));
+    const orderId = created.data.order._id;
+    const payment = await service.main({
+      action: 'payment.create', orderId, requestId: 'refund_route_payment_1234'
+    });
+    await service.main({ action: 'payment.query', orderId, attemptId: payment.data.attemptId });
+
+    const requested = await service.main({
+      action: 'refund.request', orderId, requestId: 'refund_route_request_1234', reason: '不再需要'
+    });
+    assert.equal(requested.success, true);
+    assert.equal(requested.data.refund.status, 'REQUESTED');
+    const stored = cloud._database.dump('orders')[0];
+    assert.equal(stored.status, 'PAID');
+    assert.equal(stored.refundStatus, 'REQUESTED');
+    assert.equal(stored.fulfillmentPaused, true);
+
+    const detail = await service.main({ action: 'detail', orderId });
+    assert.equal(detail.success, true);
+    assert.equal(detail.data.refund.status, 'REQUESTED');
+    assert.equal(detail.data.order.allowedActions.includes('requestRefund'), false);
+
+    const advance = await service.main({
+      action: 'operate', orderId, orderAction: 'advance', eventId: 'refund_route_advance_1234'
+    });
+    assert.equal(advance.success, false);
+    assert.equal(advance.code, 'REFUND_STATE_CONFLICT');
+    assert.equal(cloud._database.dump('orders')[0].status, 'PAID');
+
+    const legacy = await service.main({
+      action: 'operate', orderId, orderAction: 'requestRefund', eventId: 'refund_route_legacy_1234'
+    });
+    assert.equal(legacy.success, false);
+    assert.equal(legacy.code, 'FORBIDDEN_ACTION');
+  } finally {
+    if (previousMode === undefined) delete process.env.WECHAT_REFUND_MODE;
+    else process.env.WECHAT_REFUND_MODE = previousMode;
+    if (previousEnabled === undefined) delete process.env.FEATURE_REFUND_ENABLED;
+    else process.env.FEATURE_REFUND_ENABLED = previousEnabled;
+    if (previousDays === undefined) delete process.env.REFUND_AFTER_SALES_DAYS;
+    else process.env.REFUND_AFTER_SALES_DAYS = previousDays;
+    if (previousAdminMode === undefined) delete process.env.ORDER_ADMIN_TEST_MODE;
+    else process.env.ORDER_ADMIN_TEST_MODE = previousAdminMode;
+  }
+});
+
 test('expired payment is refused and production route failure does not block pickup', async () => {
   const previousAdapter = process.env.ROUTE_ADAPTER;
   const previousKey = process.env.TENCENT_MAP_KEY;

@@ -6,7 +6,7 @@ Apply when creating, paying, expiring, listing, or fulfilling an order, or quoti
 
 ## 2. Signatures
 
-- `orderService({ action: 'create'|'payment.create'|'payment.query'|'cancel'|'confirmPickup'|'requestRefund'|'list'|'detail', ... })`
+- `orderService({ action: 'create'|'payment.create'|'payment.query'|'cancel'|'confirmPickup'|'list'|'detail', ... })`
 - `quoteDelivery({ address, routeMode })` returns `{ distanceMeters, feeCents, routeMode }`.
 - `expirePendingOrders({ token })` closes stale unpaid orders and is retry-safe.
 
@@ -130,4 +130,84 @@ const attempt = await createPayment({ orderId, requestId });
 await requestPaymentIfPresent(attempt.requestPayment).catch(() => undefined);
 const result = await queryPayment({ orderId, attemptId: attempt.attemptId });
 renderAuthoritativePaymentState(result);
+```
+
+## Scenario: Whole-order refund convergence
+
+### 1. Scope / Trigger
+
+- Apply whenever a customer requests a whole-order refund, staff reviews or retries it, the provider is queried or sends a notification, fulfillment is advanced, or refund state is rendered in the mini-program.
+- The refund aggregate is independent from the fulfillment status. Only a verified provider fact may complete a refund.
+
+### 2. Signatures
+
+- `orderService({ action: 'refund.request', orderId, requestId, reason? })` creates or replays the owned refund request.
+- `orderService({ action: 'refund.detail', orderId })` returns the customer-safe refund DTO for an owned order.
+- `orderService({ action: 'refund.staffList', status?, cursor?, limit? })` returns a role-protected staff page.
+- `orderService({ action: 'refund.review', refundId, decision: 'approve'|'reject', requestId, expectedVersion, reason? })` performs an actor-bound, optimistic-lock review.
+- `orderService({ action: 'refund.retry', refundId, requestId, expectedVersion })` retries a failed provider operation with the existing `outRefundNo`.
+- `orderService({ action: 'refund.query', refundId })` queries and transactionally converges a provider fact.
+- Provider adapters implement `createWholeRefund({ outTradeNo, transactionId, outRefundNo, amountCents, totalCents, currency, reason, notifyUrl })` and `queryByOutRefundNo(outRefundNo)`.
+
+### 3. Contracts
+
+- Refund states are `NONE -> REQUESTED -> PROCESSING -> SUCCEEDED`, `REQUESTED -> REJECTED`, and `PROCESSING -> FAILED -> PROCESSING`. `SUCCEEDED` is terminal; verified provider `ABNORMAL` or `CLOSED` becomes `FAILED`; timeout or unknown remains `PROCESSING`.
+- `REQUESTED`, `PROCESSING`, and `FAILED` pause fulfillment. `REJECTED` resumes it, while `SUCCEEDED` blocks it permanently. Never rewrite the main order fulfillment status to represent refund progress.
+- A customer may request a refund only for an owned `PAID`, `BAKING`, `READY_FOR_PICKUP`, `SHIPPING`, or `FINISHED` order inside `REFUND_AFTER_SALES_DAYS`. Amount, currency, merchant, trade number, transaction ID, and ownership come from authoritative order/payment records.
+- `refunds.orderId` and `orders.refundId` form one transactionally validated link, and `orders.refundStatus` must equal `refunds.status` before any transition, point correction, audit, or outbox side effect. A broken link fails closed.
+- `outRefundNo` is canonical and stable across retries. Provider submission acceptance is not success; only a verified callback or query fact whose merchant, trade/refund numbers, transaction ID, amount, total, and currency all match may produce `SUCCEEDED`.
+- Duplicate notifications, queries, staff requests, and provider facts are idempotent. Staff idempotency includes the actor; provider convergence keys use the verified fact hash so identical facts do not advance version or duplicate audit/outbox effects.
+- On success, reverse points only from one positive `order_award` ledger owned by the same user and order, using a unique `refund_correction` ledger. Missing, duplicate, foreign, or malformed award data is an audited no-op. Do not restore sales, cart items, or vouchers.
+- Public customer DTOs expose presentation state only and never provider IDs, merchant secrets, raw payloads, internal evidence hashes, staff notes, or security records. Page lifecycle/version guards discard stale refund responses and prevent overlapping refund/payment modals.
+- Legacy order status `REFUND_REQUESTED` migrates to a paused request and never implies success. Refund amounts are positive integer cents.
+- Production creation requires `FEATURE_REFUND_ENABLED=true`, `WECHAT_REFUND_MODE=production`, a canonical HTTPS `WECHAT_REFUND_NOTIFY_URL`, valid `REFUND_AFTER_SALES_DAYS`, and the production WeChat Pay credentials defined in the payment scenario. Missing configuration fails closed; `WECHAT_REFUND_MODE=test` is test-only.
+
+### 4. Validation & Error Matrix
+
+| Condition | Code / behavior |
+| --- | --- |
+| Refund feature disabled or production configuration invalid | `REFUND_DISABLED` / `REFUND_CONFIG_INVALID`; no refund/provider call |
+| Foreign customer order/refund or missing staff role | `REFUND_FORBIDDEN`; reveal no foreign resource details |
+| Ineligible fulfillment/payment state or expired window | `REFUND_NOT_ELIGIBLE` / `REFUND_WINDOW_EXPIRED` |
+| Existing refund for the same order | Same-key replay returns it; conflicting creation returns `REFUND_ALREADY_EXISTS` |
+| Version/state mismatch or broken order-refund link | `REFUND_STATE_CONFLICT`; no refund, points, audit, or outbox mutation |
+| Invalid signature/timestamp/ciphertext/response | `REFUND_SIGNATURE_INVALID`, `REFUND_TIMESTAMP_INVALID`, `REFUND_DECRYPTION_FAILED`, or `REFUND_RESPONSE_INVALID`; record redacted security evidence and reject |
+| Provider identity, amount, currency, or transaction mismatch | `REFUND_FACT_MISMATCH`; preserve non-success state for manual review |
+| Provider timeout or unknown state | Keep authoritative `PROCESSING`; query later with the same `outRefundNo` |
+| Verified `ABNORMAL` or `CLOSED` | Move `PROCESSING` to `FAILED`; allow actor-bound retry |
+| Duplicate verified fact or terminal replay | Return authoritative state without new version, history, points, audit, or outbox effects |
+
+### 5. Good / Base / Bad Cases
+
+- Good: callback and staff query report the same verified success concurrently; one transaction marks both aggregates `SUCCEEDED`, corrects the original points once, and emits one audit/outbox result.
+- Base: provider submission is accepted but its result is not yet known; the refund remains `PROCESSING`, fulfillment stays paused, and later query converges it.
+- Bad: trust client money, mark success from HTTP acceptance, allocate a new refund number on retry, let a broken aggregate link mutate points, or treat legacy `REFUND_REQUESTED` as completed.
+
+### 6. Tests Required
+
+- Assert eligibility, owner isolation, after-sales window boundaries, positive integer cents, same-key request replay, and one refund per order.
+- Assert all legal/illegal transitions, optimistic version checks, actor-bound review/retry idempotency, stable `outRefundNo`, and fulfillment pause/resume/block behavior.
+- Assert callback/query races, repeated fact hashes, terminal monotonicity, provider timeout/unknown/failure mapping, and exactly-once history/audit/outbox effects.
+- Assert merchant/trade/refund/transaction/amount/total/currency mismatch, signature/timestamp/AES/response tampering, redacted security records, and broken aggregate links fail closed.
+- Assert points correction requires a unique positive award for the same user/order and otherwise performs an auditable no-op without restoring sales, carts, or vouchers.
+- Assert customer DTO redaction, role-protected staff APIs, lifecycle stale-response guards, migration of legacy refund states, indexes, and production configuration fail-closed behavior.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```js
+const providerResult = await createRefund(event);
+await orders.doc(event.orderId).update({ status: 'REFUNDED' });
+await refunds.doc(event.refundId).update({ status: providerResult.accepted ? 'SUCCEEDED' : 'FAILED' });
+```
+
+#### Correct
+
+```js
+const refund = await loadAndValidateLinkedRefund(refundId, expectedVersion);
+await commitProcessingWithStableOutRefundNo(refund, requestId, actor);
+await submitWholeRefund(refund); // acceptance is still PROCESSING
+const fact = await queryOrVerifyNotification(refund.outRefundNo);
+await convergeVerifiedRefundFactTransactionally(refund._id, fact);
 ```

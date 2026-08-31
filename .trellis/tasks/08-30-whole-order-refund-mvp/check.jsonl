@@ -1,0 +1,15 @@
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"Verify orthogonal state, server-authoritative amount and one-time monotonic convergence."}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"Verify trusted roles, schema/index parity, transactions, CAS, migration and test isolation."}
+{"file":".trellis/spec/backend/error-handling.md","reason":"Verify stable fail-closed errors without provider or secret leakage."}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"Verify no raw callback, OPENID, key, certificate or SDK stack is logged."}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"Verify concurrency, rollback and hostile-path coverage."}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"Verify immutable evidence, deterministic outbox and staff pagination."}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"Verify order-detail refund eligibility, status and error behavior."}
+{"file":".trellis/spec/frontend/state-management.md","reason":"Verify onShow refresh, duplicate-tap protection and stale-result suppression."}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"Verify all six states, accessible controls and page tests."}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"Verify payment API v3 crypto and adapter patterns are reused."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Verify complete request, review, provider, persistence and UI flow."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/prd.md","reason":"Check every T03 acceptance criterion and scope boundary."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/design.md","reason":"Check implementation against approved state, API, persistence and rollback design."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/research/current-refund-contracts.md","reason":"Check affected files and compatibility risks found in current code."}
+{"file":".trellis/tasks/08-30-whole-order-refund-mvp/research/wechat-refund-v3.md","reason":"Check provider behavior against official protocol sources."}

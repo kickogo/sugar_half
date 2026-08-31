@@ -185,3 +185,24 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 8: 整单退款 MVP 交付
+
+**Date**: 2026-08-31
+**Task**: 整单退款 MVP 交付
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成顾客整单退款申请、员工受保护审核与重试、微信支付 v3 退款事实收敛、积分幂等冲正、订单页六态展示、迁移与索引契约，并通过项目 90/90、orderService 42/42 和云函数依赖门禁。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `9b98184` | (see git log) |
+
+### Status
+
+[OK] **Completed**

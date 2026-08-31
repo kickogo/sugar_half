@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 7
-- **Last Active**: 2026-08-30
+- **Total Sessions**: 8
+- **Last Active**: 2026-08-31
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~187 | Active |
+| `journal-1.md` | ~208 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 8 | 2026-08-31 | 整单退款 MVP 交付 | `9b98184` | `toSweet_futrue` |
 | 7 | 2026-08-30 | 微信支付适配器 | `25e5791` | `toSweet_futrue` |
 | 6 | 2026-08-29 | 积分商城、生产配置与基础合同地基 | `6ea1c81`, `2932139`, `5491691` | `toSweet_futrue` |
 | 5 | 2026-08-26 | 建立工程质量与体验基线 | `8bbebdd`, `8e45e78` | `toSweet_futrue` |

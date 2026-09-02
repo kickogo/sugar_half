@@ -206,3 +206,24 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 9: 员工履约与退款工作台
+
+**Date**: 2026-09-03
+**Task**: 员工履约与退款工作台
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+交付受角色与功能开关保护的员工订单履约及退款工作台，补齐稳定分页、事务幂等、脱敏审计、权限撤销防护和跨层测试；未执行生产部署、索引创建或开关启用。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `99041ad` | (see git log) |
+
+### Status
+
+[OK] **Completed**

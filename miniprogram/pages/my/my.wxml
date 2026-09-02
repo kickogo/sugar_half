@@ -27,6 +27,14 @@
     </view>
   </view>
 
+  <view wx:if="{{canUseStaffWorkbench}}" class="staff-entry clickable" bindtap="onStaffWorkbenchTap">
+    <view class="staff-entry-copy">
+      <text class="staff-entry-title">员工履约工作台</text>
+      <text class="staff-entry-description">{{staffRoleLabel}} · 处理订单履约与退款</text>
+    </view>
+    <text class="staff-entry-arrow">›</text>
+  </view>
+
   <!-- 功能列表 -->
   <view class="menu-list">
     <view class="menu-item clickable" wx:for="{{menuItems}}" wx:key="id" data-id="{{item.id}}" bindtap="onMenuTap">

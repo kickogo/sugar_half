@@ -7,7 +7,8 @@
     "pages/my/my",
     "pages/checkout/checkout",
     "pages/orders/orders",
-    "pages/order-detail/order-detail"
+    "pages/order-detail/order-detail",
+    "pages/staff-workbench/staff-workbench"
   ],
   "window": {
     "backgroundColor": "#FFF2F5",

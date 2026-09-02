@@ -1,0 +1,8 @@
+{"file":".trellis/spec/frontend/index.md","reason":"Load mini-program page structure, lifecycle, state, type and quality guidance before editing UI."}
+{"file":".trellis/spec/frontend/state-management.md","reason":"Implement capability refresh, four remote states, cursor merging and stale-response guards with native Page.data."}
+{"file":".trellis/spec/backend/index.md","reason":"Load backend package guidance before adding the staff domain and cloud-function routes."}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"Preserve the authoritative order state machine, ownership split, refund pause rules and transaction/idempotency contracts."}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"Use redacted structured logs and complete stable cursor keys on both staff lists."}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"Keep trusted role lookup, schema/index parity, CAS transactions and production-safe migrations."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Trace capability, staff intent, server authorization, persistence and page rendering end to end."}
+{"file":".trellis/tasks/archive/2026-08/08-30-whole-order-refund-mvp/research/current-refund-contracts.md","reason":"Reuse the implemented T03 staff refund API, audit and provider-convergence boundaries without redesigning them."}

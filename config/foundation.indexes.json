@@ -10,6 +10,8 @@
     { "collection": "orders", "name": "owner_request_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "requestId", "order": "asc" }], "unique": true },
     { "collection": "orders", "name": "owner_created_at", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "orders", "name": "status_expires_at", "fields": [{ "path": "status", "order": "asc" }, { "path": "expiresAt", "order": "asc" }] },
+    { "collection": "orders", "name": "updated_id", "fields": [{ "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "orders", "name": "status_updated_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "payment_attempts", "name": "order_attempt", "fields": [{ "path": "orderId", "order": "asc" }, { "path": "attemptId", "order": "asc" }], "unique": true },
     { "collection": "payment_attempts", "name": "out_trade_no_unique", "fields": [{ "path": "outTradeNo", "order": "asc" }], "unique": true, "sparse": true },
     { "collection": "payment_attempts", "name": "owner_order_created", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "orderId", "order": "asc" }, { "path": "createdAt", "order": "desc" }] },

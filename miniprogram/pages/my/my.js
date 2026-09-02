@@ -1,7 +1,11 @@
 // pages/my/my.js
+const staffService = require('../../services/staff');
+
 Page({
   data: {
     backgroundUrl: '/image/banners/背景.png',
+    canUseStaffWorkbench: false,
+    staffRoleLabel: '',
 
     menuItems: [
       { id: 1, name: '订单中心', icon: '📋' },
@@ -16,7 +20,51 @@ Page({
   },
 
   onLoad: function() {
+    this._pageActive = true;
+    this._skipFirstShow = true;
+    this._staffCapabilitySequence = 0;
     this.loadBackground();
+    this.loadStaffCapabilities();
+  },
+
+  onShow: function() {
+    this._pageActive = true;
+    if (this._skipFirstShow) {
+      this._skipFirstShow = false;
+      return;
+    }
+    this.loadStaffCapabilities();
+  },
+
+  onHide: function() {
+    this.deactivateStaffCapability();
+  },
+
+  onUnload: function() {
+    this.deactivateStaffCapability();
+  },
+
+  deactivateStaffCapability: function() {
+    this._pageActive = false;
+    this._staffCapabilitySequence += 1;
+    this.setData({ canUseStaffWorkbench: false, staffRoleLabel: '' });
+  },
+
+  loadStaffCapabilities: function() {
+    const sequence = ++this._staffCapabilitySequence;
+    this.setData({ canUseStaffWorkbench: false, staffRoleLabel: '' });
+    return staffService.getCapabilities().then(capability => {
+      if (!this._pageActive || sequence !== this._staffCapabilitySequence) return;
+      this.setData({
+        canUseStaffWorkbench: capability.canUseStaffWorkbench === true,
+        staffRoleLabel: capability.canUseStaffWorkbench
+          ? (capability.role === 'admin' ? '管理员' : '员工')
+          : ''
+      });
+    }).catch(() => {
+      if (!this._pageActive || sequence !== this._staffCapabilitySequence) return;
+      this.setData({ canUseStaffWorkbench: false, staffRoleLabel: '' });
+    });
   },
 
   loadBackground: function() {
@@ -40,5 +88,10 @@ Page({
 
   onVIPTap: function() {
     wx.showToast({ title: '会员权益开发中', icon: 'none' });
+  },
+
+  onStaffWorkbenchTap: function() {
+    if (!this.data.canUseStaffWorkbench) return;
+    wx.navigateTo({ url: '/pages/staff-workbench/staff-workbench' });
   }
 });

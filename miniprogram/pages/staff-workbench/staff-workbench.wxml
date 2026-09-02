@@ -1,0 +1,176 @@
+<view class="workbench safe-area-bottom">
+  <view class="workbench-header">
+    <view>
+      <text class="workbench-title">员工履约工作台</text>
+      <text class="workbench-subtitle" wx:if="{{roleLabel}}">当前身份：{{roleLabel}}</text>
+    </view>
+    <view class="capability-dot {{authorized ? 'online' : ''}}"></view>
+  </view>
+
+  <view class="capability-panel" wx:if="{{capabilityState === 'loading'}}">
+    <text class="state-title">正在校验工作台权限…</text>
+  </view>
+  <view class="capability-panel state-error" wx:elif="{{capabilityState === 'error' && !authorized}}">
+    <text class="state-title">暂时无法进入</text>
+    <text class="state-message">{{capabilityError}}</text>
+    <button class="state-button clickable" bindtap="onRetryCapabilities">重试校验</button>
+  </view>
+
+  <block wx:if="{{authorized}}">
+    <view class="workbench-tabs">
+      <button class="tab-button clickable {{activeTab === 'orders' ? 'active' : ''}}" data-tab="orders" bindtap="onTabTap">订单履约</button>
+      <button class="tab-button clickable {{activeTab === 'refunds' ? 'active' : ''}}" data-tab="refunds" bindtap="onTabTap">退款处理</button>
+    </view>
+
+    <view wx:if="{{activeTab === 'orders'}}" class="tab-content">
+      <scroll-view class="filter-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <view class="filter-row">
+          <button wx:for="{{orderFilters}}" wx:key="key" class="filter-button clickable {{orderStatus === item.status ? 'active' : ''}}" data-status="{{item.status}}" bindtap="onOrderFilterTap">{{item.label}}</button>
+        </view>
+      </scroll-view>
+
+      <view class="remote-state" wx:if="{{orderState === 'loading'}}">
+        <text class="state-title">正在加载订单…</text>
+      </view>
+      <view class="remote-state" wx:elif="{{orderState === 'empty'}}">
+        <text class="state-title">暂无符合条件的订单</text>
+        <text class="state-message">切换筛选条件后再看看</text>
+      </view>
+      <view class="remote-state state-error" wx:elif="{{orderState === 'error'}}">
+        <text class="state-title">订单加载失败</text>
+        <text class="state-message">{{orderError}}</text>
+        <button class="state-button clickable" bindtap="onRetryOrders">重新加载</button>
+      </view>
+      <view class="card-list" wx:elif="{{orderState === 'success'}}">
+        <view class="order-card clickable" wx:for="{{orders}}" wx:key="orderId" data-id="{{item.orderId}}" bindtap="onOrderTap">
+          <view class="card-topline">
+            <text class="card-id">订单 {{item.orderId}}</text>
+            <text class="status-badge">{{item.statusLabel}}</text>
+          </view>
+          <view class="card-meta-row">
+            <text class="fulfillment-badge">{{item.fulfillmentLabel}}</text>
+            <text class="card-price">{{item.totalPriceText}}</text>
+          </view>
+          <text class="card-summary">{{item.itemSummary || '暂无商品摘要'}}</text>
+          <text class="card-time">更新于 {{item.updatedAtText}}</text>
+          <text class="card-schedule" wx:if="{{item.scheduleText}}">预约：{{item.scheduleText}}</text>
+          <view class="refund-warning" wx:if="{{item.refundHint}}">{{item.refundHint}}{{item.canAdvance ? '' : '，履约已暂停'}}</view>
+          <view class="card-actions">
+            <text class="detail-link">查看详情</text>
+            <button wx:if="{{item.canAdvance}}" class="primary-action clickable" disabled="{{actionSubmitting}}" data-id="{{item.orderId}}" catchtap="onAdvanceOrder">{{item.actionLabel}}</button>
+          </view>
+        </view>
+        <view class="pagination-state" wx:if="{{orderLoadingMore}}">正在加载更多…</view>
+        <view class="pagination-state pagination-error" wx:if="{{orderLoadMoreError}}">
+          <text>{{orderLoadMoreError}}</text>
+          <button class="inline-retry" bindtap="onRetryOrderMore">重试</button>
+        </view>
+        <view class="pagination-state" wx:if="{{!orderHasMore && !orderLoadingMore}}">已加载全部订单</view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeTab === 'refunds'}}" class="tab-content">
+      <scroll-view class="filter-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <view class="filter-row">
+          <button wx:for="{{refundFilters}}" wx:key="key" class="filter-button clickable {{refundStatus === item.status ? 'active' : ''}}" data-status="{{item.status}}" bindtap="onRefundFilterTap">{{item.label}}</button>
+        </view>
+      </scroll-view>
+
+      <view class="remote-state" wx:if="{{refundState === 'loading'}}">
+        <text class="state-title">正在加载退款…</text>
+      </view>
+      <view class="remote-state" wx:elif="{{refundState === 'empty'}}">
+        <text class="state-title">暂无符合条件的退款</text>
+        <text class="state-message">新的退款申请会显示在这里</text>
+      </view>
+      <view class="remote-state state-error" wx:elif="{{refundState === 'error'}}">
+        <text class="state-title">退款加载失败</text>
+        <text class="state-message">{{refundError}}</text>
+        <button class="state-button clickable" bindtap="onRetryRefunds">重新加载</button>
+      </view>
+      <view class="card-list" wx:elif="{{refundState === 'success'}}">
+        <view class="refund-card" wx:for="{{refunds}}" wx:key="refundId">
+          <view class="card-topline">
+            <text class="card-id">退款 {{item.refundId}}</text>
+            <text class="status-badge refund-status">{{item.statusLabel}}</text>
+          </view>
+          <view class="card-meta-row">
+            <text class="order-reference">订单 {{item.orderId}}</text>
+            <text class="card-price">{{item.amountText}}</text>
+          </view>
+          <text class="card-summary" wx:if="{{item.requestReason}}">申请原因：{{item.requestReason}}</text>
+          <text class="card-summary reject-reason" wx:if="{{item.safeRejectReason}}">拒绝原因：{{item.safeRejectReason}}</text>
+          <text class="card-time">更新于 {{item.updatedAtText}}</text>
+          <text class="provider-state" wx:if="{{item.providerStatus}}">平台状态：{{item.providerStatus}}</text>
+          <text class="provider-state" wx:if="{{item.errorCategory}}">异常类型：{{item.errorCategory}}</text>
+          <view class="refund-actions" wx:if="{{item.canReview || item.canQuery || item.canRetry}}">
+            <button wx:if="{{item.canReview}}" class="secondary-action clickable" disabled="{{actionSubmitting}}" data-id="{{item.refundId}}" bindtap="onRejectRefund">拒绝</button>
+            <button wx:if="{{item.canReview}}" class="primary-action clickable" disabled="{{actionSubmitting}}" data-id="{{item.refundId}}" bindtap="onApproveRefund">通过</button>
+            <button wx:if="{{item.canQuery}}" class="secondary-action clickable" disabled="{{actionSubmitting}}" data-id="{{item.refundId}}" bindtap="onQueryRefund">查询状态</button>
+            <button wx:if="{{item.canRetry}}" class="primary-action clickable" disabled="{{actionSubmitting}}" data-id="{{item.refundId}}" bindtap="onRetryRefund">重试退款</button>
+          </view>
+        </view>
+        <view class="pagination-state" wx:if="{{refundLoadingMore}}">正在加载更多…</view>
+        <view class="pagination-state pagination-error" wx:if="{{refundLoadMoreError}}">
+          <text>{{refundLoadMoreError}}</text>
+          <button class="inline-retry" bindtap="onRetryRefundMore">重试</button>
+        </view>
+        <view class="pagination-state" wx:if="{{!refundHasMore && !refundLoadingMore}}">已加载全部退款</view>
+      </view>
+    </view>
+  </block>
+
+  <view class="drawer-overlay" wx:if="{{detailOpen}}" bindtap="closeOrderDetail">
+    <view class="detail-drawer safe-area-bottom" catchtap="onDrawerTap">
+      <view class="drawer-handle"></view>
+      <view class="drawer-header">
+        <text class="drawer-title">订单履约详情</text>
+        <button class="drawer-close clickable" bindtap="closeOrderDetail">关闭</button>
+      </view>
+      <view class="remote-state drawer-state" wx:if="{{detailState === 'loading'}}">
+        <text class="state-title">正在加载详情…</text>
+      </view>
+      <view class="remote-state drawer-state state-error" wx:elif="{{detailState === 'error'}}">
+        <text class="state-title">详情加载失败</text>
+        <text class="state-message">{{detailError}}</text>
+        <button class="state-button clickable" bindtap="onRetryOrderDetail">重试</button>
+      </view>
+      <scroll-view class="detail-scroll" scroll-y wx:elif="{{detailState === 'success'}}">
+        <view class="detail-section">
+          <view class="card-topline">
+            <text class="card-id">{{orderDetail.orderId}}</text>
+            <text class="status-badge">{{orderDetail.statusLabel}}</text>
+          </view>
+          <view class="detail-grid">
+            <text>履约方式：{{orderDetail.fulfillmentLabel}}</text>
+            <text>订单金额：{{orderDetail.totalPriceText}}</text>
+            <text wx:if="{{orderDetail.scheduleText}}">预约：{{orderDetail.scheduleText}}</text>
+          </view>
+          <view class="refund-warning" wx:if="{{orderDetail.refundHint}}">{{orderDetail.refundHint}}{{orderDetail.canAdvance ? '' : '，履约已暂停'}}</view>
+        </view>
+        <view class="detail-section">
+          <text class="section-title">商品明细</text>
+          <view class="detail-item" wx:for="{{orderDetail.items}}" wx:key="rowId">
+            <view class="detail-item-main">
+              <text class="item-name">{{item.name}}</text>
+              <text class="item-spec" wx:if="{{item.specText}}">{{item.specText}}</text>
+            </view>
+            <text class="item-price">{{item.priceText}} × {{item.quantity}}</text>
+          </view>
+        </view>
+        <view class="detail-section" wx:if="{{orderDetail.fulfillmentType === 'DELIVERY'}}">
+          <text class="section-title">配送信息</text>
+          <text class="detail-line">{{orderDetail.receiverName}} {{orderDetail.receiverPhone}}</text>
+          <text class="detail-line address-text">{{orderDetail.receiverAddress}}</text>
+        </view>
+        <view class="detail-section" wx:else>
+          <text class="section-title">自提门店</text>
+          <text class="detail-line">{{orderDetail.storeName || '门店'}}</text>
+          <text class="detail-line address-text">{{orderDetail.storeAddress}}</text>
+        </view>
+        <button wx:if="{{orderDetail.canAdvance}}" class="drawer-primary clickable" disabled="{{actionSubmitting}}" data-id="{{orderDetail.orderId}}" bindtap="onAdvanceOrder">{{orderDetail.actionLabel}}</button>
+        <view class="drawer-spacer"></view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

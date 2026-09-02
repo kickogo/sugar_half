@@ -30,6 +30,7 @@ const { pricedOrderItem } = require('./pricing');
 const { hash, log } = require('./observability');
 const { createPaymentService } = require('./payment/service');
 const { createRefundService } = require('./refund/service');
+const { createStaffService } = require('./staff/service');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
@@ -53,6 +54,24 @@ const refundService = createRefundService({
   validateRequestId,
   env: process.env
 });
+const staffService = createStaffService({
+  db,
+  command,
+  BusinessError,
+  deterministicId,
+  eventDocumentId,
+  fullAddress,
+  nextStatus,
+  validateId,
+  validateRequestId,
+  hash,
+  env: process.env
+});
+
+async function guardedRefundAction(method, event, openid) {
+  await staffService.authorize(event, openid);
+  return refundService[method](event, openid);
+}
 
 function responseError(error) {
   const business = error instanceof BusinessError;
@@ -392,10 +411,14 @@ exports.main = async event => {
     else if (action === 'payment.query') data = await paymentService.queryPayment(event, openid);
     else if (action === 'refund.request') data = await refundService.requestRefund(event, openid);
     else if (action === 'refund.detail') data = await refundService.detail(event, openid);
-    else if (action === 'refund.staffList') data = await refundService.staffList(event, openid);
-    else if (action === 'refund.review') data = await refundService.review(event, openid);
-    else if (action === 'refund.retry') data = await refundService.retry(event, openid);
+    else if (action === 'refund.staffList') data = await guardedRefundAction('staffList', event, openid);
+    else if (action === 'refund.review') data = await guardedRefundAction('review', event, openid);
+    else if (action === 'refund.retry') data = await guardedRefundAction('retry', event, openid);
     else if (action === 'refund.query') data = await refundService.query(event, openid);
+    else if (action === 'staff.capabilities') data = await staffService.capabilities(event, openid);
+    else if (action === 'staff.orderList') data = await staffService.orderList(event, openid);
+    else if (action === 'staff.orderDetail') data = await staffService.orderDetail(event, openid);
+    else if (action === 'staff.orderAdvance') data = await staffService.orderAdvance(event, openid);
     else if (action === 'list') data = await listOrders(openid, event);
     else if (action === 'detail') data = await orderDetail(event.orderId, openid);
     else if (action === 'operate') data = await handleAction(event, openid);
@@ -405,4 +428,15 @@ exports.main = async event => {
   } catch (error) { return responseError(error); }
 };
 
-exports._test = { buildItems, createOrder, expireBatch, getStoreSnapshot, quoteRoute, tencentRoute, transition, refundService };
+exports._test = {
+  buildItems,
+  createOrder,
+  expireBatch,
+  getStoreSnapshot,
+  guardedRefundAction,
+  quoteRoute,
+  refundService,
+  staffService,
+  tencentRoute,
+  transition
+};

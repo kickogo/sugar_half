@@ -1,0 +1,8 @@
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"Verify page registration, interaction states, touch targets, safe-area behavior, performance and developer-tool checks."}
+{"file":".trellis/spec/frontend/state-management.md","reason":"Check onShow refresh, stale response rejection, four-state rendering and cursor de-duplication."}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"Check trusted identity, validation, transaction/idempotency behavior, stable errors and no sensitive logs."}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"Check both fulfillment paths, refund blocking, exactly-once side effects and separation from customer endpoints."}
+{"file":".trellis/spec/backend/observability-and-pagination.md","reason":"Check opaque cursor replay, deterministic ordering, bounded pages and redacted observability."}
+{"file":".trellis/spec/backend/error-handling.md","reason":"Check stable machine codes and user-safe responses across cloud function and mini-program layers."}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"Check that operational logs, audit records and security events contain no PII or raw requests."}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"Check shared role, request, cursor, service-call and DTO helpers are reused without coupling owner and staff authorization."}

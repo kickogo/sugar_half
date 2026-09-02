@@ -211,3 +211,78 @@ await submitWholeRefund(refund); // acceptance is still PROCESSING
 const fact = await queryOrVerifyNotification(refund.outRefundNo);
 await convergeVerifiedRefundFactTransactionally(refund._id, fact);
 ```
+
+## Scenario: Staff fulfillment workbench
+
+### 1. Scope / Trigger
+
+- Apply when exposing staff capability discovery, staff order list/detail, fulfillment advancement, or the existing staff refund actions in the mini-program.
+- Customer ownership, staff authorization, and verified payment-provider callbacks are separate trust boundaries; never reuse one boundary's authorization result for another.
+
+### 2. Signatures
+
+- `orderService({ action: 'staff.capabilities' })` returns `{ staffEnabled, canUseStaffWorkbench, role: 'staff'|'admin'|null }`.
+- `orderService({ action: 'staff.orderList', status?, cursor?, pageSize? })` returns `{ orders, hasMore, nextCursor }`.
+- `orderService({ action: 'staff.orderDetail', orderId })` returns `{ order }` with the fulfillment-only detail projection.
+- `orderService({ action: 'staff.orderAdvance', orderId, requestId, expectedVersion })` returns `{ order, idempotent }`.
+- Existing `refund.staffList`, `refund.review`, and `refund.retry` actions pass through the same outer staff guard; `refund.query` and provider convergence do not.
+- `orders` staff queries use `(updatedAt DESC, _id DESC)` and, when filtered, `(status ASC, updatedAt DESC, _id DESC)`.
+
+### 3. Contracts
+
+- Staff identity comes only from the trusted cloud context. Reject event fields `_openid`, `openid`, `OPENID`, `role`, `isAdmin`, or `actor`, and record only redacted security evidence.
+- Authorization requires exactly one `roles` record for the current openid whose role is `staff` or `admin`. `FEATURE_STAFF_ENABLED` must equal the literal string `true`; missing or false fails closed.
+- Capability discovery does not reveal the feature flag to a non-staff caller: it returns all capabilities false and `role: null`. For staff, authorization checks role before returning `STAFF_DISABLED`.
+- List cursors bind the status filter and the complete descending sort key. Summary DTOs exclude address, phone, coordinates, openid, payment payloads, and internal audit fields. Detail DTOs add only item details and fulfillment-required receiver name, phone, and formatted address.
+- The client never submits the next status. The server derives it from authoritative `fulfillmentType + status`, rereads the order in a transaction, compares `expectedVersion`, increments the version, and writes history, notification intent, idempotency evidence, and audit exactly once.
+- Staff advancement idempotency is bound to actor plus `requestId`; a replay returns the original transition result even if the order advanced again later. `REQUESTED`, `PROCESSING`, `FAILED`, and `SUCCEEDED` refund states block advancement. Completing fulfillment does not increment sales again.
+- The hidden workbench entry is rendered only after a current capability response. Hide/unload, a newer capability request, or access revocation invalidates pending page actions and clears fulfillment PII; stale responses cannot mutate the new session.
+
+### 4. Validation & Error Matrix
+
+| Condition | Code / behavior |
+| --- | --- |
+| Missing, duplicate, unsupported, or forged staff identity | `STAFF_FORBIDDEN`; no resource details or feature state disclosed |
+| Staff feature unset or disabled after valid role lookup | `STAFF_DISABLED`; no staff write occurs |
+| Invalid page size/status or client-supplied target status | `INVALID_ARGUMENT` |
+| Malformed cursor or cursor reused with another filter | `INVALID_CURSOR`; restart the list |
+| Missing staff order | `STAFF_ORDER_NOT_FOUND`; database transport errors propagate instead of masquerading as not-found |
+| Version mismatch, illegal transition, or blocking refund state | `STAFF_ORDER_STATE_CONFLICT`; transaction has no partial effects |
+| Same actor and request ID replay | Return the original result with `idempotent: true`; no duplicate effects |
+| Role revoked while the page is open | Next capability/action fails closed; hide the entry, exit the workbench, clear detail PII |
+
+### 5. Good / Base / Bad Cases
+
+- Good: a staff member advances a delivery order with the current version; one transaction updates status/history/version and emits one notification and audit record.
+- Base: the same actor retries the same request after a timeout and receives the first transition result without another status change.
+- Bad: trust `event.role` or `event.nextStatus`, expose full addresses in list rows, reveal a disabled staff feature to customers, gate provider callbacks with the staff flag, or let a stale action response repopulate cleared PII.
+
+### 6. Tests Required
+
+- Assert unique-role lookup, customer/duplicate/revoked roles, fail-closed feature configuration, forged identity fields, and capability non-disclosure.
+- Assert both pickup and delivery transition paths, server-derived next status, optimistic conflict, every blocking refund state, actor-bound replay after later transitions, and exactly-once history/notification/audit effects without another sales increment.
+- Assert stable filtered/unfiltered cursor paging, cursor/filter binding, database error propagation, summary/detail DTO allowlists, and index declaration/deployment-manifest parity.
+- Assert service response validation, hidden-entry capability races, four remote states, deduplicated pagination, access revocation, action epoch invalidation, and detail PII cleanup on hide/unload.
+- Before production, verify customer/staff/admin roles, flag on/off, both fulfillment paths, refund actions, and role revocation in WeChat Developer Tools; create the declared CloudBase indexes and enable the feature only as an explicitly authorized rollout step.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```js
+if (event.role === 'staff') {
+  await orders.doc(event.orderId).update({ data: { status: event.nextStatus } });
+}
+```
+
+#### Correct
+
+```js
+const identity = await authorizeFromCloudContext(openid, process.env.FEATURE_STAFF_ENABLED);
+await advanceOrderTransactionally({
+  identity,
+  orderId: event.orderId,
+  requestId: event.requestId,
+  expectedVersion: event.expectedVersion
+}); // transaction rereads state and derives the sole legal next status
+```

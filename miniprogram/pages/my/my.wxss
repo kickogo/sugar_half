@@ -110,6 +110,53 @@
   white-space: nowrap;
 }
 
+/* ---------- Staff Workbench ---------- */
+.staff-entry {
+  min-height: 112rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
+  margin: 30rpx 40rpx 0;
+  padding: 24rpx 28rpx;
+  background: var(--white);
+  border: var(--border-thick);
+  border-radius: var(--card-radius);
+  box-shadow: var(--retro-shadow);
+  box-sizing: border-box;
+}
+
+.staff-entry-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.staff-entry-title,
+.staff-entry-description {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.staff-entry-title {
+  color: var(--text-dark);
+  font-size: 30rpx;
+  line-height: 1.5;
+  font-weight: bold;
+}
+
+.staff-entry-description {
+  margin-top: 6rpx;
+  color: var(--text-grey);
+  font-size: 23rpx;
+  line-height: 1.5;
+}
+
+.staff-entry-arrow {
+  flex-shrink: 0;
+  color: var(--active-red);
+  font-size: 42rpx;
+}
+
 /* ---------- Menu List ---------- */
 .menu-list {
   margin: 30rpx 40rpx 40rpx;

@@ -33,3 +33,10 @@ Get-ChildItem cloudfunctions -Recurse -Filter *.js |
 - 事务中途失败后的回滚
 
 安全关键修复没有回归测试时，不视为完成。
+
+## Proportional Verification
+
+- Default to the smallest targeted test set that covers the changed behavior and its immediate contract boundaries.
+- Add syntax, JSON, schema/manifest, or dependency checks only when the touched files make them relevant.
+- Run the full repository suite for cross-layer/high-risk changes, release quality gates, or when explicitly requested; do not repeatedly rerun it after documentation-only changes.
+- If an independent quality check already ran the applicable full suite against the final code, reuse that evidence unless later code changes invalidate it.

@@ -22,6 +22,8 @@
   "indexes": [
     { "name": "owner_request_id", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "requestId", "order": "asc" }], "unique": true },
     { "name": "owner_created_at", "fields": [{ "fieldPath": "_openid", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] },
-    { "name": "status_expires_at", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "expiresAt", "order": "asc" }] }
+    { "name": "status_expires_at", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "expiresAt", "order": "asc" }] },
+    { "name": "updated_id", "fields": [{ "fieldPath": "updatedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] },
+    { "name": "status_updated_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "updatedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }
   ]
 }

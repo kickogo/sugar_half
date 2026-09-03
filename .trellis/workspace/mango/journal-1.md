@@ -227,3 +227,24 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 10: 完成客服与合规公开内容
+
+**Date**: 2026-09-03
+**Task**: 完成客服与合规公开内容
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+接入微信官方客服和可选电话，新增版本化下单须知、审核发布经营证照与管理员维护能力，隐藏未兑现会员权益，并完成权限、云资源、审计和页面状态定向验证。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `e86c766` | (see git log) |
+
+### Status
+
+[OK] **Completed**

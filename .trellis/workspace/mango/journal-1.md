@@ -248,3 +248,24 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 11: Deploy public content production resources
+
+**Date**: 2026-09-03
+**Task**: Deploy public content production resources
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+Deployed public content collections, indexes, cloud function, smoke checks, and recorded production rollout evidence without publishing placeholder content.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `352c14d` | (see git log) |
+
+### Status
+
+[OK] **Completed**

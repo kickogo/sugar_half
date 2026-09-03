@@ -269,3 +269,24 @@ Deployed public content collections, indexes, cloud function, smoke checks, and 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 12: 收货地址与结算选择上线
+
+**Date**: 2026-09-04
+**Task**: 收货地址与结算选择上线
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成收货地址 CRUD、默认地址与结算地址快照；定向测试 9 项通过；生产环境部署 addressService/orderService，创建 addresses 集合及 owner_default_updated_id 复合索引。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `4608aa6` | (see git log) |
+
+### Status
+
+[OK] **Completed**

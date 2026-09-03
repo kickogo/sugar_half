@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 11
-- **Last Active**: 2026-09-03
+- **Total Sessions**: 12
+- **Last Active**: 2026-09-04
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~271 | Active |
+| `journal-1.md` | ~292 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 12 | 2026-09-04 | 收货地址与结算选择上线 | `4608aa6` | `toSweet_futrue` |
 | 11 | 2026-09-03 | Deploy public content production resources | `352c14d` | `toSweet_futrue` |
 | 10 | 2026-09-03 | 完成客服与合规公开内容 | `e86c766` | `toSweet_futrue` |
 | 9 | 2026-09-03 | 员工履约与退款工作台 | `99041ad` | `toSweet_futrue` |

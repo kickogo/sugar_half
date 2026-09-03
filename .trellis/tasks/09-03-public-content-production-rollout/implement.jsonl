@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/public-content-compliance.md","reason":"公共内容动作、权限、审核状态与空状态契约"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"集合和索引的安全增量变更规范"}
+{"file":".trellis/spec/backend/directory-structure.md","reason":"云函数依赖隔离和部署约定"}
+{"file":".trellis/tasks/archive/2026-09/09-03-customer-content-compliance/design.md","reason":"已完成实现的数据模型、动作和部署边界"}

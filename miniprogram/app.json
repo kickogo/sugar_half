@@ -8,7 +8,10 @@
     "pages/checkout/checkout",
     "pages/orders/orders",
     "pages/order-detail/order-detail",
-    "pages/staff-workbench/staff-workbench"
+    "pages/staff-workbench/staff-workbench",
+    "pages/order-notice/order-notice",
+    "pages/business-licenses/business-licenses",
+    "pages/public-content-admin/public-content-admin"
   ],
   "window": {
     "backgroundColor": "#FFF2F5",

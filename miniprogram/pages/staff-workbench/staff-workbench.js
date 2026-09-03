@@ -128,6 +128,7 @@ Page({
     capabilityError: '',
     authorized: false,
     roleLabel: '',
+    canManagePublicContent: false,
     activeTab: 'orders',
     orderFilters: [
       { key: 'all', status: '', label: '全部' },
@@ -228,7 +229,8 @@ Page({
         capabilityState: 'success',
         capabilityError: '',
         authorized: true,
-        roleLabel: capability.role === 'admin' ? '管理员' : '员工'
+        roleLabel: capability.role === 'admin' ? '管理员' : '员工',
+        canManagePublicContent: capability.role === 'admin'
       });
       if (this.data.activeTab === 'refunds') this.loadRefunds(true);
       else this.loadOrders(true);
@@ -253,6 +255,7 @@ Page({
     this.setData({
       authorized: false,
       roleLabel: '',
+      canManagePublicContent: false,
       orderState: 'idle',
       orderError: '',
       orderLoadMoreError: '',
@@ -289,6 +292,10 @@ Page({
   onRetryCapabilities() {
     this._pageActive = true;
     this.checkCapabilities();
+  },
+
+  onPublicContentTap() {
+    if (this.data.canManagePublicContent) wx.navigateTo({ url: '/pages/public-content-admin/public-content-admin' });
   },
 
   onTabTap(event) {

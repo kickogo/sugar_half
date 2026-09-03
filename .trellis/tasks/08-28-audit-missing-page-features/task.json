@@ -22,7 +22,8 @@
     "08-29-foundation-contracts-migrations",
     "08-29-wechat-payment-adapter",
     "08-30-whole-order-refund-mvp",
-    "08-31-staff-fulfillment-workbench"
+    "08-31-staff-fulfillment-workbench",
+    "09-03-customer-content-compliance"
   ],
   "parent": null,
   "relatedFiles": [],

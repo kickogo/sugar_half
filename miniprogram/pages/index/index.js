@@ -5,9 +5,9 @@ Page({
     heroImage: '/image/banners/cake_01.png',
     heroImageFailed: false,
     auxiliaryEntries: [
-      { id: 'member', icon: '会员', name: '会员福利', note: '积分与专属权益' },
+      { id: 'orders', icon: '订单', name: '订单中心', note: '查看历史订单' },
       { id: 'scores', icon: '积分', name: '积分商城', note: '兑换甜蜜好礼' },
-      { id: 'service', icon: '咨询', name: '在线咨询', note: '营业时间 09:00-21:00' }
+      { id: 'service', icon: '咨询', name: '联系客服', note: '通过「我的」联系官方客服' }
     ]
   },
   onShow: function() { return this.loadCartCount(); },
@@ -34,11 +34,12 @@ Page({
     wx.switchTab({ url: '/pages/goods/goods' });
   },
   goToCart: function() { wx.switchTab({ url: '/pages/cart/cart' }); },
+  goToScores: function() { wx.switchTab({ url: '/pages/scores/scores' }); },
   goToMy: function() { wx.switchTab({ url: '/pages/my/my' }); },
   onAuxiliaryTap: function(e) {
     const id = e.currentTarget.dataset.id;
-    if (id === 'member') this.goToMy();
+    if (id === 'orders') wx.navigateTo({ url: '/pages/orders/orders' });
     else if (id === 'scores') wx.switchTab({ url: '/pages/scores/scores' });
-    else if (id === 'service') wx.showToast({ title: '客服将在营业时间内回复', icon: 'none' });
+    else if (id === 'service') this.goToMy();
   }
 });

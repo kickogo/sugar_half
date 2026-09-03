@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "notices", "description": "结构化下单须知草稿与发布版本",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "title", "type": "string", "required": true },
+    { "fieldPath": "version", "type": "string", "required": true }, { "fieldPath": "sections", "type": "array", "required": true },
+    { "fieldPath": "status", "type": "string", "required": true, "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"] },
+    { "fieldPath": "createdBy", "type": "string", "required": true }, { "fieldPath": "updatedBy", "type": "string", "required": true },
+    { "fieldPath": "publishedBy", "type": "string", "required": false }, { "fieldPath": "createdAt", "type": "number", "required": true },
+    { "fieldPath": "updatedAt", "type": "number", "required": true }, { "fieldPath": "publishedAt", "type": "number", "required": false }
+  ],
+  "indexes": [
+    { "name": "status_published_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "publishedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] },
+    { "name": "status_updated_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "updatedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }
+  ]
+}

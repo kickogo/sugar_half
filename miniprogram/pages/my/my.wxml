@@ -11,19 +11,17 @@
     </view>
   </view>
 
-  <!-- VIP 会员卡 -->
+  <!-- 积分信息 -->
   <view class="vip-card">
     <view class="vip-left">
-      <view class="vip-tag">甜讯会员卡 VIP</view>
-      <text class="vip-desc">立即开卡，尊享超值权益</text>
+      <view class="vip-tag">甜讯积分</view>
+      <text class="vip-desc">积分以实际到账与积分商城规则为准</text>
       <view class="vip-benefits">
-        <text class="benefit-item">🎂 生日专属蛋糕8折</text>
-        <text class="benefit-item">🚚 优先配送</text>
-        <text class="benefit-item">🎁 积分双倍</text>
+        <text class="benefit-item">查看积分余额与可兑换商品</text>
       </view>
     </view>
     <view class="vip-right">
-      <view class="vip-btn" bindtap="onVIPTap">立即领卡</view>
+      <view class="vip-btn" bindtap="onScoresTap">去看看</view>
     </view>
   </view>
 
@@ -37,13 +35,16 @@
 
   <!-- 功能列表 -->
   <view class="menu-list">
-    <view class="menu-item clickable" wx:for="{{menuItems}}" wx:key="id" data-id="{{item.id}}" bindtap="onMenuTap">
-      <view class="menu-left">
-        <text class="menu-icon">{{item.icon}}</text>
-        <text class="menu-name">{{item.name}}</text>
+    <block wx:for="{{menuItems}}" wx:key="id">
+      <button wx:if="{{item.id === 6}}" class="menu-item menu-button clickable" open-type="contact">
+        <view class="menu-left"><text class="menu-icon">{{item.icon}}</text><view><text class="menu-name">{{item.name}}</text><text class="menu-note" wx:if="{{businessHours}}">{{businessHours}}</text></view></view><text class="menu-arrow">›</text>
+      </button>
+      <view wx:else class="menu-item clickable" data-id="{{item.id}}" bindtap="onMenuTap">
+        <view class="menu-left"><text class="menu-icon">{{item.icon}}</text><text class="menu-name">{{item.name}}</text></view>
+        <text class="menu-arrow">›</text>
       </view>
-      <text class="menu-arrow">›</text>
-    </view>
+    </block>
+    <view wx:if="{{customerServicePhone}}" class="menu-item clickable" bindtap="onPhoneTap"><view class="menu-left"><text class="menu-icon">☎</text><view><text class="menu-name">电话客服</text><text class="menu-note">{{customerServicePhone}}</text></view></view><text class="menu-arrow">›</text></view>
   </view>
 
   <!-- 底部版权 -->

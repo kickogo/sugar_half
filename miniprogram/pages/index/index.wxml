@@ -18,7 +18,7 @@
       <view class="order-entry pickup clickable" data-mode="pickup" bindtap="goToGoods"><text class="entry-title">到店自取</text><text class="entry-description">到店即取，省时省心</text><text class="entry-arrow">→</text></view>
       <view class="order-entry delivery clickable" data-mode="delivery" bindtap="goToGoods"><text class="entry-title">外卖点单</text><text class="entry-description">同城配送，甜蜜到家</text><text class="entry-arrow">→</text></view>
     </view>
-    <view class="member-card clickable" bindtap="goToMy"><view class="member-copy"><text class="member-kicker">TOSWEET MEMBER</text><text class="member-title">加入会员，甜蜜多一点</text><text class="member-description">消费得积分 · 会员专享优惠</text></view><text class="member-arrow">查看权益 →</text></view>
+    <view class="member-card clickable" bindtap="goToScores"><view class="member-copy"><text class="member-kicker">TOSWEET SCORES</text><text class="member-title">甜蜜积分</text><text class="member-description">积分以实际到账与商城规则为准</text></view><text class="member-arrow">查看积分 →</text></view>
     <view class="auxiliary-list">
       <view class="auxiliary-entry clickable" wx:for="{{auxiliaryEntries}}" wx:key="id" data-id="{{item.id}}" bindtap="onAuxiliaryTap"><text class="auxiliary-icon">{{item.icon}}</text><view class="auxiliary-copy"><text class="auxiliary-name">{{item.name}}</text><text class="auxiliary-note">{{item.note}}</text></view><text class="auxiliary-arrow">›</text></view>
     </view>

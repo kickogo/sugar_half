@@ -450,3 +450,4 @@ button[disabled] {
     flex-direction: column;
   }
 }
+.content-admin-entry{display:flex;align-items:center;justify-content:space-between;margin:0 24rpx 24rpx;padding:24rpx 28rpx;background:#fff;border-radius:18rpx;color:#7d5360}.content-admin-title,.content-admin-note{display:block}.content-admin-title{font-weight:600}.content-admin-note{font-size:24rpx;color:#9b8990;margin-top:6rpx}

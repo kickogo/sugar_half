@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "licenses", "description": "经营证照草稿、审核与发布记录",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "subjectName", "type": "string", "required": true },
+    { "fieldPath": "licenseName", "type": "string", "required": true }, { "fieldPath": "imageFileId", "type": "string", "required": true },
+    { "fieldPath": "status", "type": "string", "required": true, "enum": ["DRAFT", "PENDING", "PUBLISHED", "REJECTED"] },
+    { "fieldPath": "reviewRemark", "type": "string", "required": false }, { "fieldPath": "createdBy", "type": "string", "required": true },
+    { "fieldPath": "updatedBy", "type": "string", "required": true }, { "fieldPath": "reviewedBy", "type": "string", "required": false },
+    { "fieldPath": "createdAt", "type": "number", "required": true }, { "fieldPath": "updatedAt", "type": "number", "required": true },
+    { "fieldPath": "reviewedAt", "type": "number", "required": false }, { "fieldPath": "publishedAt", "type": "number", "required": false }
+  ],
+  "indexes": [
+    { "name": "status_published_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "publishedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] },
+    { "name": "updated_id", "fields": [{ "fieldPath": "updatedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }
+  ]
+}

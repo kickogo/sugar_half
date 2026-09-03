@@ -1,0 +1,9 @@
+{"file":".trellis/spec/frontend/directory-structure.md","reason":"新增小程序页面、注册和文件布局约束"}
+{"file":".trellis/spec/frontend/component-guidelines.md","reason":"客服按钮、状态组件与页面交互规范"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"公开内容页面 loading/ready/empty/error 状态设计"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"小程序前端验收与质量要求"}
+{"file":".trellis/spec/backend/directory-structure.md","reason":"新增云函数的独立部署边界和依赖布局"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"集合模型、索引、权限和服务端写入约束"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"稳定云函数错误契约与客户端降级"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"发布审核审计与敏感信息保护"}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"复用既有身份、角色、审计和页面状态模式"}

@@ -1,11 +1,14 @@
 // pages/my/my.js
 const staffService = require('../../services/staff');
+const publicContentService = require('../../services/public-content');
 
 Page({
   data: {
     backgroundUrl: '/image/banners/背景.png',
     canUseStaffWorkbench: false,
     staffRoleLabel: '',
+    customerServicePhone: '',
+    businessHours: '',
 
     menuItems: [
       { id: 1, name: '订单中心', icon: '📋' },
@@ -25,6 +28,7 @@ Page({
     this._staffCapabilitySequence = 0;
     this.loadBackground();
     this.loadStaffCapabilities();
+    this.loadPublicOverview();
   },
 
   onShow: function() {
@@ -71,6 +75,12 @@ Page({
     this.setData({ backgroundUrl: '/image/banners/背景.png' });
   },
 
+  loadPublicOverview: function() {
+    return publicContentService.overview().then(data => this.setData({
+      customerServicePhone: data.customerServicePhone || '', businessHours: data.businessHours || ''
+    })).catch(() => this.setData({ customerServicePhone: '', businessHours: '' }));
+  },
+
   onMenuTap: function(e) {
     const id = e.currentTarget.dataset.id;
     const item = this.data.menuItems.find(m => m.id === id);
@@ -80,14 +90,17 @@ Page({
       case 3: wx.showToast({ title: '收货地址开发中', icon: 'none' }); break;
       case 4: wx.showToast({ title: '个人信息开发中', icon: 'none' }); break;
       case 5: wx.showToast({ title: '账号设置开发中', icon: 'none' }); break;
-      case 6: wx.showToast({ title: '客服功能开发中', icon: 'none' }); break;
-      case 7: wx.showToast({ title: '下单须知开发中', icon: 'none' }); break;
-      case 8: wx.showToast({ title: '证照公示开发中', icon: 'none' }); break;
+      case 7: wx.navigateTo({ url: '/pages/order-notice/order-notice' }); break;
+      case 8: wx.navigateTo({ url: '/pages/business-licenses/business-licenses' }); break;
     }
   },
 
-  onVIPTap: function() {
-    wx.showToast({ title: '会员权益开发中', icon: 'none' });
+  onPhoneTap: function() {
+    if (this.data.customerServicePhone) wx.makePhoneCall({ phoneNumber: this.data.customerServicePhone });
+  },
+
+  onScoresTap: function() {
+    wx.switchTab({ url: '/pages/scores/scores' });
   },
 
   onStaffWorkbenchTap: function() {

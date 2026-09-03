@@ -1,0 +1,31 @@
+<view class="page-shell">
+  <view class="state" wx:if="{{state === 'loading'}}">正在校验管理员权限…</view>
+  <view class="state error" wx:elif="{{state === 'error'}}"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
+  <block wx:else>
+    <view class="panel">
+      <text class="panel-title">下单须知草稿</text>
+      <input placeholder="标题" value="{{noticeTitle}}" data-field="noticeTitle" bindinput="field" />
+      <input placeholder="版本号" value="{{noticeVersion}}" data-field="noticeVersion" bindinput="field" />
+      <view class="section-editor" wx:for="{{noticeSections}}" wx:key="index">
+        <input placeholder="分节标题（可选）" value="{{item.title}}" data-index="{{index}}" data-field="title" bindinput="sectionField" />
+        <textarea placeholder="每行一个段落" value="{{item.body}}" data-index="{{index}}" data-field="body" bindinput="sectionField"></textarea>
+        <button wx:if="{{noticeSections.length > 1}}" class="minor" data-index="{{index}}" bindtap="removeSection">删除本节</button>
+      </view>
+      <button class="minor" bindtap="addSection">添加分节</button>
+      <view class="actions"><button disabled="{{submitting}}" bindtap="saveNotice">保存草稿</button><button disabled="{{submitting || !noticeId}}" bindtap="publishNotice">发布须知</button></view>
+      <text class="hint" wx:if="{{publishedNotice}}">当前线上版本：{{publishedNotice.version}}</text>
+    </view>
+    <view class="panel">
+      <view class="panel-head"><text class="panel-title">经营证照</text><button class="minor" bindtap="newLicense">新建</button></view>
+      <input placeholder="经营主体名称" value="{{subjectName}}" data-field="subjectName" bindinput="field" />
+      <input placeholder="证照名称" value="{{licenseName}}" data-field="licenseName" bindinput="field" />
+      <textarea placeholder="云存储文件 ID（cloud://...）" value="{{imageFileId}}" data-field="imageFileId" bindinput="field"></textarea>
+      <textarea placeholder="驳回原因" value="{{reviewRemark}}" data-field="reviewRemark" bindinput="field"></textarea>
+      <button disabled="{{submitting}}" bindtap="saveLicense">保存证照草稿</button>
+      <view class="license-row" wx:for="{{licenses}}" wx:key="_id">
+        <view data-id="{{item._id}}" bindtap="editLicense"><text>{{item.licenseName}}</text><text class="hint">{{item.subjectName}} · {{item.status}}</text></view>
+        <view class="actions"><button disabled="{{submitting || item.status === 'PUBLISHED'}}" data-id="{{item._id}}" bindtap="publishLicense">发布</button><button disabled="{{submitting || item.status === 'PUBLISHED' || item.status === 'REJECTED'}}" data-id="{{item._id}}" bindtap="rejectLicense">驳回</button></view>
+      </view>
+    </view>
+  </block>
+</view>

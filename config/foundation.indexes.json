@@ -35,6 +35,10 @@
     { "collection": "audit_events", "name": "resource_created_id", "fields": [{ "path": "resourceType", "order": "asc" }, { "path": "resourceId", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "security_events", "name": "type_created_id", "fields": [{ "path": "eventType", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "public_config", "name": "published_version", "fields": [{ "path": "published", "order": "asc" }, { "path": "version", "order": "desc" }] },
-    { "collection": "scores_store", "name": "status", "fields": [{ "path": "status", "order": "asc" }] }
+    { "collection": "scores_store", "name": "status", "fields": [{ "path": "status", "order": "asc" }] },
+    { "collection": "notices", "name": "status_published_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "publishedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "notices", "name": "status_updated_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "licenses", "name": "status_published_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "publishedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "licenses", "name": "updated_id", "fields": [{ "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] }
   ]
 }

@@ -1,0 +1,13 @@
+<view class="page-shell">
+  <view class="state" wx:if="{{state === 'loading'}}">正在加载下单须知…</view>
+  <view class="state" wx:elif="{{state === 'empty'}}">暂无已发布的下单须知</view>
+  <view class="state error" wx:elif="{{state === 'error'}}"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
+  <view wx:else class="notice-card">
+    <text class="title">{{notice.title}}</text><text class="version">版本 {{notice.version}}</text>
+    <text class="version" wx:if="{{notice.publishedAtText}}">更新时间 {{notice.publishedAtText}}</text>
+    <view class="section" wx:for="{{notice.sections}}" wx:key="index">
+      <text wx:if="{{item.title}}" class="section-title">{{item.title}}</text>
+      <text class="paragraph" wx:for="{{item.paragraphs}}" wx:for-item="paragraph" wx:key="index">{{paragraph}}</text>
+    </view>
+  </view>
+</view>

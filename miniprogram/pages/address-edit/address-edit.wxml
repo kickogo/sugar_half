@@ -1,0 +1,16 @@
+<view class="page">
+  <view wx:if="{{state === 'loading'}}" class="state">正在加载地址…</view>
+  <view wx:elif="{{state === 'error'}}" class="state error-state"><text>{{error}}</text><button size="mini" bindtap="onRetry">重新加载</button></view>
+  <block wx:else>
+    <button class="import-button" plain bindtap="onImportAddress" disabled="{{!chooseAddressAvailable || submitting}}">导入微信地址</button>
+    <text class="import-note">导入后仍可修改，点击保存才会写入地址簿</text>
+    <view class="form-card">
+      <view wx:for="{{fields}}" wx:key="key" class="field">
+        <text class="label">{{item.label}}</text>
+        <input data-field="{{item.key}}" value="{{form[item.key]}}" type="{{item.type}}" maxlength="{{item.maxlength}}" placeholder="{{item.placeholder}}" bindinput="onInput" />
+      </view>
+      <view class="default-row"><text>设为默认地址</text><switch checked="{{isDefault}}" color="#e27d9a" bindchange="onDefaultChange" /></view>
+    </view>
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">保存地址</button>
+  </block>
+</view>

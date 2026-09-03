@@ -6,6 +6,8 @@
     "pages/cart/cart",
     "pages/my/my",
     "pages/checkout/checkout",
+    "pages/addresses/addresses",
+    "pages/address-edit/address-edit",
     "pages/orders/orders",
     "pages/order-detail/order-detail",
     "pages/staff-workbench/staff-workbench",

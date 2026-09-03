@@ -1,0 +1,7 @@
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"执行与风险相称的云函数测试和语法检查"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"审查身份隔离、并发默认地址和快照一致性"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"审查错误响应和客户端兼容性"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"检查个人信息未进入日志"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"审查页面状态、重复提交和小程序配置"}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"审查结算选择、报价失效和订单提交链路"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"验证地址 ID 到服务端快照的端到端契约"}

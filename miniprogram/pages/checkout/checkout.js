@@ -1,4 +1,5 @@
 const payment = require('../../services/payment');
+const addressService = require('../../services/address');
 
 function requestId(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
@@ -8,20 +9,34 @@ Page({
   data: {
     loading: true, submitting: false, quoting: false, error: '', cartItemIds: [], items: [],
     fulfillmentType: 'STORE_PICKUP', config: null, slots: [], slotIndex: -1,
-    addressFields: ['name', 'phone', 'province', 'city', 'district', 'street', 'detail'],
+    addressFields: [
+      { key: 'name', label: '收货人', placeholder: '请输入收货人姓名', type: 'text' },
+      { key: 'phone', label: '手机号', placeholder: '请输入中国大陆手机号', type: 'number' },
+      { key: 'province', label: '省份', placeholder: '例如：广东省', type: 'text' },
+      { key: 'city', label: '城市', placeholder: '例如：深圳市', type: 'text' },
+      { key: 'district', label: '区县', placeholder: '例如：南山区', type: 'text' },
+      { key: 'street', label: '街道（选填）', placeholder: '例如：粤海街道', type: 'text' },
+      { key: 'detail', label: '详细地址', placeholder: '小区、楼栋、门牌号', type: 'text' }
+    ],
     address: { name: '', phone: '', province: '', city: '', district: '', street: '', detail: '' },
+    addressSource: 'temporary', selectedAddressId: '', selectedAddress: null,
+    addressBookLoading: true, addressBookError: '', savedAddressCount: 0,
     route: null, subtotalText: '0.00', totalText: '0.00', checkoutRequestId: '',
     chooseAddressAvailable: true
   },
 
   onLoad(options) {
     this._pageActive = true;
+    this._quoteSequence = 0;
+    this._skipFirstAddressRefresh = true;
+    this._addressInitialized = false;
     const cartItemIds = decodeURIComponent(options.ids || '').split(',').filter(Boolean);
     const chooseAddressAvailable = typeof wx.chooseAddress === 'function'
       && (typeof wx.canIUse !== 'function' || wx.canIUse('chooseAddress'));
     this.setData({ cartItemIds, chooseAddressAvailable });
     if (!cartItemIds.length) return this.setData({ loading: false, error: '未选择结算商品' });
     this.loadCheckoutData();
+    this.loadSavedAddresses();
   },
 
   loadCheckoutData() {
@@ -54,10 +69,21 @@ Page({
   onShow() {
     this._pageActive = true;
     if (this.data.submitting) this.setData({ submitting: false });
+    if (this.data.quoting) this.setData({ quoting: false });
     if (this.data.loading && this.data.cartItemIds.length && !this._checkoutLoadPending) this.loadCheckoutData();
+    if (this._skipFirstAddressRefresh) this._skipFirstAddressRefresh = false;
+    else this.loadSavedAddresses();
   },
 
-  onHide() { this._pageActive = false; this._checkoutLoadPending = false; this._checkoutLoadSequence = (this._checkoutLoadSequence || 0) + 1; this._submitSequence = (this._submitSequence || 0) + 1; },
+  onHide() {
+    this._pageActive = false;
+    this._checkoutLoadPending = false;
+    this._addressLoadPending = false;
+    this._checkoutLoadSequence = (this._checkoutLoadSequence || 0) + 1;
+    this._addressLoadSequence = (this._addressLoadSequence || 0) + 1;
+    this._quoteSequence = (this._quoteSequence || 0) + 1;
+    this._submitSequence = (this._submitSequence || 0) + 1;
+  },
 
   onUnload() { this.onHide(); },
 
@@ -66,8 +92,81 @@ Page({
     if (fulfillmentType === 'DELIVERY' && this.data.config && !this.data.config.capabilities.deliveryAvailable) {
       return wx.showToast({ title: '配送路线服务未就绪，请选择自提', icon: 'none' });
     }
-    this.setData({ fulfillmentType, route: null });
+    this._quoteSequence = (this._quoteSequence || 0) + 1;
+    this.setData({ fulfillmentType, route: null, quoting: false });
     this.updateTotal();
+  },
+
+  loadSavedAddresses() {
+    if (this._addressLoadPending) return;
+    this._addressLoadPending = true;
+    const sequence = (this._addressLoadSequence || 0) + 1;
+    this._addressLoadSequence = sequence;
+    this.setData({ addressBookLoading: true, addressBookError: '' });
+    addressService.list().then(addresses => {
+      if (!this._pageActive || sequence !== this._addressLoadSequence) return;
+      this._addressLoadPending = false;
+      const selected = addresses.find(item => item._id === this.data.selectedAddressId);
+      const defaultAddress = addresses.find(item => item.isDefault) || addresses[0] || null;
+      let patch = { addressBookLoading: false, addressBookError: '', savedAddressCount: addresses.length };
+      if (selected) {
+        patch = { ...patch, addressSource: 'saved', selectedAddressId: selected._id, selectedAddress: selected };
+      } else if (!this._addressInitialized || this.data.addressSource === 'saved') {
+        patch = defaultAddress
+          ? { ...patch, addressSource: 'saved', selectedAddressId: defaultAddress._id, selectedAddress: defaultAddress }
+          : { ...patch, addressSource: 'temporary', selectedAddressId: '', selectedAddress: null };
+      }
+      this._addressInitialized = true;
+      const hasSelectionPatch = Object.prototype.hasOwnProperty.call(patch, 'selectedAddress');
+      const changed = hasSelectionPatch && (
+        this.data.addressSource !== patch.addressSource
+        || this.data.selectedAddressId !== patch.selectedAddressId
+        || JSON.stringify(this.data.selectedAddress || null) !== JSON.stringify(patch.selectedAddress || null)
+      );
+      if (changed) {
+        this._quoteSequence = (this._quoteSequence || 0) + 1;
+        patch.route = null;
+        patch.quoting = false;
+      }
+      this.setData(patch, () => { if (changed) this.updateTotal(); });
+    }).catch(error => {
+      if (!this._pageActive || sequence !== this._addressLoadSequence) return;
+      this._addressLoadPending = false;
+      this._addressInitialized = true;
+      this.setData({ addressBookLoading: false, addressBookError: error.message || '地址簿加载失败，可使用临时地址' });
+    });
+  },
+
+  retryAddressBook() {
+    this.loadSavedAddresses();
+  },
+
+  retryCheckout() {
+    if (this._checkoutLoadPending) return;
+    this.setData({ loading: true, error: '' });
+    this.loadCheckoutData();
+  },
+
+  openAddressBook() {
+    wx.navigateTo({
+      url: '/pages/addresses/addresses?mode=select',
+      success: navigation => {
+        navigation.eventChannel.on('selectAddress', address => {
+          if (!address || !address._id) return;
+          this._quoteSequence = (this._quoteSequence || 0) + 1;
+          this.setData({
+            addressSource: 'saved', selectedAddressId: address._id,
+            selectedAddress: address, route: null, quoting: false
+          }, () => this.updateTotal());
+        });
+      },
+      fail: () => wx.showToast({ title: '暂时无法打开地址簿', icon: 'none' })
+    });
+  },
+
+  useTemporaryAddress() {
+    this._quoteSequence = (this._quoteSequence || 0) + 1;
+    this.setData({ addressSource: 'temporary', selectedAddressId: '', selectedAddress: null, route: null, quoting: false }, () => this.updateTotal());
   },
 
   chooseAddress() {
@@ -76,8 +175,8 @@ Page({
     }
     wx.chooseAddress({
       success: value => {
-        this.setData({ address: { name: value.userName || '', phone: value.telNumber || '', province: value.provinceName || '', city: value.cityName || '', district: value.countyName || '', street: value.streetName || '', detail: value.detailInfoNew || value.detailInfo || '' }, route: null });
-        this.updateTotal();
+        this._quoteSequence = (this._quoteSequence || 0) + 1;
+        this.setData({ addressSource: 'temporary', selectedAddressId: '', selectedAddress: null, address: { name: value.userName || '', phone: value.telNumber || '', province: value.provinceName || '', city: value.cityName || '', district: value.countyName || '', street: value.streetName || '', detail: value.detailInfoNew || value.detailInfo || '' }, route: null, quoting: false }, () => this.updateTotal());
       },
       fail: () => wx.showToast({ title: '可继续手工填写地址', icon: 'none' })
     });
@@ -85,21 +184,30 @@ Page({
 
   onAddressInput(event) {
     const field = event.currentTarget.dataset.field;
-    this.setData({ [`address.${field}`]: event.detail.value, route: null });
-    this.updateTotal();
+    this._quoteSequence = (this._quoteSequence || 0) + 1;
+    this.setData({ [`address.${field}`]: event.detail.value, addressSource: 'temporary', selectedAddressId: '', selectedAddress: null, route: null, quoting: false }, () => this.updateTotal());
   },
 
   onSlotChange(event) { this.setData({ slotIndex: Number(event.detail.value) }); },
 
   quoteDelivery() {
     if (this.data.quoting) return;
+    const address = this.data.addressSource === 'saved' ? this.data.selectedAddress : this.data.address;
+    if (!address) return wx.showToast({ title: '请选择或填写配送地址', icon: 'none' });
+    const quoteSequence = (this._quoteSequence || 0) + 1;
+    this._quoteSequence = quoteSequence;
     this.setData({ quoting: true });
-    wx.cloud.callFunction({ name: 'orderService', data: { action: 'quote', address: this.data.address } }).then(res => {
+    wx.cloud.callFunction({ name: 'orderService', data: { action: 'quote', address } }).then(res => {
+      if (!this._pageActive || quoteSequence !== this._quoteSequence) return;
       const result = res && res.result;
       if (!result || !result.success) throw new Error(result && result.errMsg || '配送报价失败');
       this.setData({ route: result.data.route, quoting: false });
       this.updateTotal();
-    }).catch(error => { this.setData({ quoting: false, route: null }); wx.showToast({ title: error.message || '配送报价失败', icon: 'none' }); });
+    }).catch(error => {
+      if (!this._pageActive || quoteSequence !== this._quoteSequence) return;
+      this.setData({ quoting: false, route: null });
+      wx.showToast({ title: error.message || '配送报价失败', icon: 'none' });
+    });
   },
 
   updateTotal() {
@@ -112,14 +220,20 @@ Page({
     if (this.data.submitting) return;
     if (this.data.slotIndex < 0) return wx.showToast({ title: '请选择履约时段', icon: 'none' });
     if (this.data.fulfillmentType === 'DELIVERY' && !this.data.route) return wx.showToast({ title: '请先获取服务端配送报价', icon: 'none' });
+    if (this.data.fulfillmentType === 'DELIVERY' && this.data.addressSource === 'saved' && !this.data.selectedAddressId) {
+      return wx.showToast({ title: '请选择配送地址', icon: 'none' });
+    }
     const checkoutRequestId = this.data.checkoutRequestId || requestId('checkout');
     const submitSequence = (this._submitSequence || 0) + 1;
     this._submitSequence = submitSequence;
     this.setData({ submitting: true, checkoutRequestId });
+    const deliveryIntent = this.data.fulfillmentType !== 'DELIVERY' ? {} : this.data.addressSource === 'saved'
+      ? { addressId: this.data.selectedAddressId }
+      : { address: this.data.address };
     wx.cloud.callFunction({ name: 'orderService', data: {
       action: 'create', requestId: checkoutRequestId, cartItemIds: this.data.cartItemIds,
       fulfillmentType: this.data.fulfillmentType, scheduleSlot: { id: this.data.slots[this.data.slotIndex].id },
-      address: this.data.fulfillmentType === 'DELIVERY' ? this.data.address : undefined
+      ...deliveryIntent
     } }).then(async res => {
       if (!this._pageActive || submitSequence !== this._submitSequence) return;
       const result = res && res.result;

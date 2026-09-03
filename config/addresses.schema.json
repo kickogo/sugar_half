@@ -1,8 +1,10 @@
 {
-  "schemaVersion": "1.0.0", "collectionName": "addresses", "description": "用户地址合同；本任务不实现 CRUD",
+  "schemaVersion": "1.0.0", "collectionName": "addresses", "description": "用户收货地址合同，支持地址簿 CRUD、默认地址与结算快照",
   "fields": [
     { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "_openid", "type": "string", "required": true },
     { "fieldPath": "name", "type": "string", "required": true }, { "fieldPath": "phone", "type": "string", "required": true },
+    { "fieldPath": "province", "type": "string", "required": true }, { "fieldPath": "city", "type": "string", "required": true },
+    { "fieldPath": "district", "type": "string", "required": true }, { "fieldPath": "street", "type": "string", "required": false },
     { "fieldPath": "detail", "type": "string", "required": true }, { "fieldPath": "coordinates", "type": "object", "required": false },
     { "fieldPath": "isDefault", "type": "boolean", "required": true }, { "fieldPath": "version", "type": "number", "required": true },
     { "fieldPath": "createdAt", "type": "number", "required": true }, { "fieldPath": "updatedAt", "type": "number", "required": true }

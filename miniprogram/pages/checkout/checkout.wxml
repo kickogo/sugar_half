@@ -1,20 +1,81 @@
 <view class="page">
   <view wx:if="{{loading}}" class="state">正在加载服务端履约配置…</view>
-  <view wx:elif="{{error}}" class="state error">{{error}}</view>
+  <view wx:elif="{{error}}" class="state error">
+    <text>{{error}}</text>
+    <button class="state-action" size="mini" bindtap="retryCheckout">重试</button>
+  </view>
   <block wx:else>
     <view wx:if="{{config.capabilities.testPayment}}" class="banner">测试支付，不会真实扣款 · 测试通知只记录</view>
     <view wx:if="{{config.capabilities.testDistance}}" class="banner warning">配送使用测试距离，不代表真实路线</view>
-    <view class="card"><view class="title">{{config.store.name}}</view><view>{{config.store.address}}</view><view>营业时间 {{config.rules.hours}}，需提前 {{config.rules.minAdvanceHours}} 小时</view></view>
-    <view class="card"><view class="title">履约方式</view><view class="choices"><button class="choice {{fulfillmentType === 'STORE_PICKUP' ? 'active' : ''}}" data-type="STORE_PICKUP" bindtap="selectFulfillment">到店自提</button><button class="choice {{fulfillmentType === 'DELIVERY' ? 'active' : ''}}" data-type="DELIVERY" bindtap="selectFulfillment" disabled="{{!config.capabilities.deliveryAvailable}}">同城配送</button></view></view>
-    <view wx:if="{{fulfillmentType === 'DELIVERY'}}" class="card">
-      <view class="title">配送地址</view><button size="mini" bindtap="chooseAddress" disabled="{{!chooseAddressAvailable}}">导入微信地址</button>
-      <view wx:if="{{!chooseAddressAvailable}}" class="hint">地址簿导入当前不可用，请手工填写以下地址。</view>
-      <input wx:for="{{addressFields}}" wx:key="*this" data-field="{{item}}" value="{{address[item]}}" placeholder="{{item}}" bindinput="onAddressInput" />
-      <button loading="{{quoting}}" bindtap="quoteDelivery">获取服务端报价</button>
-      <view wx:if="{{route}}">驾车距离 {{route.distanceMeters}} 米，按 {{route.roundedKilometers}} 公里计费，配送费 ¥{{route.deliveryFeeCents / 100}}</view>
+
+    <view class="card">
+      <view class="title">{{config.store.name}}</view>
+      <view>{{config.store.address}}</view>
+      <view>营业时间 {{config.rules.hours}}，需提前 {{config.rules.minAdvanceHours}} 小时</view>
     </view>
-    <view class="card"><view class="title">预约时段</view><picker range="{{slots}}" range-key="label" value="{{slotIndex}}" bindchange="onSlotChange"><view class="picker">{{slotIndex >= 0 ? slots[slotIndex].label : '请选择服务端可用时段'}}</view></picker></view>
-    <view class="card"><view class="title">商品</view><view wx:for="{{items}}" wx:key="_id" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.price}}</text></view><view class="row total"><text>预计合计</text><text>¥{{totalText}}</text></view><view class="hint">最终金额由服务端按当前商品与路线重算</view></view>
-    <button class="submit" loading="{{submitting}}" bindtap="submitOrder">{{config.capabilities.paymentAvailable ? '提交订单并支付' : '提交订单'}}</button>
+
+    <view class="card">
+      <view class="title">履约方式</view>
+      <view class="choices">
+        <button class="choice {{fulfillmentType === 'STORE_PICKUP' ? 'active' : ''}}" data-type="STORE_PICKUP" bindtap="selectFulfillment">到店自提</button>
+        <button class="choice {{fulfillmentType === 'DELIVERY' ? 'active' : ''}}" data-type="DELIVERY" bindtap="selectFulfillment" disabled="{{!config.capabilities.deliveryAvailable}}">同城配送</button>
+      </view>
+    </view>
+
+    <view wx:if="{{fulfillmentType === 'DELIVERY'}}" class="card">
+      <view class="title">配送地址</view>
+      <view class="address-source-tabs">
+        <button class="source-tab {{addressSource === 'saved' ? 'active' : ''}}" bindtap="openAddressBook" loading="{{addressBookLoading}}">地址簿{{savedAddressCount ? '（' + savedAddressCount + '）' : ''}}</button>
+        <button class="source-tab {{addressSource === 'temporary' ? 'active' : ''}}" bindtap="useTemporaryAddress">临时地址</button>
+      </view>
+
+      <view wx:if="{{addressBookError}}" class="address-book-error">
+        <text>{{addressBookError}}</text>
+        <button size="mini" bindtap="retryAddressBook">重试</button>
+      </view>
+
+      <block wx:if="{{addressSource === 'saved'}}">
+        <view wx:if="{{selectedAddress}}" class="saved-address" bindtap="openAddressBook">
+          <view class="saved-address-heading">
+            <text class="saved-address-name">{{selectedAddress.name}}</text>
+            <text>{{selectedAddress.phone}}</text>
+            <text wx:if="{{selectedAddress.isDefault}}" class="default-tag">默认</text>
+          </view>
+          <view class="saved-address-detail">{{selectedAddress.regionText}} {{selectedAddress.detail}}</view>
+          <view class="saved-address-change">点击更换地址 ›</view>
+        </view>
+        <view wx:else class="address-empty">
+          <text>还没有可用的收货地址</text>
+          <button size="mini" bindtap="openAddressBook">新增地址</button>
+        </view>
+      </block>
+
+      <block wx:else>
+        <button class="import-address" size="mini" bindtap="chooseAddress" disabled="{{!chooseAddressAvailable}}">导入微信地址</button>
+        <view wx:if="{{!chooseAddressAvailable}}" class="hint">微信地址导入当前不可用，请手工填写以下地址。</view>
+        <view wx:for="{{addressFields}}" wx:key="key" class="address-field">
+          <view class="field-label">{{item.label}}</view>
+          <input data-field="{{item.key}}" value="{{address[item.key]}}" placeholder="{{item.placeholder}}" type="{{item.type}}" bindinput="onAddressInput" />
+        </view>
+      </block>
+
+      <button class="quote-button" loading="{{quoting}}" bindtap="quoteDelivery">获取服务端报价</button>
+      <view wx:if="{{route}}" class="route-result">驾车距离 {{route.distanceMeters}} 米，按 {{route.roundedKilometers}} 公里计费，配送费 ¥{{route.deliveryFeeCents / 100}}</view>
+    </view>
+
+    <view class="card">
+      <view class="title">预约时段</view>
+      <picker range="{{slots}}" range-key="label" value="{{slotIndex}}" bindchange="onSlotChange">
+        <view class="picker">{{slotIndex >= 0 ? slots[slotIndex].label : '请选择服务端可用时段'}}</view>
+      </picker>
+    </view>
+
+    <view class="card">
+      <view class="title">商品</view>
+      <view wx:for="{{items}}" wx:key="_id" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.price}}</text></view>
+      <view class="row total"><text>预计合计</text><text>¥{{totalText}}</text></view>
+      <view class="hint">最终金额由服务端按当前商品与路线重算</view>
+    </view>
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitOrder">{{config.capabilities.paymentAvailable ? '提交订单并支付' : '提交订单'}}</button>
   </block>
 </view>

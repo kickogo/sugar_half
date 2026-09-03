@@ -1,0 +1,8 @@
+{"file":".trellis/spec/backend/index.md","reason":"遵循云函数与数据库层总规范"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"落实 OPENID 隔离、事务、索引和不可变快照约束"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"保持稳定云函数响应和业务错误码"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"地址与手机号属于敏感信息，日志必须脱敏"}
+{"file":".trellis/spec/frontend/index.md","reason":"遵循小程序页面与服务层总体约定"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"实现地址加载、失败、选择和页面返回刷新状态"}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"保持结算、报价和服务端权威订单契约"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"检查页面到云函数再到订单快照的完整数据流"}

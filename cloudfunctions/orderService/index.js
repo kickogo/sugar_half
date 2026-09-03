@@ -165,6 +165,17 @@ async function ownedOrder(orderId, openid, source = db) {
   return order;
 }
 
+async function ownedSavedAddress(addressId, openid, source = db) {
+  const id = validateId(addressId, '地址 ID');
+  const result = await source.collection('addresses').where({ _id: id, _openid: openid }).limit(1).get();
+  const saved = result.data && result.data[0];
+  if (!saved) throw new BusinessError('ADDRESS_NOT_FOUND', '收货地址不存在');
+  if (!Number.isSafeInteger(saved.version) || saved.version < 1) {
+    throw new BusinessError('INVALID_ADDRESS', '收货地址数据无效，请重新编辑');
+  }
+  return { id, version: saved.version, address: normalizeAddress(saved) };
+}
+
 async function buildItems(source, openid, cartItemIds) {
   const items = [];
   for (const rawId of cartItemIds) {
@@ -203,7 +214,12 @@ async function createOrder(event, openid) {
   if (!FULFILLMENT_TYPES.includes(event.fulfillmentType)) throw new BusinessError('INVALID_FULFILLMENT', '请选择有效履约方式');
   const now = Date.now();
   const scheduleSlot = validateSlot(event.scheduleSlot, now);
-  const address = event.fulfillmentType === 'DELIVERY' ? normalizeAddress(event.address) : null;
+  const hasAddressId = event.fulfillmentType === 'DELIVERY'
+    && event.addressId !== undefined && event.addressId !== null && event.addressId !== '';
+  const savedAddress = hasAddressId ? await ownedSavedAddress(event.addressId, openid) : null;
+  const address = event.fulfillmentType === 'DELIVERY'
+    ? (savedAddress ? savedAddress.address : normalizeAddress(event.address))
+    : null;
   const route = address ? await quoteRoute(address) : null;
 
   const transaction = await db.startTransaction();
@@ -211,7 +227,18 @@ async function createOrder(event, openid) {
     const replay = await document('orders', orderId, transaction);
     if (replay) {
       await transaction.rollback();
+      if (replay._openid !== openid) {
+        throw new BusinessError('FORBIDDEN', '订单不存在或无权访问');
+      }
       return { order: publicOrder(replay), idempotentReplay: true };
+    }
+    let finalAddress = address;
+    if (savedAddress) {
+      const currentAddress = await ownedSavedAddress(savedAddress.id, openid, transaction);
+      if (currentAddress.version !== savedAddress.version) {
+        throw new BusinessError('VERSION_CONFLICT', '收货地址已更新，请确认后重试');
+      }
+      finalAddress = currentAddress.address;
     }
     const items = await buildItems(transaction, openid, cartItemIds);
     const subtotalCents = items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
@@ -228,9 +255,9 @@ async function createOrder(event, openid) {
       totalPrice: (subtotalCents + deliveryFeeCents) / 100,
       fulfillmentType: event.fulfillmentType,
       storeSnapshot: getStoreSnapshot(),
-      addressSnapshot: address ? { ...address, coordinates: route.destination } : null,
-      address: address || {},
-      phone: address ? address.phone : '',
+      addressSnapshot: finalAddress ? { ...finalAddress, coordinates: route.destination } : null,
+      address: finalAddress || {},
+      phone: finalAddress ? finalAddress.phone : '',
       scheduleSlot,
       routeSnapshot: route,
       paymentMode: capabilities.paymentMode,
@@ -434,6 +461,7 @@ exports._test = {
   expireBatch,
   getStoreSnapshot,
   guardedRefundAction,
+  ownedSavedAddress,
   quoteRoute,
   refundService,
   staffService,

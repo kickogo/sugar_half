@@ -1,0 +1,29 @@
+<view class="page">
+  <view wx:if="{{selectMode}}" class="select-tip">请选择本次配送使用的地址</view>
+  <view wx:if="{{state === 'loading'}}" class="state">正在加载收货地址…</view>
+  <view wx:elif="{{state === 'empty'}}" class="state">
+    <text>还没有保存的收货地址</text>
+    <text class="state-note">新增后可在结算时直接选择</text>
+  </view>
+  <view wx:elif="{{state === 'error'}}" class="state error-state">
+    <text>{{error}}</text>
+    <button size="mini" bindtap="onRetry">重新加载</button>
+  </view>
+  <block wx:else>
+    <view wx:for="{{addresses}}" wx:key="_id" class="address-card" data-id="{{item._id}}" bindtap="onAddressTap">
+      <view class="address-head">
+        <view class="person"><text class="name">{{item.name}}</text><text class="phone">{{item.phone}}</text></view>
+        <text wx:if="{{item.isDefault}}" class="default-tag">默认</text>
+      </view>
+      <text class="region">{{item.regionText}}</text>
+      <text class="detail">{{item.detail}}</text>
+      <view class="actions">
+        <button wx:if="{{!item.isDefault}}" size="mini" plain data-id="{{item._id}}" catchtap="onSetDefault" loading="{{operatingId === item._id}}">设为默认</button>
+        <view class="action-spacer"></view>
+        <button size="mini" plain data-id="{{item._id}}" catchtap="onEdit">编辑</button>
+        <button size="mini" plain class="danger" data-id="{{item._id}}" catchtap="onRemove" loading="{{operatingId === item._id}}">删除</button>
+      </view>
+    </view>
+  </block>
+  <button class="add-button" bindtap="onAdd" disabled="{{addresses.length >= 10}}">{{addresses.length >= 10 ? '已达到 10 个地址上限' : '新增收货地址'}}</button>
+</view>

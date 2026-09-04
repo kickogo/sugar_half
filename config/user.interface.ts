@@ -15,3 +15,11 @@ export interface User {
   /** 受保护服务端字段；公开客户端不得写入，运行时权限优先读取 roles 集合。 */
   role?: 'customer' | 'staff' | 'admin';
 }
+
+export interface AccountDeactivationRequest {
+  _id: string;
+  _openid: string;
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'REJECTED';
+  requestedAt: number;
+  updatedAt: number;
+}

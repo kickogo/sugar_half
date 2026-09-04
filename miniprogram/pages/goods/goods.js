@@ -1,5 +1,7 @@
 // pages/goods/goods.js
 
+const { STORAGE_KEYS } = require('../../constants/storage-keys');
+
 const SPEC_KEYS = ['size', 'filling', 'card', 'candle', 'mention', 'packaging', 'cream'];
 const PREFERRED_DEFAULTS = {
   card: '不需要',
@@ -118,7 +120,7 @@ Page({
   },
 
   syncOrderMode: function() {
-    const storedMode = typeof wx.getStorageSync === 'function' ? wx.getStorageSync('orderMode') : '';
+    const storedMode = typeof wx.getStorageSync === 'function' ? wx.getStorageSync(STORAGE_KEYS.ORDER_MODE) : '';
     if ((storedMode === 'pickup' || storedMode === 'delivery') && storedMode !== this.data.orderMode) {
       this.setData({ orderMode: storedMode });
     }
@@ -127,7 +129,7 @@ Page({
   onModeTap: function(e) {
     const mode = e.currentTarget.dataset.mode;
     if (mode !== 'pickup' && mode !== 'delivery') return;
-    if (typeof wx.setStorageSync === 'function') wx.setStorageSync('orderMode', mode);
+    if (typeof wx.setStorageSync === 'function') wx.setStorageSync(STORAGE_KEYS.ORDER_MODE, mode);
     this.setData({ orderMode: mode });
   },
 

@@ -1,0 +1,25 @@
+<view class="page">
+  <view wx:if="{{state === 'loading'}}" class="state-card">正在加载个人资料…</view>
+  <view wx:elif="{{state === 'error'}}" class="state-card error-state">
+    <text>{{error}}</text>
+    <button size="mini" bindtap="onRetry">重新加载</button>
+  </view>
+  <view wx:elif="{{state === 'empty'}}" class="state-card">
+    <text>暂未找到个人资料</text>
+    <button size="mini" bindtap="onRetry">重新加载</button>
+  </view>
+  <view wx:else class="form-card">
+    <button class="avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{submitting}}">
+      <image wx:if="{{avatarPreview}}" class="avatar" src="{{avatarPreview}}" mode="aspectFill"></image>
+      <view wx:else class="avatar avatar-placeholder">甜</view>
+      <text class="avatar-hint">点击更换头像</text>
+    </button>
+    <view class="field-row">
+      <text class="label">昵称</text>
+      <input class="input" type="nickname" maxlength="24" value="{{profile.nickName}}" bindinput="onNickNameInput" placeholder="请输入昵称" />
+    </view>
+    <view class="summary-row"><text>会员状态</text><text>{{profile.memberStatus}}</text></view>
+    <view class="summary-row"><text>积分余额</text><text>{{profile.scores}}</text></view>
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">保存</button>
+  </view>
+</view>

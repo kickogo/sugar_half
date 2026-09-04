@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0.0",
+  "collectionName": "account_deactivation_requests",
+  "description": "用户账号注销申请；V1 仅登记申请，不自动删除账号或业务数据。",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true },
+    { "fieldPath": "_openid", "type": "string", "required": true },
+    { "fieldPath": "status", "type": "string", "required": true },
+    { "fieldPath": "requestedAt", "type": "number", "required": true },
+    { "fieldPath": "updatedAt", "type": "number", "required": true }
+  ],
+  "indexes": [
+    { "name": "openid_unique", "fields": [{ "fieldPath": "_openid", "order": "asc" }], "unique": true }
+  ]
+}

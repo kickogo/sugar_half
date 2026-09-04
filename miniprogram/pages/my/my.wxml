@@ -1,28 +1,23 @@
-<!-- pages/my/my.wxml -->
 <view class="container">
-  <!-- 顶部背景 -->
   <view class="header-bg">
     <image class="header-bg-img" src="{{backgroundUrl}}" mode="aspectFill"></image>
     <view class="user-info">
-      <view class="avatar-placeholder">
-        <text class="avatar-text">甜</text>
+      <image wx:if="{{profile.avatarUrl}}" class="avatar-image" src="{{profile.avatarUrl}}" mode="aspectFill"></image>
+      <view wx:else class="avatar-placeholder"><text class="avatar-text">{{profile.initial}}</text></view>
+      <view class="user-copy">
+        <text class="username">{{profile.nickName}}</text>
+        <text class="member-label">{{profile.memberStatusText}}</text>
       </view>
-      <text class="username">Tosweet 甜讯蛋糕</text>
     </view>
   </view>
 
-  <!-- 积分信息 -->
   <view class="vip-card">
     <view class="vip-left">
-      <view class="vip-tag">甜讯积分</view>
+      <view class="vip-tag">甜讯积分 · {{profile.scores}}</view>
       <text class="vip-desc">积分以实际到账与积分商城规则为准</text>
-      <view class="vip-benefits">
-        <text class="benefit-item">查看积分余额与可兑换商品</text>
-      </view>
+      <view class="vip-benefits"><text class="benefit-item">查看积分余额与可兑换商品</text></view>
     </view>
-    <view class="vip-right">
-      <view class="vip-btn" bindtap="onScoresTap">去看看</view>
-    </view>
+    <view class="vip-right"><view class="vip-btn" bindtap="onScoresTap">去看看</view></view>
   </view>
 
   <view wx:if="{{canUseStaffWorkbench}}" class="staff-entry clickable" bindtap="onStaffWorkbenchTap">
@@ -33,7 +28,6 @@
     <text class="staff-entry-arrow">›</text>
   </view>
 
-  <!-- 功能列表 -->
   <view class="menu-list">
     <block wx:for="{{menuItems}}" wx:key="id">
       <button wx:if="{{item.id === 6}}" class="menu-item menu-button clickable" open-type="contact">
@@ -47,6 +41,5 @@
     <view wx:if="{{customerServicePhone}}" class="menu-item clickable" bindtap="onPhoneTap"><view class="menu-left"><text class="menu-icon">☎</text><view><text class="menu-name">电话客服</text><text class="menu-note">{{customerServicePhone}}</text></view></view><text class="menu-arrow">›</text></view>
   </view>
 
-  <!-- 底部版权 -->
   <view class="copyright">© Tosweet 甜讯蛋糕</view>
 </view>

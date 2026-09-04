@@ -5,6 +5,7 @@ Points and benefits contracts are documented in [points-benefits.md](./points-be
 Observability and cursor pagination contracts are documented in [observability-and-pagination.md](./observability-and-pagination.md).
 Public notices, business licenses, and admin publishing contracts are documented in [public-content-compliance.md](./public-content-compliance.md).
 Address book ownership, versioning, delivery checkout, and immutable snapshot contracts are documented in [address-book-checkout.md](./address-book-checkout.md).
+Profile editing, account settings, local-data clearing, and deactivation contracts are documented in [profile-account-settings.md](./profile-account-settings.md).
 
 本目录约束 `cloudfunctions/`、`config/` 以及小程序与云函数之间的数据边界。
 

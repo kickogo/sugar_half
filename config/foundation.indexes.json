@@ -28,6 +28,7 @@
     { "collection": "score_ledgers", "name": "source_unique", "fields": [{ "path": "sourceType", "order": "asc" }, { "path": "sourceId", "order": "asc" }], "unique": true },
     { "collection": "score_ledgers", "name": "owner_created_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "addresses", "name": "owner_default_updated_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "isDefault", "order": "desc" }, { "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "account_deactivation_requests", "name": "openid_unique", "fields": [{ "path": "_openid", "order": "asc" }], "unique": true },
     { "collection": "idempotency_records", "name": "domain_owner_key_unique", "fields": [{ "path": "domain", "order": "asc" }, { "path": "ownerHash", "order": "asc" }, { "path": "idempotencyKey", "order": "asc" }], "unique": true },
     { "collection": "idempotency_records", "name": "status_updated_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "updatedAt", "order": "asc" }, { "path": "_id", "order": "asc" }] },
     { "collection": "outbox", "name": "event_unique", "fields": [{ "path": "eventType", "order": "asc" }, { "path": "aggregateId", "order": "asc" }, { "path": "idempotencyKey", "order": "asc" }], "unique": true },

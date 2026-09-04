@@ -36,6 +36,27 @@
   margin-right: 20rpx;
 }
 
+.avatar-image {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 50%;
+  border: 4rpx solid var(--white);
+  margin-right: 20rpx;
+  box-sizing: border-box;
+}
+
+.user-copy {
+  display: flex;
+  flex-direction: column;
+}
+
+.member-label {
+  margin-top: 8rpx;
+  color: var(--white);
+  font-size: 22rpx;
+  text-shadow: 0 2rpx 8rpx rgba(0,0,0,0.3);
+}
+
 .avatar-text {
   font-size: 40rpx;
   font-weight: bold;

@@ -1,0 +1,7 @@
+.page{min-height:100vh;padding:28rpx;box-sizing:border-box;background:var(--bg-main)}
+.card{margin-bottom:28rpx;padding:30rpx;background:#fff;border:var(--border-thick);border-radius:var(--card-radius);box-shadow:var(--retro-shadow)}
+.card-title{display:block;margin-bottom:20rpx;font-size:32rpx;font-weight:bold;color:var(--text-dark)}
+.action-row,.authorization-row{display:flex;justify-content:space-between;align-items:center;min-height:82rpx;border-bottom:1rpx solid #eee}
+.authorization-row{font-size:24rpx}.allowed{color:#2e8b57}.denied,.error{color:var(--active-red)}
+.state,.description{display:block;padding:20rpx 0;color:var(--text-grey);font-size:24rpx;line-height:1.6}.state button{margin-top:16rpx}
+.card button{margin-top:20rpx}.danger-card{border-color:#d9485f}.danger-button{background:#d9485f;color:#fff}

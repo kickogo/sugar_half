@@ -6,7 +6,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '..');
-const RUNTIME_FUNCTIONS = ['syncCart', 'getCartList', 'getUserInfo', 'benefitService'];
+const RUNTIME_FUNCTIONS = ['syncCart', 'getCartList', 'getUserInfo', 'benefitService', 'accountService'];
 
 function javascriptFiles(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {

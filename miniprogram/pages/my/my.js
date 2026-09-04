@@ -1,6 +1,20 @@
 // pages/my/my.js
 const staffService = require('../../services/staff');
 const publicContentService = require('../../services/public-content');
+const accountService = require('../../services/account');
+
+const DEFAULT_PROFILE = Object.freeze({ nickName: '微信用户', avatarUrl: '', memberStatus: 'NONE', scores: 0 });
+
+function profileView(profile) {
+  const nickName = profile.nickName || DEFAULT_PROFILE.nickName;
+  const statusLabels = { NONE: '普通用户', ACTIVE: '会员', SUSPENDED: '会员已暂停', EXPIRED: '会员已到期' };
+  return {
+    ...profile,
+    nickName,
+    initial: Array.from(nickName)[0] || '甜',
+    memberStatusText: statusLabels[profile.memberStatus] || statusLabels.NONE
+  };
+}
 
 Page({
   data: {
@@ -9,6 +23,7 @@ Page({
     staffRoleLabel: '',
     customerServicePhone: '',
     businessHours: '',
+    profile: profileView(DEFAULT_PROFILE),
 
     menuItems: [
       { id: 1, name: '订单中心', icon: '📋' },
@@ -26,6 +41,7 @@ Page({
     this._pageActive = true;
     this._skipFirstShow = true;
     this._staffCapabilitySequence = 0;
+    this._profileSequence = 0;
     this.loadBackground();
     this.loadStaffCapabilities();
     this.loadPublicOverview();
@@ -33,6 +49,7 @@ Page({
 
   onShow: function() {
     this._pageActive = true;
+    this.loadProfileSummary();
     if (this._skipFirstShow) {
       this._skipFirstShow = false;
       return;
@@ -51,6 +68,7 @@ Page({
   deactivateStaffCapability: function() {
     this._pageActive = false;
     this._staffCapabilitySequence += 1;
+    this._profileSequence += 1;
     this.setData({ canUseStaffWorkbench: false, staffRoleLabel: '' });
   },
 
@@ -71,6 +89,18 @@ Page({
     });
   },
 
+  loadProfileSummary: function() {
+    const sequence = ++this._profileSequence;
+    return accountService.getProfile().then(profile => {
+      if (!this._pageActive || sequence !== this._profileSequence) return;
+      this.setData({ profile: profileView(profile) });
+    }).catch(() => {
+      if (!this._pageActive || sequence !== this._profileSequence) return;
+      // Do not present a stale personal profile as current after a failed refresh.
+      this.setData({ profile: profileView(DEFAULT_PROFILE) });
+    });
+  },
+
   loadBackground: function() {
     this.setData({ backgroundUrl: '/image/banners/背景.png' });
   },
@@ -88,8 +118,8 @@ Page({
       case 1: wx.navigateTo({ url: '/pages/orders/orders' }); break;
       case 2: wx.switchTab({ url: '/pages/cart/cart' }); break;
       case 3: wx.navigateTo({ url: '/pages/addresses/addresses' }); break;
-      case 4: wx.showToast({ title: '个人信息开发中', icon: 'none' }); break;
-      case 5: wx.showToast({ title: '账号设置开发中', icon: 'none' }); break;
+      case 4: wx.navigateTo({ url: '/pages/profile/profile' }); break;
+      case 5: wx.navigateTo({ url: '/pages/account-settings/account-settings' }); break;
       case 7: wx.navigateTo({ url: '/pages/order-notice/order-notice' }); break;
       case 8: wx.navigateTo({ url: '/pages/business-licenses/business-licenses' }); break;
     }

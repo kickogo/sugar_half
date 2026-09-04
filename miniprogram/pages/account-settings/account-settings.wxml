@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="card">
+    <text class="card-title">隐私与授权</text>
+    <view class="action-row" bindtap="onOpenPrivacy"><text>隐私保护指引</text><text>›</text></view>
+    <view class="action-row" bindtap="onOpenSetting"><text>微信授权设置</text><text>›</text></view>
+    <view wx:if="{{settingsState === 'loading'}}" class="state">正在读取授权状态…</view>
+    <view wx:elif="{{settingsState === 'error'}}" class="state error"><text>{{settingsError}}</text><button size="mini" bindtap="loadSettings">重试</button></view>
+    <view wx:elif="{{settingsState === 'empty'}}" class="state">微信尚未返回任何授权项</view>
+    <view wx:else class="authorization-list">
+      <view wx:for="{{authorizationItems}}" wx:key="scope" class="authorization-row">
+        <text>{{item.scope}}</text><text class="{{item.authorized ? 'allowed' : 'denied'}}">{{item.authorized ? '已授权' : '未授权'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <text class="card-title">本地数据</text>
+    <text class="description">仅清理本小程序声明的本地偏好设置，不会清除微信或其他小程序的数据。</text>
+    <button loading="{{clearingStorage}}" disabled="{{clearingStorage}}" bindtap="onClearStorage">清理本地设置</button>
+  </view>
+
+  <view class="card danger-card">
+    <text class="card-title">账号注销</text>
+    <view wx:if="{{deactivationState === 'loading'}}" class="state">正在查询注销状态…</view>
+    <view wx:elif="{{deactivationState === 'error'}}" class="state error"><text>{{deactivationError}}</text><button size="mini" bindtap="loadDeactivation">重试</button></view>
+    <view wx:elif="{{deactivationState === 'ready'}}" class="state">当前申请状态：{{deactivation.status}}</view>
+    <text wx:else class="description">提交后进入人工处理流程，不会立即删除账号或业务数据。</text>
+    <button class="danger-button" loading="{{submittingDeactivation}}" disabled="{{submittingDeactivation || deactivationPending}}" bindtap="onRequestDeactivation">{{deactivationPending ? '注销申请处理中' : '申请注销账号'}}</button>
+  </view>
+</view>

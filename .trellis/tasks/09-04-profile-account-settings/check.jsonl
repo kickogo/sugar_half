@@ -1,0 +1,7 @@
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"检查身份隔离、唯一索引、schema/manifest 一致性和注销幂等。"}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"执行与改动范围匹配的云函数语法、安全和针对性测试。"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"检查失败响应不会暴露底层错误或产生假成功。"}
+{"file":".trellis/spec/frontend/hook-guidelines.md","reason":"检查页面刷新、卸载后更新和快速重复点击行为。"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"检查四态、重试和旧请求覆盖防护。"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"检查页面编译、交互状态、触控尺寸和安全区。"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"验证资料输入到云端存储再回显的完整数据流。"}

@@ -1,4 +1,5 @@
 // pages/index/index.js
+const { STORAGE_KEYS } = require('../../constants/storage-keys');
 Page({
   data: {
     cartCount: 0,
@@ -30,7 +31,7 @@ Page({
   onHeroImageError: function() { this.setData({ heroImageFailed: true }); },
   goToGoods: function(e) {
     const mode = e && e.currentTarget && e.currentTarget.dataset.mode;
-    if (mode) wx.setStorageSync('orderMode', mode);
+    if (mode) wx.setStorageSync(STORAGE_KEYS.ORDER_MODE, mode);
     wx.switchTab({ url: '/pages/goods/goods' });
   },
   goToCart: function() { wx.switchTab({ url: '/pages/cart/cart' }); },

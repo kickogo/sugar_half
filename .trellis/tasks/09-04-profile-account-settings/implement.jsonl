@@ -1,0 +1,9 @@
+{"file":".trellis/spec/backend/directory-structure.md","reason":"新增 accountService 云函数时遵循目录、依赖和部署边界。"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"落实 OPENID 所有权、schema/索引清单一致性及幂等写入。"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"统一云函数成功、业务失败和 SDK 异常响应。"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"避免个人资料、OPENID 和完整请求进入日志。"}
+{"file":".trellis/spec/frontend/directory-structure.md","reason":"新增 profile 与 account-settings 页面并正确注册。"}
+{"file":".trellis/spec/frontend/hook-guidelines.md","reason":"实现 onShow 刷新、请求竞态保护和重复点击防护。"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"实现资料与注销状态的 loading、empty、error、ready 四态。"}
+{"file":".trellis/spec/frontend/type-safety.md","reason":"校验云函数响应、昵称和头像字段的运行时类型。"}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"集中管理缓存键并复用云函数调用边界。"}

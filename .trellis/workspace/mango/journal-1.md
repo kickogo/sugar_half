@@ -290,3 +290,24 @@ Deployed public content collections, indexes, cloud function, smoke checks, and 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 13: 完成个人资料与账号设置
+
+**Date**: 2026-09-04
+**Task**: 完成个人资料与账号设置
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+实现个人资料编辑、真实资料摘要、微信授权与隐私入口、项目缓存清理和幂等注销申请；针对性测试 39/39 通过。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f519271` | (see git log) |
+
+### Status
+
+[OK] **Completed**

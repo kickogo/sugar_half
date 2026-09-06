@@ -311,3 +311,25 @@ Deployed public content collections, indexes, cloud function, smoke checks, and 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 14: 搭建管理员运营工作台框架
+
+**Date**: 2026-09-06
+**Task**: 搭建管理员运营工作台框架
+**Branch**: 	oSweet_futrue
+
+### Summary
+
+将运行时角色收敛为用户和管理员，搭建五模块运营工作台及受保护框架页，补齐权限、生命周期与回归测试；微信开发者工具验证仍待执行。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| 378b727 | (see git log) |
+| 12b1ca4 | (see git log) |
+
+### Status
+
+[OK] **Completed**

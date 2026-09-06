@@ -207,6 +207,66 @@ test('benefitService lists only the current user benefits with deterministic pag
   assert.equal(second.data.nextCursor, null);
 });
 
+test('benefitService protected mutations require exactly one trusted admin role', async () => {
+  const roleCases = [
+    { label: 'missing', roles: [] },
+    { label: 'customer', roles: [{ _id: 'role-customer', _openid: 'operator', role: 'customer' }] },
+    { label: 'legacy staff', roles: [{ _id: 'role-staff', _openid: 'operator', role: 'staff' }] },
+    {
+      label: 'duplicate admin',
+      roles: [
+        { _id: 'role-admin-1', _openid: 'operator', role: 'admin' },
+        { _id: 'role-admin-2', _openid: 'operator', role: 'admin' }
+      ]
+    }
+  ];
+
+  for (const roleCase of roleCases) {
+    const data = baseData();
+    data.roles = roleCase.roles;
+    data.users = [{ _id: 'target-user', _openid: 'target', scores: 10 }];
+    data.benefits = [{
+      _id: 'benefit-1', benefitCode: 'BENEFIT-1', _openid: 'customer',
+      status: 'ACTIVE', expiresAt: Date.now() + 100000
+    }];
+    const cloud = createFakeCloud(data, { openid: 'operator' });
+    const handler = requireWithCloud(path.join(root, 'cloudfunctions/benefitService/index.js'), cloud);
+
+    const redeemResult = await handler.main({
+      action: 'redeemBenefit', benefitCode: 'BENEFIT-1', role: 'admin', isAdmin: true
+    });
+    assert.equal(redeemResult.code, 'FORBIDDEN', `${roleCase.label} must not redeem benefits`);
+
+    const adjustResult = await handler.main({
+      action: 'adjust', targetOpenid: 'target', delta: 5, reason: 'test adjustment', role: 'admin', isAdmin: true
+    });
+    assert.equal(adjustResult.code, 'FORBIDDEN', `${roleCase.label} must not adjust scores`);
+    assert.equal(cloud._database.dump('benefits')[0].status, 'ACTIVE');
+    assert.equal(cloud._database.dump('users')[0].scores, 10);
+  }
+
+  const adminData = baseData();
+  adminData.roles = [{ _id: 'role-admin', _openid: 'operator', role: 'admin' }];
+  adminData.users = [{ _id: 'target-user', _openid: 'target', scores: 10 }];
+  adminData.benefits = [{
+    _id: 'benefit-1', benefitCode: 'BENEFIT-1', _openid: 'customer',
+    status: 'ACTIVE', expiresAt: Date.now() + 100000
+  }];
+  adminData.scores_log = [];
+  const adminCloud = createFakeCloud(adminData, { openid: 'operator' });
+  const adminHandler = requireWithCloud(path.join(root, 'cloudfunctions/benefitService/index.js'), adminCloud);
+
+  const redeemResult = await adminHandler.main({ action: 'redeemBenefit', benefitCode: 'BENEFIT-1' });
+  assert.equal(redeemResult.success, true);
+  assert.equal(adminCloud._database.dump('benefits')[0].status, 'USED');
+
+  const adjustResult = await adminHandler.main({
+    action: 'adjust', targetOpenid: 'target', delta: 5, reason: 'test adjustment'
+  });
+  assert.equal(adjustResult.success, true);
+  assert.equal(adminCloud._database.dump('users')[0].scores, 15);
+});
+
 test('getCartList keeps legacy specs readable and exposes structured specs', async () => {
   const data = baseData();
   data.cart.push(

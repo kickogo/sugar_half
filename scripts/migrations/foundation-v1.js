@@ -9,7 +9,7 @@ const DEFAULT_CURSOR_SECRET = 'fixture-only-foundation-migration-secret';
 const VALID_ORDER_STATUSES = new Set(['PENDING_PAY', 'PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING', 'FINISHED', 'CANCELLED']);
 const VALID_REFUND_STATUSES = new Set(['NONE', 'REQUESTED', 'PROCESSING', 'SUCCEEDED', 'FAILED', 'REJECTED']);
 const VALID_MEMBER_STATUSES = new Set(['NONE', 'ACTIVE', 'SUSPENDED', 'EXPIRED']);
-const VALID_ROLES = new Set(['customer', 'staff', 'admin']);
+const VALID_ROLES = new Set(['customer', 'admin']);
 
 const FIXED_VOUCHER_RULES = Object.freeze({
   scores_001: { type: 'AMOUNT_OFF', scope: 'SUBTOTAL', amountOffCents: 1000, minSubtotalCents: 5000 },
@@ -120,6 +120,11 @@ function normalizeUser(user, context = {}) {
     ? context.trustedRoles[user._openid]
     : undefined;
   if (VALID_ROLES.has(trustedRole)) patch.role = trustedRole;
+  else if (trustedRole !== undefined) {
+    patch.roleMigrationReview = true;
+    delete patch.migrationVersion;
+    return { kind: 'update', patch, manualReason: 'UNKNOWN_ROLE_REQUIRES_REVIEW' };
+  }
   else if (user.role === 'customer') patch.role = 'customer';
   else if (user.isAdmin === true || ['staff', 'admin'].includes(user.role)) {
     patch.roleMigrationReview = true;

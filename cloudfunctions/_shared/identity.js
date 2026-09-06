@@ -3,7 +3,7 @@
 const { AppError } = require('./errors');
 const { digest } = require('./audit');
 
-const ROLES = Object.freeze(['customer', 'staff', 'admin']);
+const ROLES = Object.freeze(['customer', 'admin']);
 const UNTRUSTED_IDENTITY_FIELDS = Object.freeze(['_openid', 'openid', 'OPENID', 'role', 'isAdmin']);
 
 function identityOverrides(event) {

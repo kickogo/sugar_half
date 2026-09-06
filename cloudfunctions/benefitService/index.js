@@ -15,6 +15,12 @@ async function currentUser(openid, source = db) {
   return result.data && result.data[0];
 }
 
+async function isAdmin(openid, source = db) {
+  const result = await source.collection('roles').where({ _openid: openid }).limit(2).get();
+  const rows = result.data || [];
+  return rows.length === 1 && rows[0].role === 'admin';
+}
+
 async function listStore(event = {}) {
   const size = core.pageSize(event.pageSize);
   if (size === null) return fail('INVALID_QUERY', 'pageSize 参数无效');
@@ -79,8 +85,7 @@ async function listBenefits(openid, event = {}) {
 
 async function redeemBenefit(openid, event) {
   const code = typeof event.benefitCode === 'string' ? event.benefitCode.trim() : '';
-  const operator = await currentUser(openid);
-  if (!operator || (operator.role !== 'admin' && operator.role !== 'staff' && operator.isAdmin !== true)) return fail('FORBIDDEN', '无核销权限');
+  if (!await isAdmin(openid)) return fail('FORBIDDEN', '无核销权限');
   if (!code || code.length > 64) return fail('INVALID_ARGUMENT', '权益码无效');
   const tx = await db.startTransaction();
   try {
@@ -101,8 +106,7 @@ async function redeemBenefit(openid, event) {
 }
 
 async function adjust(openid, event) {
-  const user = await currentUser(openid);
-  if (!user || (user.role !== 'admin' && user.isAdmin !== true)) return fail('FORBIDDEN', '无管理员权限');
+  if (!await isAdmin(openid)) return fail('FORBIDDEN', '无管理员权限');
   const target = typeof event.targetOpenid === 'string' ? event.targetOpenid : '';
   const delta = event.delta;
   if (!target || !core.validateAdjustment(delta, event.reason)) return fail('INVALID_ARGUMENT', '调整参数无效');

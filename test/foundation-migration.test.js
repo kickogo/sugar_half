@@ -116,8 +116,11 @@ test('legacy isAdmin never grants admin without a trusted role source', () => {
   const manual = normalizeUser({ _id: 'u1', _openid: 'open-1', isAdmin: true });
   assert.equal(manual.patch.role, undefined);
   assert.equal(manual.manualReason, 'LEGACY_ADMIN_REQUIRES_TRUSTED_SOURCE');
-  const trusted = normalizeUser({ _id: 'u2', _openid: 'open-2', isAdmin: false }, { trustedRoles: { 'open-2': 'staff' } });
-  assert.equal(trusted.patch.role, 'staff');
+  const legacyStaff = normalizeUser({ _id: 'u2', _openid: 'open-2', isAdmin: false }, { trustedRoles: { 'open-2': 'staff' } });
+  assert.equal(legacyStaff.patch.role, undefined);
+  assert.equal(legacyStaff.manualReason, 'UNKNOWN_ROLE_REQUIRES_REVIEW');
+  const trusted = normalizeUser({ _id: 'u4', _openid: 'open-4', isAdmin: false }, { trustedRoles: { 'open-4': 'admin' } });
+  assert.equal(trusted.patch.role, 'admin');
   const untrustedRole = normalizeUser({ _id: 'u3', _openid: 'open-3', role: 'admin' });
   assert.equal(untrustedRole.patch.role, undefined);
   assert.equal(untrustedRole.patch.migrationVersion, undefined);

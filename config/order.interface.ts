@@ -20,7 +20,7 @@ export interface Refund {
   _id: string; _openid: string; orderId: string; paymentAttemptId: string; outTradeNo: string; transactionId: string; mchId: string;
   outRefundNo?: string | null; providerRefundId?: string | null; providerStatus?: string | null; adapterMode: 'test' | 'production';
   amountCents: number; totalCents: number; currency: 'CNY'; status: RefundAggregateStatus; version: number; manualReview: boolean;
-  requestId: string; requestPayloadHash: string; requestReason?: string | null; requestedAt: number; reviewerActorHash?: string; reviewerRole?: 'staff' | 'admin';
+  requestId: string; requestPayloadHash: string; requestReason?: string | null; requestedAt: number; reviewerActorHash?: string; reviewerRole?: 'admin';
   reviewedAt?: number; rejectReason?: string; safeRejectReason?: string; submittedAt?: number; succeededAt?: number; successTime?: string;
   failedAt?: number; lastQueriedAt?: number; errorCategory?: 'PROVIDER_REJECTED' | 'PROVIDER_TERMINAL' | 'FACT_MISMATCH' | null;
   history: RefundHistoryItem[]; createdAt: number; updatedAt: number;

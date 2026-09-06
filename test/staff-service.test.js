@@ -18,7 +18,7 @@ test('staff service sends dedicated action intents without client identity or ne
     calls.push(input);
     const action = input.data.action;
     if (action === 'staff.capabilities') {
-      return success({ staffEnabled: true, canUseStaffWorkbench: true, role: 'staff' });
+      return success({ staffEnabled: true, canUseStaffWorkbench: true, role: 'admin' });
     }
     if (action === 'staff.orderList') return success({ orders: [], hasMore: false, nextCursor: null });
     if (action === 'staff.orderDetail') return success({ order: { orderId: 'order_1' } });
@@ -106,6 +106,14 @@ test('staff service maps unknown failures and rejects malformed successful respo
   }));
   await assert.rejects(
     staff.getCapabilities({ client: inconsistentCapabilityClient }),
+    error => error.code === 'STAFF_RESPONSE_INVALID'
+  );
+
+  const legacyStaffClient = { cloud: { callFunction: async () => success({
+    staffEnabled: true, canUseStaffWorkbench: true, role: 'staff'
+  }) } };
+  await assert.rejects(
+    staff.getCapabilities({ client: legacyStaffClient }),
     error => error.code === 'STAFF_RESPONSE_INVALID'
   );
 });

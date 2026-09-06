@@ -136,14 +136,14 @@ renderAuthoritativePaymentState(result);
 
 ### 1. Scope / Trigger
 
-- Apply whenever a customer requests a whole-order refund, staff reviews or retries it, the provider is queried or sends a notification, fulfillment is advanced, or refund state is rendered in the mini-program.
+- Apply whenever a customer requests a whole-order refund, an administrator reviews or retries it, the provider is queried or sends a notification, fulfillment is advanced, or refund state is rendered in the mini-program.
 - The refund aggregate is independent from the fulfillment status. Only a verified provider fact may complete a refund.
 
 ### 2. Signatures
 
 - `orderService({ action: 'refund.request', orderId, requestId, reason? })` creates or replays the owned refund request.
 - `orderService({ action: 'refund.detail', orderId })` returns the customer-safe refund DTO for an owned order.
-- `orderService({ action: 'refund.staffList', status?, cursor?, limit? })` returns a role-protected staff page.
+- `orderService({ action: 'refund.staffList', status?, cursor?, limit? })` returns a role-protected administrator page; the action name is retained for compatibility.
 - `orderService({ action: 'refund.review', refundId, decision: 'approve'|'reject', requestId, expectedVersion, reason? })` performs an actor-bound, optimistic-lock review.
 - `orderService({ action: 'refund.retry', refundId, requestId, expectedVersion })` retries a failed provider operation with the existing `outRefundNo`.
 - `orderService({ action: 'refund.query', refundId })` queries and transactionally converges a provider fact.
@@ -156,9 +156,9 @@ renderAuthoritativePaymentState(result);
 - A customer may request a refund only for an owned `PAID`, `BAKING`, `READY_FOR_PICKUP`, `SHIPPING`, or `FINISHED` order inside `REFUND_AFTER_SALES_DAYS`. Amount, currency, merchant, trade number, transaction ID, and ownership come from authoritative order/payment records.
 - `refunds.orderId` and `orders.refundId` form one transactionally validated link, and `orders.refundStatus` must equal `refunds.status` before any transition, point correction, audit, or outbox side effect. A broken link fails closed.
 - `outRefundNo` is canonical and stable across retries. Provider submission acceptance is not success; only a verified callback or query fact whose merchant, trade/refund numbers, transaction ID, amount, total, and currency all match may produce `SUCCEEDED`.
-- Duplicate notifications, queries, staff requests, and provider facts are idempotent. Staff idempotency includes the actor; provider convergence keys use the verified fact hash so identical facts do not advance version or duplicate audit/outbox effects.
+- Duplicate notifications, queries, administrator requests, and provider facts are idempotent. Administrator idempotency includes the actor; provider convergence keys use the verified fact hash so identical facts do not advance version or duplicate audit/outbox effects.
 - On success, reverse points only from one positive `order_award` ledger owned by the same user and order, using a unique `refund_correction` ledger. Missing, duplicate, foreign, or malformed award data is an audited no-op. Do not restore sales, cart items, or vouchers.
-- Public customer DTOs expose presentation state only and never provider IDs, merchant secrets, raw payloads, internal evidence hashes, staff notes, or security records. Page lifecycle/version guards discard stale refund responses and prevent overlapping refund/payment modals.
+- Public customer DTOs expose presentation state only and never provider IDs, merchant secrets, raw payloads, internal evidence hashes, administrator notes, or security records. Page lifecycle/version guards discard stale refund responses and prevent overlapping refund/payment modals.
 - Legacy order status `REFUND_REQUESTED` migrates to a paused request and never implies success. Refund amounts are positive integer cents.
 - Production creation requires `FEATURE_REFUND_ENABLED=true`, `WECHAT_REFUND_MODE=production`, a canonical HTTPS `WECHAT_REFUND_NOTIFY_URL`, valid `REFUND_AFTER_SALES_DAYS`, and the production WeChat Pay credentials defined in the payment scenario. Missing configuration fails closed; `WECHAT_REFUND_MODE=test` is test-only.
 
@@ -167,7 +167,7 @@ renderAuthoritativePaymentState(result);
 | Condition | Code / behavior |
 | --- | --- |
 | Refund feature disabled or production configuration invalid | `REFUND_DISABLED` / `REFUND_CONFIG_INVALID`; no refund/provider call |
-| Foreign customer order/refund or missing staff role | `REFUND_FORBIDDEN`; reveal no foreign resource details |
+| Foreign customer order/refund or missing unique administrator role | `REFUND_FORBIDDEN`; reveal no foreign resource details |
 | Ineligible fulfillment/payment state or expired window | `REFUND_NOT_ELIGIBLE` / `REFUND_WINDOW_EXPIRED` |
 | Existing refund for the same order | Same-key replay returns it; conflicting creation returns `REFUND_ALREADY_EXISTS` |
 | Version/state mismatch or broken order-refund link | `REFUND_STATE_CONFLICT`; no refund, points, audit, or outbox mutation |
@@ -179,7 +179,7 @@ renderAuthoritativePaymentState(result);
 
 ### 5. Good / Base / Bad Cases
 
-- Good: callback and staff query report the same verified success concurrently; one transaction marks both aggregates `SUCCEEDED`, corrects the original points once, and emits one audit/outbox result.
+- Good: callback and administrator query report the same verified success concurrently; one transaction marks both aggregates `SUCCEEDED`, corrects the original points once, and emits one audit/outbox result.
 - Base: provider submission is accepted but its result is not yet known; the refund remains `PROCESSING`, fulfillment stays paused, and later query converges it.
 - Bad: trust client money, mark success from HTTP acceptance, allocate a new refund number on retry, let a broken aggregate link mutate points, or treat legacy `REFUND_REQUESTED` as completed.
 
@@ -190,7 +190,7 @@ renderAuthoritativePaymentState(result);
 - Assert callback/query races, repeated fact hashes, terminal monotonicity, provider timeout/unknown/failure mapping, and exactly-once history/audit/outbox effects.
 - Assert merchant/trade/refund/transaction/amount/total/currency mismatch, signature/timestamp/AES/response tampering, redacted security records, and broken aggregate links fail closed.
 - Assert points correction requires a unique positive award for the same user/order and otherwise performs an auditable no-op without restoring sales, carts, or vouchers.
-- Assert customer DTO redaction, role-protected staff APIs, lifecycle stale-response guards, migration of legacy refund states, indexes, and production configuration fail-closed behavior.
+- Assert customer DTO redaction, role-protected administrator APIs, lifecycle stale-response guards, migration of legacy refund states, indexes, and production configuration fail-closed behavior.
 
 ### 7. Wrong vs Correct
 
@@ -212,50 +212,50 @@ const fact = await queryOrVerifyNotification(refund.outRefundNo);
 await convergeVerifiedRefundFactTransactionally(refund._id, fact);
 ```
 
-## Scenario: Staff fulfillment workbench
+## Scenario: Administrator operations workbench
 
 ### 1. Scope / Trigger
 
-- Apply when exposing staff capability discovery, staff order list/detail, fulfillment advancement, or the existing staff refund actions in the mini-program.
-- Customer ownership, staff authorization, and verified payment-provider callbacks are separate trust boundaries; never reuse one boundary's authorization result for another.
+- Apply when exposing operations-workbench capability discovery, administrator order list/detail, fulfillment advancement, or the existing compatible `staff.*` and `refund.staffList` actions in the mini-program.
+- Customer ownership, administrator authorization, and verified payment-provider callbacks are separate trust boundaries; never reuse one boundary's authorization result for another.
 
 ### 2. Signatures
 
-- `orderService({ action: 'staff.capabilities' })` returns `{ staffEnabled, canUseStaffWorkbench, role: 'staff'|'admin'|null }`.
+- `orderService({ action: 'staff.capabilities' })` returns `{ staffEnabled, canUseStaffWorkbench, role: 'admin'|null }`; legacy `staff` records receive no capability.
 - `orderService({ action: 'staff.orderList', status?, cursor?, pageSize? })` returns `{ orders, hasMore, nextCursor }`.
 - `orderService({ action: 'staff.orderDetail', orderId })` returns `{ order }` with the fulfillment-only detail projection.
 - `orderService({ action: 'staff.orderAdvance', orderId, requestId, expectedVersion })` returns `{ order, idempotent }`.
-- Existing `refund.staffList`, `refund.review`, and `refund.retry` actions pass through the same outer staff guard; `refund.query` and provider convergence do not.
-- `orders` staff queries use `(updatedAt DESC, _id DESC)` and, when filtered, `(status ASC, updatedAt DESC, _id DESC)`.
+- Existing `refund.staffList`, `refund.review`, and `refund.retry` actions pass through the same outer administrator guard; `refund.query` and provider convergence do not.
+- `orders` administrator queries use `(updatedAt DESC, _id DESC)` and, when filtered, `(status ASC, updatedAt DESC, _id DESC)`.
 
 ### 3. Contracts
 
-- Staff identity comes only from the trusted cloud context. Reject event fields `_openid`, `openid`, `OPENID`, `role`, `isAdmin`, or `actor`, and record only redacted security evidence.
-- Authorization requires exactly one `roles` record for the current openid whose role is `staff` or `admin`. `FEATURE_STAFF_ENABLED` must equal the literal string `true`; missing or false fails closed.
-- Capability discovery does not reveal the feature flag to a non-staff caller: it returns all capabilities false and `role: null`. For staff, authorization checks role before returning `STAFF_DISABLED`.
+- Administrator identity comes only from the trusted cloud context. Reject event fields `_openid`, `openid`, `OPENID`, `role`, `isAdmin`, or `actor`, and record only redacted security evidence.
+- Authorization requires exactly one `roles` record for the current openid whose role is `admin`. `FEATURE_STAFF_ENABLED` must equal the literal string `true`; missing or false fails closed.
+- Capability discovery does not reveal the feature flag to a non-admin caller: it returns all capabilities false and `role: null`. For an administrator, authorization checks the unique role before returning the compatible `STAFF_DISABLED` code.
 - List cursors bind the status filter and the complete descending sort key. Summary DTOs exclude address, phone, coordinates, openid, payment payloads, and internal audit fields. Detail DTOs add only item details and fulfillment-required receiver name, phone, and formatted address.
 - The client never submits the next status. The server derives it from authoritative `fulfillmentType + status`, rereads the order in a transaction, compares `expectedVersion`, increments the version, and writes history, notification intent, idempotency evidence, and audit exactly once.
-- Staff advancement idempotency is bound to actor plus `requestId`; a replay returns the original transition result even if the order advanced again later. `REQUESTED`, `PROCESSING`, `FAILED`, and `SUCCEEDED` refund states block advancement. Completing fulfillment does not increment sales again.
+- Administrator advancement idempotency is bound to actor plus `requestId`; a replay returns the original transition result even if the order advanced again later. `REQUESTED`, `PROCESSING`, `FAILED`, and `SUCCEEDED` refund states block advancement. Completing fulfillment does not increment sales again.
 - The hidden workbench entry is rendered only after a current capability response. Hide/unload, a newer capability request, or access revocation invalidates pending page actions and clears fulfillment PII; stale responses cannot mutate the new session.
 
 ### 4. Validation & Error Matrix
 
 | Condition | Code / behavior |
 | --- | --- |
-| Missing, duplicate, unsupported, or forged staff identity | `STAFF_FORBIDDEN`; no resource details or feature state disclosed |
-| Staff feature unset or disabled after valid role lookup | `STAFF_DISABLED`; no staff write occurs |
+| Missing, duplicate, unsupported, or forged administrator identity | `STAFF_FORBIDDEN`; no resource details or feature state disclosed |
+| Workbench feature unset or disabled after valid role lookup | `STAFF_DISABLED`; no administrator write occurs |
 | Invalid page size/status or client-supplied target status | `INVALID_ARGUMENT` |
 | Malformed cursor or cursor reused with another filter | `INVALID_CURSOR`; restart the list |
-| Missing staff order | `STAFF_ORDER_NOT_FOUND`; database transport errors propagate instead of masquerading as not-found |
+| Missing order in an administrator request | `STAFF_ORDER_NOT_FOUND`; database transport errors propagate instead of masquerading as not-found |
 | Version mismatch, illegal transition, or blocking refund state | `STAFF_ORDER_STATE_CONFLICT`; transaction has no partial effects |
 | Same actor and request ID replay | Return the original result with `idempotent: true`; no duplicate effects |
 | Role revoked while the page is open | Next capability/action fails closed; hide the entry, exit the workbench, clear detail PII |
 
 ### 5. Good / Base / Bad Cases
 
-- Good: a staff member advances a delivery order with the current version; one transaction updates status/history/version and emits one notification and audit record.
+- Good: an administrator advances a delivery order with the current version; one transaction updates status/history/version and emits one notification and audit record.
 - Base: the same actor retries the same request after a timeout and receives the first transition result without another status change.
-- Bad: trust `event.role` or `event.nextStatus`, expose full addresses in list rows, reveal a disabled staff feature to customers, gate provider callbacks with the staff flag, or let a stale action response repopulate cleared PII.
+- Bad: trust `event.role` or `event.nextStatus`, expose full addresses in list rows, reveal a disabled workbench feature to customers, gate provider callbacks with the workbench flag, or let a stale action response repopulate cleared PII.
 
 ### 6. Tests Required
 
@@ -263,7 +263,7 @@ await convergeVerifiedRefundFactTransactionally(refund._id, fact);
 - Assert both pickup and delivery transition paths, server-derived next status, optimistic conflict, every blocking refund state, actor-bound replay after later transitions, and exactly-once history/notification/audit effects without another sales increment.
 - Assert stable filtered/unfiltered cursor paging, cursor/filter binding, database error propagation, summary/detail DTO allowlists, and index declaration/deployment-manifest parity.
 - Assert service response validation, hidden-entry capability races, four remote states, deduplicated pagination, access revocation, action epoch invalidation, and detail PII cleanup on hide/unload.
-- Before production, verify customer/staff/admin roles, flag on/off, both fulfillment paths, refund actions, and role revocation in WeChat Developer Tools; create the declared CloudBase indexes and enable the feature only as an explicitly authorized rollout step.
+- Before production, verify customer/admin roles, legacy staff denial, flag on/off, both fulfillment paths, refund actions, and role revocation in WeChat Developer Tools; create the declared CloudBase indexes and enable the feature only as an explicitly authorized rollout step.
 
 ### 7. Wrong vs Correct
 

@@ -92,8 +92,8 @@ function createRefundService(options) {
   async function roleFor(openid) {
     const result = await db.collection('roles').where({ _openid: openid }).limit(2).get();
     const rows = result.data || [];
-    if (rows.length !== 1 || !['staff', 'admin'].includes(rows[0].role)) {
-      throw fail('REFUND_FORBIDDEN', 'This refund action requires a staff role');
+    if (rows.length !== 1 || rows[0].role !== 'admin') {
+      throw fail('REFUND_FORBIDDEN', 'This refund action requires an admin role');
     }
     return rows[0].role;
   }

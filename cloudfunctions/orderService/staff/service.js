@@ -93,7 +93,7 @@ function createStaffService(options) {
     const role = await roleFor(openid);
     if (!role) {
       await recordSecurity('STAFF_FORBIDDEN', event, openid, event.orderId || event.refundId);
-      throw fail('STAFF_FORBIDDEN', 'This action requires a unique staff or admin role');
+      throw fail('STAFF_FORBIDDEN', 'This action requires a unique admin role');
     }
     if (!featureEnabled()) throw fail('STAFF_DISABLED', 'The staff workbench is disabled');
     return { role, actorHash: actorHash(openid) };

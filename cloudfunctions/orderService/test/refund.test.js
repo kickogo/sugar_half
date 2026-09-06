@@ -32,8 +32,8 @@ function fixture(overrides = {}) {
   };
   const cloud = createFakeCloud({
     orders: [order], payment_attempts: [payment], refunds: [],
-    roles: [
-      { _id: 'role-staff', _openid: 'staff-a', role: 'staff' },
+    roles: overrides.roles || [
+      { _id: 'role-admin-for-staff-path', _openid: 'staff-a', role: 'admin' },
       { _id: 'role-admin', _openid: 'admin-a', role: 'admin' }
     ],
     users: overrides.users || [], score_ledgers: overrides.scoreLedgers || [],
@@ -353,4 +353,7 @@ test('staff APIs ignore event identity and require exactly one trusted role', as
   assert.equal(page.refunds.length, 1);
   assert.equal(page.refunds[0].outTradeNo, undefined);
   assert.equal(page.refunds[0].version, 1);
+
+  const legacy = fixture({ roles: [{ _id: 'legacy-staff', _openid: 'staff-a', role: 'staff' }] });
+  await expectCode(legacy.service.staffList({}, 'staff-a'), 'REFUND_FORBIDDEN');
 });

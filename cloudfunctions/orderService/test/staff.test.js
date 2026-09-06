@@ -52,7 +52,7 @@ function order(overrides = {}) {
 function fixture(overrides = {}) {
   let clock = overrides.now || 1000;
   const initial = {
-    roles: overrides.roles || [{ _id: 'role-staff-a', _openid: 'staff-a', role: 'staff' }],
+    roles: overrides.roles || [{ _id: 'role-admin-a', _openid: 'staff-a', role: 'admin' }],
     orders: overrides.orders || [order()],
     idempotency_records: [],
     order_notifications: [],
@@ -114,6 +114,14 @@ test('capabilities and protected operations require exactly one trusted role bef
     staffEnabled: true, canUseStaffWorkbench: true, role: 'admin'
   });
 
+  const legacyStaff = fixture({
+    roles: [{ _id: 'role-staff-a', _openid: 'staff-a', role: 'staff' }]
+  });
+  assert.deepEqual(await legacyStaff.service.capabilities({ action: 'staff.capabilities' }, 'staff-a'), {
+    staffEnabled: false, canUseStaffWorkbench: false, role: null
+  });
+  await expectCode(legacyStaff.service.orderList({ action: 'staff.orderList' }, 'staff-a'), 'STAFF_FORBIDDEN');
+
   const duplicate = fixture({
     roles: [
       { _id: 'role-1', _openid: 'staff-a', role: 'staff' },
@@ -125,7 +133,7 @@ test('capabilities and protected operations require exactly one trusted role bef
   const disabled = fixture({ enabled: 'false' });
   await expectCode(disabled.service.orderList({ action: 'staff.orderList' }, 'staff-a'), 'STAFF_DISABLED');
   assert.deepEqual(await disabled.service.capabilities({ action: 'staff.capabilities' }, 'staff-a'), {
-    staffEnabled: false, canUseStaffWorkbench: false, role: 'staff'
+    staffEnabled: false, canUseStaffWorkbench: false, role: 'admin'
   });
 });
 
@@ -259,8 +267,8 @@ test('delivery advancement, actor idempotency boundary and conflicts fail closed
 
   const otherActor = fixture({
     roles: [
-      { _id: 'role-a', _openid: 'staff-a', role: 'staff' },
-      { _id: 'role-b', _openid: 'staff-b', role: 'staff' }
+      { _id: 'role-a', _openid: 'staff-a', role: 'admin' },
+      { _id: 'role-b', _openid: 'staff-b', role: 'admin' }
     ]
   });
   await otherActor.service.orderAdvance(advanceEvent(), 'staff-a');
@@ -322,14 +330,14 @@ test('index routes staff actions and only feature-gates manual refund operations
   process.env.FEATURE_STAFF_ENABLED = 'false';
   try {
     const cloud = createFakeCloud({
-      roles: [{ _id: 'role-staff-a', _openid: 'staff-a', role: 'staff' }],
+      roles: [{ _id: 'role-admin-a', _openid: 'staff-a', role: 'admin' }],
       orders: [order()], refunds: [], security_events: [], audit_events: [], idempotency_records: [],
       order_notifications: []
     }, { openid: 'staff-a' });
     const service = requireWithCloud(path.resolve(__dirname, '../index.js'), cloud);
     const capabilities = await service.main({ action: 'staff.capabilities' });
     assert.deepEqual(capabilities.data, {
-      staffEnabled: false, canUseStaffWorkbench: false, role: 'staff'
+      staffEnabled: false, canUseStaffWorkbench: false, role: 'admin'
     });
 
     const list = await service.main({ action: 'staff.orderList' });

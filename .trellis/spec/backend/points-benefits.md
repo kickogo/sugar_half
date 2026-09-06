@@ -15,7 +15,7 @@
 
 `benefitService({ action: 'listStore' | 'listBenefits' | 'redeem' | 'redeemBenefit' | 'adjust', ... })`.
 
-`redeem` requires a valid `scoreItemId` and bounded `requestId`; it returns a benefit code, remaining integer balance, status, and expiry. `redeemBenefit` requires an admin/staff operator and a benefit code. `adjust` requires an admin, target openid, non-zero bounded integer delta, and an audit reason.
+`redeem` requires a valid `scoreItemId` and bounded `requestId`; it returns a benefit code, remaining integer balance, status, and expiry. `redeemBenefit` requires an administrator and a benefit code. `adjust` requires an administrator, target openid, non-zero bounded integer delta, and an audit reason.
 
 ## Invariants
 
@@ -24,7 +24,7 @@
 3. Ownership is taken from `cloud.getWXContext().OPENID`; event-provided openids are ignored. Benefit lists are owner-scoped.
 4. A benefit is redeemable only while effectively `ACTIVE` and before `expiresAt`; successful redemption changes it to `USED`. Concurrent redemption must be rejected by a conditional update/transaction conflict.
 5. Expiry defaults to 30 days when the store item has no future expiry. Status is evaluated lazily as `EXPIRED` for reads.
-6. Roles are enforced server-side: staff may redeem benefits; only admins may adjust scores. Logs contain hashed operator identifiers, never raw openids.
+6. Roles are enforced server-side: both benefit redemption and score adjustment require exactly one trusted `roles` record whose role is `admin`. Legacy `staff`, customer, missing, or duplicate role records fail closed. Logs contain hashed administrator identifiers, never raw openids.
 
 ## Error contract
 
@@ -38,7 +38,7 @@ Bad: trust a client-supplied balance, decrement stock outside the transaction, o
 
 ## Verification
 
-Unit tests cover normalization, request IDs, expiry, and adjustment validation. Before release run `npm test`, `node --check` for changed functions, JSON parsing for new schemas, and a CloudBase/real-device smoke test covering duplicate redemption, insufficient points, stock exhaustion, staff/admin roles, and cross-account isolation.
+Unit tests cover normalization, request IDs, expiry, adjustment validation, and the unique administrator role boundary. Before release run `npm test`, `node --check` for changed functions, JSON parsing for new schemas, and a CloudBase/real-device smoke test covering duplicate redemption, insufficient points, stock exhaustion, customer/admin/legacy-staff roles, duplicate role records, and cross-account isolation.
 
 ## Scenario: 已兑权益稳定分页与复合索引
 

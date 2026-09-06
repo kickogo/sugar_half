@@ -1,0 +1,5 @@
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"检查页面视觉、状态、适配与微信开发者工具验证"}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"检查身份、输入、错误、日志和测试门禁"}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"核对 admin-only 授权与既有履约/退款行为不退化"}
+{"file":".trellis/spec/backend/public-content-compliance.md","reason":"核对公示内容维护仍严格限制管理员"}
+{"file":".trellis/tasks/09-06-operations-workbench-shell/research/current-state.md","reason":"按已调查影响面检查遗漏和兼容性"}

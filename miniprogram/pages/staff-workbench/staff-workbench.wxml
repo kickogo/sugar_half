@@ -1,7 +1,7 @@
 <view class="workbench safe-area-bottom">
   <view class="workbench-header">
     <view>
-      <text class="workbench-title">员工履约工作台</text>
+      <text class="workbench-title">运营工作台</text>
       <text class="workbench-subtitle" wx:if="{{roleLabel}}">当前身份：{{roleLabel}}</text>
     </view>
     <view class="capability-dot {{authorized ? 'online' : ''}}"></view>
@@ -17,7 +17,13 @@
   </view>
 
   <block wx:if="{{authorized}}">
-    <view wx:if="{{canManagePublicContent}}" class="content-admin-entry clickable" bindtap="onPublicContentTap"><view><text class="content-admin-title">公示内容维护</text><text class="content-admin-note">维护下单须知与经营证照</text></view><text>›</text></view>
+    <view class="module-grid">
+      <view wx:for="{{modules}}" wx:key="key" class="module-card clickable" data-key="{{item.key}}" bindtap="onModuleTap">
+        <text class="module-icon">{{item.icon}}</text>
+        <text class="module-name">{{item.name}}</text>
+        <text class="module-note">{{item.note}}</text>
+      </view>
+    </view>
     <view class="workbench-tabs">
       <button class="tab-button clickable {{activeTab === 'orders' ? 'active' : ''}}" data-tab="orders" bindtap="onTabTap">订单履约</button>
       <button class="tab-button clickable {{activeTab === 'refunds' ? 'active' : ''}}" data-tab="refunds" bindtap="onTabTap">退款处理</button>

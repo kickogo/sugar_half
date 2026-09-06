@@ -32,6 +32,10 @@ test('customer service uses native contact and unfulfilled membership claims are
 });
 
 test('administrator maintenance entry is capability-gated', () => {
-  assert.match(read('miniprogram/pages/staff-workbench/staff-workbench.wxml'), /wx:if="{{canManagePublicContent}}"/);
-  assert.match(read('miniprogram/pages/staff-workbench/staff-workbench.js'), /capability\.role === 'admin'/);
+  const markup = read('miniprogram/pages/staff-workbench/staff-workbench.wxml');
+  const script = read('miniprogram/pages/staff-workbench/staff-workbench.js');
+  assert.match(markup, /wx:if="{{authorized}}"/);
+  assert.match(markup, /data-key="{{item\.key}}"/);
+  assert.match(script, /content: '\/pages\/public-content-admin\/public-content-admin'/);
+  assert.match(script, /capability\.role !== 'admin'/);
 });

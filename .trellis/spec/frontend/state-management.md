@@ -86,3 +86,68 @@ this.setData({ goods: response.items, cursor: response.nextCursor });
 ## 商品数据源
 
 `goods` 集合是唯一商品源。首页只查询推荐投影，商品页通过服务端分类、搜索和游标分页读取；页面不得维护可购买的静态商品或规格兜底，避免名称、价格、规格和图片漂移。
+
+## Scenario: Protected operations pages
+
+### 1. Scope / Trigger
+
+- Apply to the operations workbench and every page reachable only by an administrator, including placeholder modules that do not yet perform writes.
+
+### 2. Signatures
+
+- `staffService.getCapabilities()` is the client capability source and succeeds only with `canUseStaffWorkbench: true` and `role: 'admin'`.
+- A protected page owns `capabilityState`, `capabilityError`, `authorized`, an active flag, and a monotonically increasing capability sequence.
+
+### 3. Contracts
+
+- Entry visibility is only a convenience; every protected page revalidates capability on direct load and on later `onShow` events.
+- `onHide`, `onUnload`, access revocation, and a newer capability request invalidate older responses and clear protected page state.
+- A stale success or failure cannot restore authorization, content, or sensitive fulfillment data after the page becomes inactive.
+- Authorization failure exits to the previous page, with `/pages/my/my` as the safe tab fallback. A transient failure renders an error and retry action without granting access.
+- Placeholder modules may describe their future purpose, but must not issue business write requests until their server-authoritative contracts are implemented.
+
+### 4. Validation & Error Matrix
+
+| Condition | Page behavior |
+| --- | --- |
+| Unique current administrator capability | render protected content |
+| Customer, legacy `staff`, missing/duplicate role, or revoked administrator | clear protected state, show a safe message, and exit |
+| Capability transport failure | remain unauthorized and expose retry |
+| Older request resolves after hide, unload, or a newer request | ignore the response |
+| Direct route access without a valid capability | never render protected content |
+
+### 5. Good / Base / Bad Cases
+
+- Good: an administrator returns from another page, capability is revalidated, and a revoked role causes immediate cleanup and exit.
+- Base: a current administrator opens a placeholder module and sees its read-only construction state.
+- Bad: rely only on the hidden profile entry, cache authorization for the page lifetime, or let an obsolete response repopulate protected state.
+
+### 6. Tests Required
+
+- Assert direct access, first load, later `onShow`, retry, hide, unload, revocation, safe exit, and stale success/failure isolation.
+- Assert ordinary users and legacy `staff` never receive the entry or render protected module content.
+- Assert placeholder modules make no business write calls and their back path works.
+- Verify administrator visibility, ordinary-user invisibility, direct-route rejection, revocation, and return paths in WeChat Developer Tools before release.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```js
+onLoad() {
+  this.setData({ authorized: true });
+}
+```
+
+#### Correct
+
+```js
+const sequence = ++this._capabilitySequence;
+const capability = await staffService.getCapabilities();
+if (!this._pageActive || sequence !== this._capabilitySequence) return;
+if (capability.role !== 'admin' || !capability.canUseStaffWorkbench) {
+  this.revokeAndExit();
+  return;
+}
+this.setData({ authorized: true });
+```

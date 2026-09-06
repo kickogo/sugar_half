@@ -1,0 +1,9 @@
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"确保客户端入口、云端权限、角色数据与展示形成完整闭环"}
+{"file":".trellis/spec/frontend/index.md","reason":"遵循原生微信小程序页面组织和前端规范入口"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"保持权限四态、生命周期刷新和过期响应隔离"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"保持现有视觉 token、可点击区域和微信端验收要求"}
+{"file":".trellis/spec/backend/index.md","reason":"遵循 CloudBase 后端边界和规范入口"}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"维护工作台授权、撤权、履约与退款既有合同"}
+{"file":".trellis/spec/backend/public-content-compliance.md","reason":"复用管理员公示内容维护并保持 admin-only 合同"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"保持权限失败的稳定响应与安全提示"}
+{"file":".trellis/tasks/09-06-operations-workbench-shell/research/current-state.md","reason":"提供现有入口、角色判断、路由和测试影响面调查"}

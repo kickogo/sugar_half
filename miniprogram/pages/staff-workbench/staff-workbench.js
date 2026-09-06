@@ -22,6 +22,12 @@ const REFUND_STATUS_LABELS = Object.freeze({
 });
 
 const BLOCKING_REFUNDS = Object.freeze(['REQUESTED', 'PROCESSING', 'FAILED', 'SUCCEEDED']);
+const MODULE_ROUTES = Object.freeze({
+  products: '/pages/product-management/product-management',
+  content: '/pages/public-content-admin/public-content-admin',
+  store: '/pages/store-settings/store-settings',
+  admins: '/pages/admin-management/admin-management'
+});
 
 function money(cents) {
   return Number.isSafeInteger(cents) ? `¥${(cents / 100).toFixed(2)}` : '--';
@@ -128,7 +134,13 @@ Page({
     capabilityError: '',
     authorized: false,
     roleLabel: '',
-    canManagePublicContent: false,
+    modules: [
+      { key: 'orders', name: '订单履约', note: '处理制作、配送与退款', icon: '📦' },
+      { key: 'products', name: '商品管理', note: '维护蛋糕款式与规格', icon: '🎂' },
+      { key: 'content', name: '内容管理', note: '维护下单须知与经营证照', icon: '📝' },
+      { key: 'store', name: '门店设置', note: '维护门店与履约配置', icon: '🏪' },
+      { key: 'admins', name: '管理员管理', note: '维护运营权限', icon: '👥' }
+    ],
     activeTab: 'orders',
     orderFilters: [
       { key: 'all', status: '', label: '全部' },
@@ -202,18 +214,7 @@ Page({
   deactivatePage() {
     this._pageActive = false;
     this._capabilitySequence += 1;
-    this._orderSequence += 1;
-    this._refundSequence += 1;
-    this._detailSequence += 1;
-    this._actionSequence += 1;
-    this.setData({
-      detailOpen: false,
-      detailOrderId: '',
-      detailState: 'idle',
-      detailError: '',
-      orderDetail: null,
-      actionSubmitting: false
-    });
+    this.clearProtectedData({ capabilityState: 'idle', capabilityError: '' });
   },
 
   checkCapabilities() {
@@ -221,16 +222,15 @@ Page({
     this.clearProtectedData({ capabilityState: 'loading', capabilityError: '' });
     return staffService.getCapabilities().then(capability => {
       if (!this._pageActive || sequence !== this._capabilitySequence) return;
-      if (!capability.canUseStaffWorkbench) {
-        this.revokeAndExit('员工工作台已不可用');
+      if (!capability.canUseStaffWorkbench || capability.role !== 'admin') {
+        this.revokeAndExit('运营工作台已不可用');
         return;
       }
       this.setData({
         capabilityState: 'success',
         capabilityError: '',
         authorized: true,
-        roleLabel: capability.role === 'admin' ? '管理员' : '员工',
-        canManagePublicContent: capability.role === 'admin'
+        roleLabel: '管理员'
       });
       if (this.data.activeTab === 'refunds') this.loadRefunds(true);
       else this.loadOrders(true);
@@ -255,7 +255,6 @@ Page({
     this.setData({
       authorized: false,
       roleLabel: '',
-      canManagePublicContent: false,
       orderState: 'idle',
       orderError: '',
       orderLoadMoreError: '',
@@ -282,7 +281,7 @@ Page({
 
   revokeAndExit(message) {
     this.clearProtectedData({ capabilityState: 'error', capabilityError: message || '' });
-    wx.showToast({ title: message || '无法访问员工工作台', icon: 'none' });
+    wx.showToast({ title: message || '无法访问运营工作台', icon: 'none' });
     wx.navigateBack({
       delta: 1,
       fail: () => wx.switchTab({ url: '/pages/my/my' })
@@ -294,8 +293,16 @@ Page({
     this.checkCapabilities();
   },
 
-  onPublicContentTap() {
-    if (this.data.canManagePublicContent) wx.navigateTo({ url: '/pages/public-content-admin/public-content-admin' });
+  onModuleTap(event) {
+    if (!this.data.authorized) return;
+    const key = event.currentTarget.dataset.key;
+    if (key === 'orders') {
+      this.setData({ activeTab: 'orders' });
+      this.loadOrders(true);
+      return;
+    }
+    const url = MODULE_ROUTES[key];
+    if (url) wx.navigateTo({ url });
   },
 
   onTabTap(event) {

@@ -1,0 +1,33 @@
+{
+  "id": "operations-workbench-shell",
+  "name": "operations-workbench-shell",
+  "title": "搭建运营工作台框架",
+  "description": "将现有员工履约工作台升级为仅管理员可见的运营工作台框架。",
+  "status": "in_progress",
+  "dev_type": "feature",
+  "scope": "cross-layer",
+  "package": "root",
+  "priority": "P2",
+  "creator": "mango",
+  "assignee": "mango",
+  "createdAt": "2026-09-06",
+  "completedAt": null,
+  "branch": null,
+  "base_branch": "master",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    "miniprogram/pages/my",
+    "miniprogram/pages/staff-workbench",
+    "miniprogram/pages/public-content-admin",
+    "miniprogram/services/staff.js",
+    "cloudfunctions/orderService/staff",
+    "config/roles.schema.json"
+  ],
+  "notes": "保留现有 staff-workbench 路由和 staff.* API 作为内部兼容名称；产品角色只保留用户和管理员。",
+  "meta": {}
+}

@@ -21,7 +21,7 @@ function deferred() {
 
 function baseService(overrides = {}) {
   return {
-    getCapabilities: async () => ({ staffEnabled: true, canUseStaffWorkbench: true, role: 'staff' }),
+    getCapabilities: async () => ({ staffEnabled: true, canUseStaffWorkbench: true, role: 'admin' }),
     listOrders: async () => ({ orders: [], hasMore: false, nextCursor: null }),
     getOrderDetail: async () => ({ orderId: 'order_1' }),
     advanceOrder: async () => ({ order: orderSummary(), idempotent: false }),
@@ -108,7 +108,7 @@ test('my page capability refresh discards stale results and fails closed', async
   second.resolve({ staffEnabled: true, canUseStaffWorkbench: true, role: 'admin' });
   await flush();
   assert.equal(page.data.canUseStaffWorkbench, true);
-  assert.equal(page.data.staffRoleLabel, '管理员');
+  assert.equal(page.data.operationsRoleLabel, '管理员');
 
   first.resolve({ staffEnabled: true, canUseStaffWorkbench: false, role: null });
   await flush();
@@ -119,7 +119,7 @@ test('my page capability refresh discards stale results and fails closed', async
   third.reject(new Error('network unavailable'));
   await flush();
   assert.equal(page.data.canUseStaffWorkbench, false);
-  assert.equal(page.data.staffRoleLabel, '');
+  assert.equal(page.data.operationsRoleLabel, '');
 });
 
 test('workbench keeps remote states and deduplicates cursor pages by order id', async () => {
@@ -170,7 +170,7 @@ test('workbench clears protected state while capabilities are being revalidated'
       getCapabilities() {
         capabilityCalls += 1;
         return capabilityCalls === 1
-          ? Promise.resolve({ staffEnabled: true, canUseStaffWorkbench: true, role: 'staff' })
+          ? Promise.resolve({ staffEnabled: true, canUseStaffWorkbench: true, role: 'admin' })
           : revalidation.promise;
       },
       listOrders: async () => ({ orders: [orderSummary()], hasMore: false, nextCursor: null }),
@@ -199,7 +199,7 @@ test('workbench clears protected state while capabilities are being revalidated'
   page.onAdvanceOrder({ currentTarget: { dataset: { id: 'order_1' } } });
   assert.equal(advanceCalls, 0, 'stale authorization must not permit actions during revalidation');
 
-  revalidation.resolve({ staffEnabled: true, canUseStaffWorkbench: true, role: 'staff' });
+  revalidation.resolve({ staffEnabled: true, canUseStaffWorkbench: true, role: 'admin' });
   await flush();
   await flush();
   assert.equal(page.data.authorized, true);
@@ -342,7 +342,7 @@ test('old refund action denial cannot revoke a newly authorized page session', a
   assert.deepEqual(toasts, []);
 });
 
-test('workbench is a hidden non-tab route and the my-page entry is capability-gated', () => {
+test('operations workbench is a hidden non-tab route with five administrator modules', () => {
   const app = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/app.json'), 'utf8'));
   const myWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/my/my.wxml'), 'utf8');
   const workbenchWxml = fs.readFileSync(
@@ -350,12 +350,44 @@ test('workbench is a hidden non-tab route and the my-page entry is capability-ga
   );
 
   assert.ok(app.pages.includes('pages/staff-workbench/staff-workbench'));
+  for (const route of [
+    'pages/product-management/product-management',
+    'pages/store-settings/store-settings',
+    'pages/admin-management/admin-management'
+  ]) assert.ok(app.pages.includes(route));
   assert.equal(app.tabBar.list.some(item => item.pagePath === 'pages/staff-workbench/staff-workbench'), false);
   assert.match(myWxml, /wx:if="\{\{canUseStaffWorkbench\}\}"/);
+  assert.match(myWxml, /运营工作台/);
+  assert.doesNotMatch(myWxml, /员工履约工作台/);
+  assert.match(workbenchWxml, /wx:for="\{\{modules\}\}"/);
+  assert.match(workbenchWxml, /data-key="\{\{item\.key\}\}"/);
   assert.match(workbenchWxml, /orderState === 'loading'/);
   assert.match(workbenchWxml, /orderState === 'empty'/);
   assert.match(workbenchWxml, /orderState === 'error'/);
   assert.match(workbenchWxml, /orderState === 'success'/);
+});
+
+test('operations module navigation uses only the fixed route allowlist', async () => {
+  const navigated = [];
+  const page = loadPage(
+    'miniprogram/pages/staff-workbench/staff-workbench.js',
+    baseService(),
+    baseWx({ navigateTo: options => navigated.push(options.url) })
+  );
+  page.onLoad();
+  page.onShow();
+  await flush();
+  await flush();
+
+  for (const key of ['products', 'content', 'store', 'admins', 'not-allowed']) {
+    page.onModuleTap({ currentTarget: { dataset: { key } } });
+  }
+  assert.deepEqual(navigated, [
+    '/pages/product-management/product-management',
+    '/pages/public-content-admin/public-content-admin',
+    '/pages/store-settings/store-settings',
+    '/pages/admin-management/admin-management'
+  ]);
 });
 
 test.after(() => {

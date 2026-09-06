@@ -450,4 +450,41 @@ button[disabled] {
     flex-direction: column;
   }
 }
-.content-admin-entry{display:flex;align-items:center;justify-content:space-between;margin:0 24rpx 24rpx;padding:24rpx 28rpx;background:#fff;border-radius:18rpx;color:#7d5360}.content-admin-title,.content-admin-note{display:block}.content-admin-title{font-weight:600}.content-admin-note{font-size:24rpx;color:#9b8990;margin-top:6rpx}
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20rpx;
+  margin: 0 0 28rpx;
+}
+
+.module-card {
+  display: flex;
+  min-height: 180rpx;
+  padding: 24rpx;
+  flex-direction: column;
+  background: var(--white);
+  border-radius: var(--card-radius);
+  box-sizing: border-box;
+}
+
+.module-icon {
+  font-size: 36rpx;
+}
+
+.module-name {
+  margin-top: 14rpx;
+  color: var(--text-dark);
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.module-note {
+  margin-top: 8rpx;
+  color: var(--text-grey);
+  font-size: 22rpx;
+  line-height: 1.45;
+}
+
+.module-card:first-child {
+  border: 2rpx solid var(--active-red);
+}

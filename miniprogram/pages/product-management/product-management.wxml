@@ -1,0 +1,13 @@
+<view class="operations-shell safe-area-bottom">
+  <view class="state-card" wx:if="{{capabilityState === 'loading'}}"><text>正在校验管理员权限…</text></view>
+  <view class="state-card error" wx:elif="{{capabilityState === 'error'}}">
+    <text class="state-title">暂时无法进入</text><text class="state-copy">{{capabilityError}}</text>
+    <button class="secondary-button" bindtap="onRetry">重试校验</button>
+  </view>
+  <view class="shell-card" wx:elif="{{authorized}}">
+    <text class="shell-kicker">运营工作台</text><text class="shell-title">{{title}}</text>
+    <text class="shell-copy">{{description}}</text><view class="pending-badge">功能建设中</view>
+    <text class="security-note">当前页面不执行任何业务写入。</text>
+    <button class="primary-button" bindtap="onBack">返回运营工作台</button>
+  </view>
+</view>

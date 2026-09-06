@@ -1,9 +1,9 @@
 'use strict';
 
 const ERROR_MESSAGES = Object.freeze({
-  STAFF_FORBIDDEN: '你没有员工工作台权限',
-  STAFF_DISABLED: '员工工作台暂未开放',
-  REFUND_FORBIDDEN: '你没有员工退款处理权限',
+  STAFF_FORBIDDEN: '你没有运营工作台权限',
+  STAFF_DISABLED: '运营工作台暂未开放',
+  REFUND_FORBIDDEN: '你没有管理员退款处理权限',
   STAFF_ORDER_NOT_FOUND: '订单不存在或已不可访问',
   STAFF_ORDER_STATE_CONFLICT: '订单状态已变化，请刷新后重试',
   REFUND_DISABLED: '退款功能暂不可用',
@@ -20,7 +20,7 @@ const ERROR_MESSAGES = Object.freeze({
   INVALID_CURSOR: '列表已更新，请重新刷新',
   INVALID_ARGUMENT: '提交内容无效，请检查后重试',
   STAFF_RESPONSE_INVALID: '服务返回了无效数据，请稍后重试',
-  STAFF_SERVICE_ERROR: '员工服务暂时不可用，请稍后重试'
+  STAFF_SERVICE_ERROR: '运营服务暂时不可用，请稍后重试'
 });
 
 function serviceError(code, fallbackMessage) {
@@ -110,8 +110,8 @@ function createRequestId(prefix = 'staff') {
 async function getCapabilities(options = {}) {
   const data = assertObject(await call(options.client, { action: 'staff.capabilities' }));
   if (typeof data.staffEnabled !== 'boolean' || typeof data.canUseStaffWorkbench !== 'boolean'
-    || ![null, 'staff', 'admin'].includes(data.role)
-    || (data.canUseStaffWorkbench && (!data.staffEnabled || data.role === null))
+    || ![null, 'admin'].includes(data.role)
+    || (data.canUseStaffWorkbench && (!data.staffEnabled || data.role !== 'admin'))
     || (data.role === null && data.staffEnabled)) {
     throw serviceError('STAFF_RESPONSE_INVALID');
   }

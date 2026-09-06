@@ -20,7 +20,7 @@ Page({
   data: {
     backgroundUrl: '/image/banners/背景.png',
     canUseStaffWorkbench: false,
-    staffRoleLabel: '',
+    operationsRoleLabel: '',
     customerServicePhone: '',
     businessHours: '',
     profile: profileView(DEFAULT_PROFILE),
@@ -69,23 +69,21 @@ Page({
     this._pageActive = false;
     this._staffCapabilitySequence += 1;
     this._profileSequence += 1;
-    this.setData({ canUseStaffWorkbench: false, staffRoleLabel: '' });
+    this.setData({ canUseStaffWorkbench: false, operationsRoleLabel: '' });
   },
 
   loadStaffCapabilities: function() {
     const sequence = ++this._staffCapabilitySequence;
-    this.setData({ canUseStaffWorkbench: false, staffRoleLabel: '' });
+    this.setData({ canUseStaffWorkbench: false, operationsRoleLabel: '' });
     return staffService.getCapabilities().then(capability => {
       if (!this._pageActive || sequence !== this._staffCapabilitySequence) return;
       this.setData({
-        canUseStaffWorkbench: capability.canUseStaffWorkbench === true,
-        staffRoleLabel: capability.canUseStaffWorkbench
-          ? (capability.role === 'admin' ? '管理员' : '员工')
-          : ''
+        canUseStaffWorkbench: capability.canUseStaffWorkbench === true && capability.role === 'admin',
+        operationsRoleLabel: capability.canUseStaffWorkbench && capability.role === 'admin' ? '管理员' : ''
       });
     }).catch(() => {
       if (!this._pageActive || sequence !== this._staffCapabilitySequence) return;
-      this.setData({ canUseStaffWorkbench: false, staffRoleLabel: '' });
+      this.setData({ canUseStaffWorkbench: false, operationsRoleLabel: '' });
     });
   },
 

@@ -333,3 +333,24 @@ Deployed public content collections, indexes, cloud function, smoke checks, and 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 15: 实现运营工作台商品管理
+
+**Date**: 2026-09-06
+**Task**: 实现运营工作台商品管理
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+完成管理员商品列表、新增编辑、上下架、图片管理与顾客商品详情页；固定七类规格并复用购物车和立即购买链路；补充云函数、权限校验、测试、部署文档及后端商品目录规范。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `c9ee5e6` | (see git log) |
+
+### Status
+
+[OK] **Completed**

@@ -1,0 +1,25 @@
+<view class="detail-page safe-area-bottom">
+  <view class="state" wx:if="{{loading}}">正在加载商品…</view>
+  <view class="state error" wx:elif="{{loadError}}">
+    <text>{{loadError}}</text>
+    <button wx:if="{{!unavailable}}" bindtap="loadProduct">重新加载</button>
+    <button wx:else bindtap="onBackToGoods">返回点单</button>
+  </view>
+  <block wx:elif="{{product}}">
+    <view class="gallery">
+      <swiper class="product-swiper" autoplay="{{false}}" circular="{{false}}" bindchange="onSwiperChange">
+        <swiper-item wx:for="{{images}}" wx:key="*this"><image src="{{item}}" mode="aspectFill"></image></swiper-item>
+      </swiper>
+      <view class="indicator">{{currentImage + 1}} / {{images.length}}</view>
+    </view>
+    <view class="card product-copy"><text class="name">{{product.name}}</text><text class="base-price">¥{{product.priceText}} 起</text><text class="desc">{{product.desc}}</text></view>
+    <view class="card">
+      <view class="spec-section" wx:for="{{specSections}}" wx:for-item="section" wx:key="key">
+        <text class="section-title">{{section.label}}</text>
+        <view class="options"><view class="option {{selectedSpec[section.key] === option.name ? 'active' : ''}}" wx:for="{{specOptions[section.key]}}" wx:for-item="option" wx:key="name" data-spec="{{section.key}}" data-name="{{option.name}}" bindtap="onSpecOptionTap">{{option.name}}<text wx:if="{{option.priceDeltaCents > 0}}"> +¥{{option.price}}</text></view></view>
+      </view>
+      <view class="quantity"><text>数量</text><view><button data-delta="-1" bindtap="changeQuantity">−</button><text>{{quantity}}</text><button data-delta="1" bindtap="changeQuantity">＋</button></view></view>
+    </view>
+    <view class="buy-bar safe-area-bottom"><view class="summary"><text>¥{{totalPrice}}</text><text>{{currentSpecCore}}</text></view><button class="secondary" loading="{{submittingAction === 'cart'}}" bindtap="onAddCart" disabled="{{submittingAction || !canPurchase}}">加入购物车</button><button class="primary" loading="{{submittingAction === 'buy'}}" bindtap="onBuyNow" disabled="{{submittingAction || !canPurchase}}">立即购买</button></view>
+  </block>
+</view>

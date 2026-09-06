@@ -12,6 +12,8 @@
     "pages/order-detail/order-detail",
     "pages/staff-workbench/staff-workbench",
     "pages/product-management/product-management",
+    "pages/product-edit/product-edit",
+    "pages/goods-detail/goods-detail",
     "pages/store-settings/store-settings",
     "pages/admin-management/admin-management",
     "pages/order-notice/order-notice",

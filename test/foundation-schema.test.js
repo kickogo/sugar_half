@@ -6,7 +6,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const SCHEMAS = [
-  'orders', 'payment_attempts', 'refunds', 'benefits', 'users', 'roles', 'score_ledgers', 'addresses',
+  'goods', 'orders', 'payment_attempts', 'refunds', 'benefits', 'users', 'roles', 'score_ledgers', 'addresses',
   'account_deactivation_requests', 'idempotency_records', 'outbox', 'audit_events', 'security_events', 'public_config', 'scores_store', 'notices', 'licenses'
 ];
 

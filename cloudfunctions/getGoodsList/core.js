@@ -15,32 +15,42 @@ class CatalogError extends Error {
 }
 
 function toCents(value, legacyValue) {
-  const cents = Number.isSafeInteger(value) ? value : Math.round(legacyValue * 100);
+  const cents = Number.isSafeInteger(value) ? value : legacyValue * 100;
   if (!Number.isSafeInteger(cents) || cents < 0) throw new CatalogError('GOODS_UNAVAILABLE', '商品价格无效');
   return cents;
 }
 
 function normalizePricedOption(option) {
-  if (!option || typeof option.name !== 'string' || !option.name) throw new CatalogError('GOODS_UNAVAILABLE', '商品规格无效');
+  if (!option || typeof option !== 'object' || Array.isArray(option) ||
+      Object.keys(option).some(key => !['name', 'priceDeltaCents', 'price'].includes(key)) ||
+      typeof option.name !== 'string' || !option.name) throw new CatalogError('GOODS_UNAVAILABLE', '商品规格无效');
   const priceDeltaCents = toCents(option.priceDeltaCents, option.price || 0);
   return { name: option.name, priceDeltaCents, price: priceDeltaCents / 100 };
 }
 
 function normalizeSpecConfig(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) return null;
+  const actualKeys = Object.keys(config).sort();
+  const expectedKeys = [...SPEC_KEYS].sort();
+  if (actualKeys.length !== expectedKeys.length || actualKeys.some((key, index) => key !== expectedKeys[index])) return null;
   const result = {};
   for (const key of SPEC_KEYS) {
     if (!Array.isArray(config[key]) || config[key].length === 0) return null;
     result[key] = [];
+    const seen = new Set();
     for (const option of config[key]) {
       if (PRICED_SPEC_KEYS.has(key)) {
         try {
-          result[key].push(normalizePricedOption(option));
+          const normalized = normalizePricedOption(option);
+          if (seen.has(normalized.name)) return null;
+          seen.add(normalized.name);
+          result[key].push(normalized);
         } catch (_) {
           return null;
         }
       } else {
-        if (typeof option !== 'string' || !option) return null;
+        if (typeof option !== 'string' || !option || seen.has(option)) return null;
+        seen.add(option);
         result[key].push(option);
       }
     }

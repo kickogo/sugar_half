@@ -1,0 +1,7 @@
+{"file":".trellis/spec/frontend/state-management.md","reason":"检查管理和顾客页面四态、陈旧响应隔离、保护页撤权与重试"}
+{"file":".trellis/spec/frontend/component-guidelines.md","reason":"检查图片、列表 key、点击语义、安全区和共享组件边界"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"检查唯一管理员授权、白名单 DTO、整数分、固定规格、CAS、索引和交易权威性"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"检查稳定错误响应、事务失败无部分写入及客户端按钮状态恢复"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"回归商品管理修改在列表、详情、购物车和订单间的一致性"}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"检查规格与购买实现没有分叉或静态商品兜底"}
+{"file":".trellis/tasks/09-06-operations-product-management/research/current-product-contract.md","reason":"按已识别代码锚点验证实现范围和兼容边界"}

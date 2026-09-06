@@ -126,13 +126,13 @@ test('goods page refreshes the order mode when a cached tab is shown again', () 
 test('additional specification options remain selectable', () => {
   const page = loadPage('miniprogram/pages/goods/goods.js', {});
   page.data.currentItem = { priceCents: 1000 };
-  page.data.specOptions = {
+  page.data.specOptions = { ...specOptions,
     packaging: [
       { name: '普通包装', priceDeltaCents: 0 },
       { name: '礼盒', priceDeltaCents: 200 }
     ]
   };
-  page.data.selectedSpec = { packaging: '普通包装' };
+  page.data.selectedSpec = { ...selectedSpec, packaging: '普通包装' };
 
   page.onSpecOptionTap({ currentTarget: { dataset: { spec: 'packaging', name: '礼盒' } } });
 
@@ -147,6 +147,17 @@ test('goods specification footer binds both order actions', () => {
   assert.match(wxml, /bindtap="onConfirmAddToCart"/);
   assert.match(wxml, /bindtap="onBuyNow"/);
   assert.doesNotMatch(wxml, /最快今日可取|会员价|骑行约|promotion-row|促销/);
+});
+
+test('goods card opens detail while the specification shortcut stops bubbling', () => {
+  const navigations = [];
+  const page = loadPage('miniprogram/pages/goods/goods.js', { navigateTo: options => navigations.push(options) });
+  page.onGoodsTap({ currentTarget: { dataset: { id: 'goods id/1' } } });
+  assert.equal(navigations[0].url, '/pages/goods-detail/goods-detail?id=goods%20id%2F1');
+  const wxml = fs.readFileSync(path.join(root, 'miniprogram/pages/goods/goods.wxml'), 'utf8');
+  assert.match(wxml, /bindtap="onGoodsTap"/);
+  assert.match(wxml, /catchtap="onCartIconTap"/);
+  delete global.wx;
 });
 
 test('homepage omits redundant order-entry badges', () => {

@@ -1,0 +1,7 @@
+{"file":".trellis/spec/frontend/state-management.md","reason":"管理列表、保护页与商品详情必须遵循页面状态所有权、请求序号和撤权清理合同"}
+{"file":".trellis/spec/frontend/component-guidelines.md","reason":"规格编辑、图片槽位和详情交互需要遵循组件边界、事件与图片展示规范"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"商品单一数据源、整数分、固定规格、CAS、索引及交易服务端权威合同"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"新增云函数和页面需要稳定错误码、回滚与可重试反馈"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"覆盖表单到 goods、公共读取再到购物车和订单的完整数据流"}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"复用既有规格与交易链路，避免详情页产生第二套规则"}
+{"file":".trellis/tasks/09-06-operations-product-management/research/current-product-contract.md","reason":"记录现有商品、规格、上传和管理页面的代码证据锚点"}

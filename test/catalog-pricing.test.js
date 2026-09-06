@@ -52,6 +52,13 @@ test('cursor round trips and invalid cursors are rejected', () => {
   assert.throws(() => catalog.parseQuery({ keyword: 'cake\nall' }), { code: 'INVALID_QUERY' });
 });
 
+test('catalog DTO rejects legacy prices that cannot be represented exactly in cents', () => {
+  assert.throws(
+    () => catalog.normalizeGoods({ ...legacy, price: 1.234 }),
+    { code: 'GOODS_UNAVAILABLE' }
+  );
+});
+
 test('catalog DTO marks malformed specification configurations unavailable', () => {
   assert.equal(catalog.normalizeSpecConfig({ ...legacy.specConfig, size: ['6寸'] }), null);
   assert.equal(catalog.normalizeSpecConfig({ ...legacy.specConfig, filling: [{ name: '草莓' }] }), null);

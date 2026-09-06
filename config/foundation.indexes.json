@@ -7,6 +7,12 @@
     "notes": "创建唯一索引前按完整键分组；任何重复都停止该索引，不自动删除或合并记录。"
   },
   "indexes": [
+    { "collection": "goods", "name": "status_category_buyCount_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "category", "order": "asc" }, { "path": "buyCount", "order": "desc" }, { "path": "_id", "order": "asc" }] },
+    { "collection": "goods", "name": "status_recommend_buyCount_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "isRecommend", "order": "desc" }, { "path": "buyCount", "order": "desc" }, { "path": "_id", "order": "asc" }] },
+    { "collection": "goods", "name": "status_buyCount_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "buyCount", "order": "desc" }, { "path": "_id", "order": "asc" }] },
+    { "collection": "goods", "name": "status_createdAt_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "asc" }] },
+    { "collection": "goods", "name": "updated_id", "fields": [{ "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
+    { "collection": "goods", "name": "status_updated_id", "fields": [{ "path": "status", "order": "asc" }, { "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "orders", "name": "owner_request_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "requestId", "order": "asc" }], "unique": true },
     { "collection": "orders", "name": "owner_created_at", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "orders", "name": "status_expires_at", "fields": [{ "path": "status", "order": "asc" }, { "path": "expiresAt", "order": "asc" }] },

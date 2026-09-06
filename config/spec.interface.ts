@@ -3,19 +3,19 @@
 
 export interface SizeOption {
   name: string;  // e.g. "6寸 2-3人份"
-  price: number; // e.g. 0, 40, 80
+  price?: number; // 兼容旧读取投影；新写入只提交 priceDeltaCents
   priceDeltaCents: number; // 规格加价（分，主合同）
 }
 
 export interface PackagingOption {
   name: string;  // e.g. "礼盒", "保冷包"
-  price: number;
+  price?: number;
   priceDeltaCents: number;
 }
 
 export interface CreamOption {
   name: string;  // e.g. "无需增量", "加奶油1份"
-  price: number;
+  price?: number;
   priceDeltaCents: number;
 }
 

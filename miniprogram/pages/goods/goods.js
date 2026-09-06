@@ -1,73 +1,22 @@
 // pages/goods/goods.js
 
 const { STORAGE_KEYS } = require('../../constants/storage-keys');
-
-const SPEC_KEYS = ['size', 'filling', 'card', 'candle', 'mention', 'packaging', 'cream'];
-const PREFERRED_DEFAULTS = {
-  card: '不需要',
-  candle: '数字蜡烛',
-  mention: '不需要',
-  packaging: '礼盒',
-  cream: '无需增量'
-};
-
-function optionName(option) {
-  return typeof option === 'string' ? option : option && option.name;
-}
-
-function formatMoney(cents) {
-  return (cents / 100).toFixed(2);
-}
-
-function defaultSpec(specConfig) {
-  return SPEC_KEYS.reduce((result, key) => {
-    const options = specConfig && specConfig[key];
-    const preferred = PREFERRED_DEFAULTS[key];
-    const preferredOption = Array.isArray(options)
-      ? options.find(option => optionName(option) === preferred)
-      : null;
-    result[key] = optionName(preferredOption || (Array.isArray(options) ? options[0] : null)) || '';
-    return result;
-  }, {});
-}
-
-function isSelectableSpec(spec, specConfig) {
-  return Boolean(spec && specConfig && SPEC_KEYS.every(key => (
-    typeof spec[key] === 'string' &&
-    Array.isArray(specConfig[key]) &&
-    specConfig[key].some(option => optionName(option) === spec[key])
-  )));
-}
-
-function isSameSpec(left, right) {
-  return Boolean(left && right && SPEC_KEYS.every(key => left[key] === right[key]));
-}
+const {
+  SPEC_KEYS,
+  calculatePriceCents,
+  defaultSpec,
+  formatMoney,
+  formatSpecLines,
+  isSameSpec,
+  isSelectableSpec,
+  normalizeSpecOptions,
+  optionName
+} = require('../../utils/goods-spec');
 
 function responseResult(response) {
   return response && response.result && typeof response.result === 'object'
     ? response.result
     : null;
-}
-
-function normalizeSpecOptions(specConfig) {
-  return SPEC_KEYS.reduce((result, key) => {
-    const options = specConfig && Array.isArray(specConfig[key]) ? specConfig[key] : [];
-    result[key] = options.map(option => (
-      typeof option === 'string'
-        ? { name: option, price: 0, priceDeltaCents: 0 }
-        : option
-    ));
-    return result;
-  }, {});
-}
-
-function formatSpecLines(spec) {
-  return {
-    core: [spec.size, spec.filling].filter(Boolean).join(' · '),
-    extra: [spec.card, spec.candle, spec.mention, spec.packaging, spec.cream]
-      .filter(Boolean)
-      .join(' · ')
-  };
 }
 
 Page({
@@ -236,18 +185,15 @@ Page({
     const item = this.data.currentItem;
     if (!item) return;
     const { selectedSpec, specOptions } = this.data;
-    let totalCents = item.priceCents;
-    for (const key of ['size', 'packaging', 'cream']) {
-      const options = specOptions[key] || [];
-      const selected = options.find(option => optionName(option) === selectedSpec[key]);
-      if (selected && typeof selected === 'object') {
-        const delta = Number.isSafeInteger(selected.priceDeltaCents)
-          ? selected.priceDeltaCents
-          : Math.round((selected.price || 0) * 100);
-        totalCents += delta;
-      }
-    }
+    const totalCents = calculatePriceCents(item.priceCents, selectedSpec, specOptions);
+    if (!Number.isSafeInteger(totalCents) || totalCents < 0) return;
     this.setData({ totalPriceCents: totalCents, totalPrice: formatMoney(totalCents) });
+  },
+
+  onGoodsTap: function(e) {
+    const goodsId = e.currentTarget.dataset.id;
+    if (typeof goodsId !== 'string' || !goodsId) return;
+    wx.navigateTo({ url: `/pages/goods-detail/goods-detail?id=${encodeURIComponent(goodsId)}` });
   },
 
   onCloseSpecPopup: function() {

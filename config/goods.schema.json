@@ -1,113 +1,31 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "collectionName": "goods",
-  "description": "商品表",
+  "description": "商品表；商品内容由管理员服务维护",
   "fields": [
-    {
-      "fieldPath": "_id",
-      "type": "string",
-      "description": "商品ID（云数据库自动生成）",
-      "required": true
-    },
-    {
-      "fieldPath": "name",
-      "type": "string",
-      "description": "商品名称",
-      "required": true
-    },
-    {
-      "fieldPath": "price",
-      "type": "number",
-      "description": "基础价格（元）",
-      "required": true
-    },
-    {
-      "fieldPath": "priceCents",
-      "type": "number",
-      "description": "基础价格（分，安全整数）",
-      "required": true
-    },
-    {
-      "fieldPath": "imageUrl",
-      "type": "string",
-      "description": "商品图片（云存储fileID）",
-      "required": true
-    },
-    {
-      "fieldPath": "status",
-      "type": "number",
-      "description": "1=上架 0=下架",
-      "required": true
-    },
-    {
-      "fieldPath": "isRecommend",
-      "type": "boolean",
-      "description": "是否推荐到首页",
-      "required": true
-    },
-    {
-      "fieldPath": "buyCount",
-      "type": "number",
-      "description": "累计销售数量",
-      "required": true
-    },
-    {
-      "fieldPath": "category",
-      "type": "string",
-      "description": "分类ID（如birthday/celebration/couple/kids/giftbox/seasonal）",
-      "required": true
-    },
-    {
-      "fieldPath": "desc",
-      "type": "string",
-      "description": "商品描述（替代原tag字段）",
-      "required": false
-    },
-    {
-      "fieldPath": "searchText",
-      "type": "string",
-      "description": "由名称和描述生成的搜索文本",
-      "required": true
-    },
-    {
-      "fieldPath": "specConfig",
-      "type": "object",
-      "description": "规格配置（size/filling/card/candle/mention/packaging/cream）",
-      "required": true
-    },
-    {
-      "fieldPath": "createdAt",
-      "type": "number",
-      "description": "创建时间（时间戳）",
-      "required": true
-    },
-    {
-      "fieldPath": "updatedAt",
-      "type": "number",
-      "description": "更新时间（时间戳）",
-      "required": true
-    }
+    { "fieldPath": "_id", "type": "string", "description": "商品 ID", "required": true },
+    { "fieldPath": "name", "type": "string", "description": "商品名称", "required": true },
+    { "fieldPath": "price", "type": "number", "description": "基础价格（元，兼容投影）", "required": true },
+    { "fieldPath": "priceCents", "type": "number", "description": "基础价格（整数分，主合同）", "required": true },
+    { "fieldPath": "imageUrl", "type": "string", "description": "主图云文件 ID", "required": true },
+    { "fieldPath": "detailImageUrls", "type": "array", "description": "0-2 张详情图云文件 ID；旧数据缺失按空数组读取", "required": false },
+    { "fieldPath": "status", "type": "number", "description": "1=上架 0=下架", "required": true },
+    { "fieldPath": "isRecommend", "type": "boolean", "description": "是否推荐到首页", "required": true },
+    { "fieldPath": "buyCount", "type": "number", "description": "累计销售数量", "required": true },
+    { "fieldPath": "category", "type": "string", "description": "分类 ID", "required": true },
+    { "fieldPath": "desc", "type": "string", "description": "商品描述", "required": false },
+    { "fieldPath": "searchText", "type": "string", "description": "服务端派生的名称和描述搜索文本", "required": true },
+    { "fieldPath": "specConfig", "type": "object", "description": "固定七组规格配置", "required": true },
+    { "fieldPath": "version", "type": "number", "description": "管理内容版本；旧数据缺失按 0 读取", "required": false },
+    { "fieldPath": "createdAt", "type": "number", "description": "创建时间戳", "required": true },
+    { "fieldPath": "updatedAt", "type": "number", "description": "更新时间戳", "required": true }
   ],
   "indexes": [
-    {
-      "indexName": "status_category_buyCount_id",
-      "fieldPaths": ["status", "category", "buyCount", "_id"],
-      "type": "default"
-    },
-    {
-      "indexName": "status_recommend_buyCount_id",
-      "fieldPaths": ["status", "isRecommend", "buyCount", "_id"],
-      "type": "default"
-    },
-    {
-      "indexName": "status_buyCount_id",
-      "fieldPaths": ["status", "buyCount", "_id"],
-      "type": "desc"
-    },
-    {
-      "indexName": "status_createdAt_id",
-      "fieldPaths": ["status", "createdAt", "_id"],
-      "type": "desc"
-    }
+    { "name": "status_category_buyCount_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "category", "order": "asc" }, { "fieldPath": "buyCount", "order": "desc" }, { "fieldPath": "_id", "order": "asc" }] },
+    { "name": "status_recommend_buyCount_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "isRecommend", "order": "desc" }, { "fieldPath": "buyCount", "order": "desc" }, { "fieldPath": "_id", "order": "asc" }] },
+    { "name": "status_buyCount_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "buyCount", "order": "desc" }, { "fieldPath": "_id", "order": "asc" }] },
+    { "name": "status_createdAt_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "createdAt", "order": "desc" }, { "fieldPath": "_id", "order": "asc" }] },
+    { "name": "updated_id", "fields": [{ "fieldPath": "updatedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] },
+    { "name": "status_updated_id", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "updatedAt", "order": "desc" }, { "fieldPath": "_id", "order": "desc" }] }
   ]
 }

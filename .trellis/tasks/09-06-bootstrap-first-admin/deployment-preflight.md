@@ -19,7 +19,7 @@
 - `catalogAdminService` 新增商品固定写入 `status: 0`、`version: 1`；图片只接受当前环境 `product-images/` 下的 JPG、PNG 或 WebP 云文件 ID，主图一张、详情图最多两张。
 - 商品管理列表还依赖 `goods.updated_id`（`updatedAt desc, _id desc`）和 `goods.status_updated_id`（`status asc, updatedAt desc, _id desc`）。部署验收前必须确认这两个索引已在线生效。
 - `getUserInfo` 使用云端上下文 OPENID 查询用户并返回 `_openid`，可由当前登录微信账号实际调用以取得可信身份。原始响应不得进入截图、聊天、终端记录或任务文件。
-- `orderService` 和 `catalogAdminService` 未包含本地 `node_modules`，各自 `package.json` 声明 `wx-server-sdk ~2.6.3`，部署时必须选择云端安装依赖并上传完整函数目录。
+- `orderService` 和 `catalogAdminService` 未包含本地`node_modules`，各自 `package.json` 声明 `wx-server-sdk ~2.6.3`，部署时必须选择云端安装依赖并上传完整函数目录。
 
 ## 工作树隔离
 

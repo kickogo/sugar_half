@@ -354,3 +354,25 @@ Deployed public content collections, indexes, cloud function, smoke checks, and 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 16: 首位管理员生产初始化与运营工作台验收
+
+**Date**: 2026-09-07
+**Task**: 首位管理员生产初始化与运营工作台验收
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+将当前微信账号初始化为首位管理员，部署并实测商品管理云函数与运营工作台，创建商品查询索引，记录存储写权限、非管理员实测和客户端发布三个剩余门禁。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `a176f4d` | (see git log) |
+| `c2fa7ff` | (see git log) |
+
+### Status
+
+[OK] **Completed**

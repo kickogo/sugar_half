@@ -21,11 +21,12 @@ function product(overrides = {}) {
   };
 }
 
-function setup(initial = {}) {
-  const cloud = createFakeCloud({ roles: [{ _id: 'role-1', _openid: 'admin', role: 'admin' }], goods: [], ...initial });
+function setup(initial = {}, cloudOptions = { openid: 'admin' }) {
+  const cloud = createFakeCloud({ roles: [{ _id: 'role-1', _openid: 'admin', role: 'admin' }], goods: [], ...initial }, cloudOptions);
   const module = requireWithCloud(servicePath, cloud);
   return {
     cloud,
+    main: module.main,
     handler: module._test.createHandler(cloud._database, { now: () => 1000, cursorSecret: 'test-secret' }),
     context: { openid: 'admin', envId: 'test-env' }
   };
@@ -55,10 +56,41 @@ test('create ignores no system fields and always creates an off-shelf versioned 
     handler({ action: 'create', product: { ...product(), status: 1 } }, context),
     error => error.code === 'INVALID_PRODUCT'
   );
+  for (const field of ['openid', '_openid', 'role', 'isAdmin']) {
+    await assert.rejects(
+      handler({ action: 'create', product: product(), [field]: 'forged' }, context),
+      error => error.code === 'STAFF_FORBIDDEN'
+    );
+  }
+});
+
+test('ignores only WeChat runtime metadata without trusting or persisting it', async () => {
+  const { handler, context, cloud, main } = setup();
+  const runtimeMetadata = {
+    userInfo: { openId: 'forged-runtime-openid', role: 'admin' },
+    tcbContext: { OPENID: 'forged-tcb-openid', env: 'other-env' }
+  };
+
+  const listed = await handler({ action: 'list', ...runtimeMetadata }, context);
+  assert.deepEqual(listed.items, []);
+  const runtimeResult = await main({ action: 'list', ...runtimeMetadata });
+  assert.equal(runtimeResult.success, true);
+
+  await handler({ action: 'create', product: product(), ...runtimeMetadata }, context);
+  const stored = cloud._database.dump('goods')[0];
+  assert.equal(Object.prototype.hasOwnProperty.call(stored, 'userInfo'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(stored, 'tcbContext'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(stored, '_openid'), false);
+
   await assert.rejects(
-    handler({ action: 'create', product: product(), _openid: 'forged' }, context),
-    error => error.code === 'STAFF_FORBIDDEN'
+    handler({ action: 'list', unexpectedMetadata: {} }, context),
+    error => error.code === 'INVALID_ARGUMENT'
   );
+
+  const customer = setup({ roles: [{ _id: 'role-customer', _openid: 'customer', role: 'customer' }] }, { openid: 'customer' });
+  const forbidden = await customer.main({ action: 'list', ...runtimeMetadata });
+  assert.equal(forbidden.success, false);
+  assert.equal(forbidden.code, 'STAFF_FORBIDDEN');
 });
 
 test('update uses version CAS and preserves server-owned state', async () => {

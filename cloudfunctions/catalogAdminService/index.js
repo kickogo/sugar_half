@@ -40,7 +40,8 @@ function createHandler(database, options = {}) {
     };
     const allowed = allowedByAction[event.action];
     if (!allowed) throw new CatalogAdminError('INVALID_ARGUMENT', '管理操作无效');
-    const unknown = Object.keys(event).filter(key => !allowed.includes(key));
+    const runtimeMetadata = ['userInfo', 'tcbContext'];
+    const unknown = Object.keys(event).filter(key => !allowed.includes(key) && !runtimeMetadata.includes(key));
     if (unknown.some(key => ['openid', '_openid', 'role', 'isAdmin'].includes(key))) {
       throw new CatalogAdminError('STAFF_FORBIDDEN', '身份只能来自可信云环境');
     }

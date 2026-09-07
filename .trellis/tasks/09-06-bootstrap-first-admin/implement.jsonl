@@ -1,0 +1,4 @@
+{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/spec/backend/product-catalog-management.md", "reason": "管理员商品权限、图片路径和部署后的商品管理合同"}
+{"file": ".trellis/spec/backend/order-fulfillment.md", "reason": "运营工作台能力开关、唯一管理员授权和兼容 action 合同"}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "roles 唯一索引、可信 OPENID 和生产数据写入边界"}

@@ -7,7 +7,8 @@ const test = require('node:test');
 
 const SCHEMAS = [
   'goods', 'orders', 'payment_attempts', 'refunds', 'benefits', 'users', 'roles', 'score_ledgers', 'addresses',
-  'account_deactivation_requests', 'idempotency_records', 'outbox', 'audit_events', 'security_events', 'public_config', 'scores_store', 'notices', 'licenses'
+  'account_deactivation_requests', 'idempotency_records', 'outbox', 'audit_events', 'security_events', 'public_config', 'scores_store', 'notices', 'licenses',
+  'store_configs', 'admin_invites'
 ];
 
 function readConfig(name) {

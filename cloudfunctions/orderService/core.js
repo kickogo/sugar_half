@@ -101,59 +101,76 @@ function chinaParts(timestamp) {
     year: shifted.getUTCFullYear(),
     month: shifted.getUTCMonth(),
     date: shifted.getUTCDate(),
-    hour: shifted.getUTCHours()
+    hour: shifted.getUTCHours(),
+    minute: shifted.getUTCMinutes()
   };
 }
 
-function chinaTimestamp(year, month, date, hour) {
-  return Date.UTC(year, month, date, hour - 8, 0, 0, 0);
+function chinaTimestamp(year, month, date, hour, minute = 0) {
+  return Date.UTC(year, month, date, hour - 8, minute, 0, 0);
 }
 
 function slotId(timestamp) {
   const p = chinaParts(timestamp);
   const pad = value => String(value).padStart(2, '0');
-  return `${p.year}-${pad(p.month + 1)}-${pad(p.date)}T${pad(p.hour)}:00+08:00`;
+  return `${p.year}-${pad(p.month + 1)}-${pad(p.date)}T${pad(p.hour)}:${pad(p.minute)}+08:00`;
 }
 
-function generateSlots(now, days = SLOT_DAYS) {
-  const minStart = now + ADVANCE_MS;
+function clock(totalMinutes) {
+  const pad = value => String(value).padStart(2, '0');
+  return `${pad(Math.floor(totalMinutes / 60))}:${pad(totalMinutes % 60)}`;
+}
+
+function timeMinutes(value) {
+  return Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+}
+
+function generateSlots(now, days = SLOT_DAYS, config = {}) {
+  const minStart = now + (Number.isSafeInteger(config.minAdvanceHours) ? config.minAdvanceHours * 60 * 60 * 1000 : ADVANCE_MS);
+  const hours = config.businessHours || { open: '09:00', close: '21:00' };
+  const openMinute = timeMinutes(hours.open);
+  const closeMinute = timeMinutes(hours.close);
+  const slotsPerDay = Math.max(1, Math.floor((closeMinute - openMinute) / 60));
   const base = chinaParts(now);
   const result = [];
-  for (let day = 0; day < days + 2; day += 1) {
-    for (let hour = 9; hour < 21; hour += 1) {
-      const startAt = chinaTimestamp(base.year, base.month, base.date + day, hour);
+  const scanDays = days + Math.ceil(Math.max(0, Number(config.minAdvanceHours) || 0) / 24) + 2;
+  for (let day = 0; day < scanDays; day += 1) {
+    for (let minute = openMinute; minute + 60 <= closeMinute; minute += 60) {
+      const startAt = chinaTimestamp(base.year, base.month, base.date + day, Math.floor(minute / 60), minute % 60);
       if (startAt < minStart) continue;
       result.push({
         id: slotId(startAt),
         startAt,
         endAt: startAt + 60 * 60 * 1000,
         timezone: STORE.timezone,
-        label: `${slotId(startAt).slice(0, 10)} ${String(hour).padStart(2, '0')}:00-${String(hour + 1).padStart(2, '0')}:00`
+        label: `${slotId(startAt).slice(0, 10)} ${clock(minute)}-${clock(minute + 60)}`
       });
-      if (result.length >= days * 12) return result;
+      if (result.length >= days * slotsPerDay) return result;
     }
   }
   return result;
 }
 
-function validateSlot(input, now) {
+function validateSlot(input, now, config) {
   if (!input || typeof input !== 'object' || typeof input.id !== 'string') {
     throw new BusinessError('INVALID_SLOT', '请选择有效预约时段');
   }
-  const matched = generateSlots(now).find(slot => slot.id === input.id);
+  const matched = generateSlots(now, SLOT_DAYS, config).find(slot => slot.id === input.id);
   if (!matched) throw new BusinessError('INVALID_SLOT', '预约时段已失效，请重新选择');
   return matched;
 }
 
-function deliveryFee(distanceMeters) {
+function deliveryFee(distanceMeters, config = {}) {
   if (!Number.isSafeInteger(distanceMeters) || distanceMeters < 1) {
     throw new BusinessError('ROUTE_UNAVAILABLE', '暂时无法获取有效驾车距离');
   }
-  if (distanceMeters > MAX_ROUTE_METERS) {
-    throw new BusinessError('OUT_OF_DELIVERY_RANGE', '驾车距离超过30公里，暂不支持配送');
+  const maxMeters = Number.isSafeInteger(config.deliveryRadiusMeters) ? config.deliveryRadiusMeters : MAX_ROUTE_METERS;
+  const rate = Number.isSafeInteger(config.deliveryRateCentsPerStartedKm) ? config.deliveryRateCentsPerStartedKm : DELIVERY_RATE_CENTS;
+  if (distanceMeters > maxMeters) {
+    throw new BusinessError('OUT_OF_DELIVERY_RANGE', '驾车距离超过门店配送范围');
   }
   const roundedKilometers = Math.ceil(distanceMeters / 1000);
-  return { distanceMeters, roundedKilometers, deliveryFeeCents: roundedKilometers * DELIVERY_RATE_CENTS };
+  return { distanceMeters, roundedKilometers, deliveryFeeCents: roundedKilometers * rate };
 }
 
 function mainPath(fulfillmentType) {
@@ -205,7 +222,7 @@ function validStoreCoordinates(env) {
     && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
 }
 
-function publicCapabilities(env) {
+function publicCapabilities(env, storeConfig = {}) {
   const routeMode = env.ROUTE_ADAPTER === 'tencent' ? 'tencent' : 'test';
   const requestedPaymentMode = ['test', 'production'].includes(env.WECHAT_PAY_MODE)
     ? env.WECHAT_PAY_MODE
@@ -230,7 +247,7 @@ function publicCapabilities(env) {
     testPayment: paymentAvailable && requestedPaymentMode === 'test',
     testNotification: true,
     testDistance: routeMode === 'test',
-    deliveryAvailable: routeMode === 'test' || Boolean(env.TENCENT_MAP_KEY && validStoreCoordinates(env))
+    deliveryAvailable: storeConfig.deliveryEnabled !== false && (routeMode === 'test' || Boolean(env.TENCENT_MAP_KEY && (storeConfig.coordinates || validStoreCoordinates(env))))
   };
 }
 

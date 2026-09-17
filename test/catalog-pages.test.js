@@ -123,6 +123,25 @@ test('goods page refreshes the order mode when a cached tab is shown again', () 
   delete global.wx;
 });
 
+test('goods page refreshes its store header from the public store configuration', async () => {
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    getStorageSync() { return ''; },
+    cloud: { callFunction({ name }) {
+      if (name === 'storeConfigService') return Promise.resolve({ result: { success: true, data: { config: {
+        version: 2, name: '甜序测试店', businessHours: { open: '10:00', close: '20:30' }
+      } } } });
+      return Promise.resolve(goodsResult('goods'));
+    } }
+  });
+
+  page.onLoad();
+  await page.loadStoreHeader();
+
+  assert.equal(page.data.storeName, '甜序测试店');
+  assert.equal(page.data.storeBusinessHours, '10:00–20:30');
+  delete global.wx;
+});
+
 test('additional specification options remain selectable', () => {
   const page = loadPage('miniprogram/pages/goods/goods.js', {});
   page.data.currentItem = { priceCents: 1000 };

@@ -1,1 +1,20 @@
-<view class="operations-shell safe-area-bottom"><view class="state-card" wx:if="{{capabilityState === 'loading'}}"><text>正在校验管理员权限…</text></view><view class="state-card error" wx:elif="{{capabilityState === 'error'}}"><text class="state-title">暂时无法进入</text><text class="state-copy">{{capabilityError}}</text><button class="secondary-button" bindtap="onRetry">重试校验</button></view><view class="shell-card" wx:elif="{{authorized}}"><text class="shell-kicker">运营工作台</text><text class="shell-title">{{title}}</text><text class="shell-copy">{{description}}</text><view class="pending-badge">功能建设中</view><text class="security-note">当前页面不执行任何业务写入。</text><button class="primary-button" bindtap="onBack">返回运营工作台</button></view></view>
+<view class="page safe-area-bottom">
+  <view class="state-card" wx:if="{{loading}}">正在加载门店设置…</view>
+  <view class="state-card error" wx:elif="{{error}}"><text>{{error}}</text><button bindtap="load">重试</button></view>
+  <block wx:elif="{{form}}">
+    <view class="header"><text class="title">门店设置</text><text class="subtitle">保存后立即影响新报价和新订单，历史订单不变 · 版本 {{config.version}}</text></view>
+    <view class="card">
+      <label>门店名称<input value="{{form.name}}" data-field="name" bindinput="onInput" maxlength="60" /></label>
+      <label>门店地址<textarea value="{{form.address}}" data-field="address" bindinput="onInput" maxlength="120" auto-height /></label>
+      <label>联系电话<input value="{{form.phone}}" data-field="phone" bindinput="onInput" maxlength="30" /></label>
+      <view class="row"><label>开始营业<picker mode="time" value="{{form.open}}" data-field="open" bindchange="onInput"><view class="picker">{{form.open}}</view></picker></label><label>结束营业<picker mode="time" value="{{form.close}}" data-field="close" bindchange="onInput"><view class="picker">{{form.close}}</view></picker></label></view>
+      <view class="row"><label>纬度<input type="digit" value="{{form.latitude}}" data-field="latitude" bindinput="onInput" /></label><label>经度<input type="digit" value="{{form.longitude}}" data-field="longitude" bindinput="onInput" /></label></view>
+      <view class="switch-row"><text>到店自提</text><switch checked="{{form.pickupEnabled}}" data-field="pickupEnabled" bindchange="onSwitch" color="#e27d9a" /></view>
+      <view class="switch-row"><text>同城配送</text><switch checked="{{form.deliveryEnabled}}" data-field="deliveryEnabled" bindchange="onSwitch" color="#e27d9a" /></view>
+      <label>最少提前（小时）<input type="number" value="{{form.minAdvanceHours}}" data-field="minAdvanceHours" bindinput="onInput" /></label>
+      <label>配送半径（公里）<input type="digit" value="{{form.deliveryRadiusKm}}" data-field="deliveryRadiusKm" bindinput="onInput" /></label>
+      <label>每起步公里配送费（元）<input type="digit" value="{{form.deliveryRateYuan}}" data-field="deliveryRateYuan" bindinput="onInput" /></label>
+    </view>
+    <button class="primary" loading="{{saving}}" disabled="{{saving}}" bindtap="save">保存设置</button>
+  </block>
+</view>

@@ -31,6 +31,7 @@ const { hash, log } = require('./observability');
 const { createPaymentService } = require('./payment/service');
 const { createRefundService } = require('./refund/service');
 const { createStaffService } = require('./staff/service');
+const { DEFAULT_CONFIG, loadStoreConfig } = require('./store-config');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
@@ -81,12 +82,13 @@ function responseError(error) {
   return { success: false, code, errMsg: business ? error.message : '订单服务暂时不可用，请稍后重试' };
 }
 
-function getStoreSnapshot() {
+function getStoreSnapshot(config = DEFAULT_CONFIG) {
   const latitude = Number(process.env.STORE_LATITUDE);
   const longitude = Number(process.env.STORE_LONGITUDE);
   return {
-    ...STORE,
-    coordinates: validStoreCoordinates(process.env) ? { latitude, longitude } : null
+    ...STORE, name: config.name, address: config.address, phone: config.phone, timezone: config.timezone,
+    configVersion: config.version,
+    coordinates: config.coordinates || (config.version === 0 && validStoreCoordinates(process.env) ? { latitude, longitude } : null)
   };
 }
 
@@ -106,9 +108,9 @@ function httpsJson(url, timeoutMs = 5000) {
   });
 }
 
-async function tencentRoute(address) {
+async function tencentRoute(address, config = DEFAULT_CONFIG) {
   const key = process.env.TENCENT_MAP_KEY;
-  const store = getStoreSnapshot();
+  const store = getStoreSnapshot(config);
   if (!key || !store.coordinates) throw new BusinessError('ROUTE_UNAVAILABLE', '配送路线服务尚未配置，请选择到店自提');
   const geocodeUrl = new URL('https://apis.map.qq.com/ws/geocoder/v1/');
   geocodeUrl.searchParams.set('key', key);
@@ -131,7 +133,7 @@ async function tencentRoute(address) {
   const meters = candidate && Number(candidate.distance);
   if (!Number.isSafeInteger(meters) || meters < 1) throw new BusinessError('ROUTE_UNAVAILABLE', '暂时无法规划配送驾车路线');
   return {
-    ...deliveryFee(meters),
+    ...deliveryFee(meters, config),
     destination: { latitude: destinationLatitude, longitude: destinationLongitude },
     provider: 'tencent',
     mode: 'DRIVING',
@@ -139,17 +141,18 @@ async function tencentRoute(address) {
   };
 }
 
-async function quoteRoute(address) {
+async function quoteRoute(address, config = DEFAULT_CONFIG) {
+  if (!config.deliveryEnabled) throw new BusinessError('DELIVERY_DISABLED', '门店当前未开放配送');
   const mode = process.env.ROUTE_ADAPTER === 'tencent' ? 'tencent' : 'test';
   if (mode === 'tencent') {
-    try { return await tencentRoute(address); } catch (error) {
+    try { return await tencentRoute(address, config); } catch (error) {
       if (error instanceof BusinessError) throw error;
       throw new BusinessError('ROUTE_UNAVAILABLE', '配送路线服务暂时不可用，请稍后重试或选择自提');
     }
   }
   const configured = Number(process.env.TEST_ROUTE_DISTANCE_METERS || 5000);
   if (!Number.isSafeInteger(configured)) throw new BusinessError('ROUTE_UNAVAILABLE', '测试距离配置无效');
-  return { ...deliveryFee(configured), destination: null, provider: 'test-fixture', mode: 'DRIVING', testMode: true };
+  return { ...deliveryFee(configured, config), destination: null, provider: 'test-fixture', mode: 'DRIVING', testMode: true };
 }
 
 async function document(collection, id, source = db) {
@@ -210,17 +213,24 @@ async function createOrder(event, openid) {
   const existing = await document('orders', orderId);
   if (existing && existing._openid === openid) return { order: publicOrder(existing), idempotentReplay: true };
 
+  const storeConfig = await loadStoreConfig(db);
+  const requestedStoreConfigVersion = event.storeConfigVersion === undefined ? 0 : event.storeConfigVersion;
+  if (!Number.isSafeInteger(requestedStoreConfigVersion) || requestedStoreConfigVersion !== storeConfig.version) {
+    throw new BusinessError('STORE_CONFIG_CHANGED', '门店配置已更新，请刷新结算页后重试');
+  }
   const cartItemIds = validateCartIds(event.cartItemIds);
   if (!FULFILLMENT_TYPES.includes(event.fulfillmentType)) throw new BusinessError('INVALID_FULFILLMENT', '请选择有效履约方式');
+  if (event.fulfillmentType === 'STORE_PICKUP' && !storeConfig.pickupEnabled) throw new BusinessError('PICKUP_DISABLED', '门店当前未开放自提');
+  if (event.fulfillmentType === 'DELIVERY' && !storeConfig.deliveryEnabled) throw new BusinessError('DELIVERY_DISABLED', '门店当前未开放配送');
   const now = Date.now();
-  const scheduleSlot = validateSlot(event.scheduleSlot, now);
+  const scheduleSlot = validateSlot(event.scheduleSlot, now, storeConfig);
   const hasAddressId = event.fulfillmentType === 'DELIVERY'
     && event.addressId !== undefined && event.addressId !== null && event.addressId !== '';
   const savedAddress = hasAddressId ? await ownedSavedAddress(event.addressId, openid) : null;
   const address = event.fulfillmentType === 'DELIVERY'
     ? (savedAddress ? savedAddress.address : normalizeAddress(event.address))
     : null;
-  const route = address ? await quoteRoute(address) : null;
+  const route = address ? await quoteRoute(address, storeConfig) : null;
 
   const transaction = await db.startTransaction();
   try {
@@ -231,6 +241,10 @@ async function createOrder(event, openid) {
         throw new BusinessError('FORBIDDEN', '订单不存在或无权访问');
       }
       return { order: publicOrder(replay), idempotentReplay: true };
+    }
+    const transactionStoreConfig = await loadStoreConfig(transaction);
+    if (transactionStoreConfig.version !== requestedStoreConfigVersion) {
+      throw new BusinessError('STORE_CONFIG_CHANGED', '门店配置已更新，请刷新结算页后重试');
     }
     let finalAddress = address;
     if (savedAddress) {
@@ -244,7 +258,7 @@ async function createOrder(event, openid) {
     const subtotalCents = items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
     const deliveryFeeCents = route ? route.deliveryFeeCents : 0;
     const statusEventId = eventDocumentId(orderId, 'created');
-    const capabilities = publicCapabilities(process.env);
+    const capabilities = publicCapabilities(process.env, transactionStoreConfig);
     const order = {
       _openid: openid,
       requestId,
@@ -254,7 +268,8 @@ async function createOrder(event, openid) {
       totalPriceCents: subtotalCents + deliveryFeeCents,
       totalPrice: (subtotalCents + deliveryFeeCents) / 100,
       fulfillmentType: event.fulfillmentType,
-      storeSnapshot: getStoreSnapshot(),
+      storeSnapshot: getStoreSnapshot(transactionStoreConfig),
+      storeConfigVersion: transactionStoreConfig.version,
       addressSnapshot: finalAddress ? { ...finalAddress, coordinates: route.destination } : null,
       address: finalAddress || {},
       phone: finalAddress ? finalAddress.phone : '',
@@ -421,7 +436,8 @@ exports.main = async event => {
   try {
     const action = event && event.action;
     if (action === 'getConfig') {
-      return { success: true, data: { store: getStoreSnapshot(), slots: generateSlots(Date.now()), capabilities: publicCapabilities(process.env), rules: { minAdvanceHours: 24, hours: '09:00-21:00', maxDistanceMeters: 30000, deliveryRateCentsPerStartedKm: 300, paymentExpiresMinutes: 30 } } };
+      const config = await loadStoreConfig(db);
+      return { success: true, data: { store: getStoreSnapshot(config), storeConfigVersion: config.version, slots: generateSlots(Date.now(), undefined, config), capabilities: publicCapabilities(process.env, config), rules: { minAdvanceHours: config.minAdvanceHours, hours: `${config.businessHours.open}-${config.businessHours.close}`, maxDistanceMeters: config.deliveryRadiusMeters, deliveryRateCentsPerStartedKm: config.deliveryRateCentsPerStartedKm, pickupEnabled: config.pickupEnabled, deliveryEnabled: config.deliveryEnabled, paymentExpiresMinutes: 30 } } };
     }
     if (action === 'expireBatch') {
       const data = await expireBatch(event);
@@ -432,7 +448,8 @@ exports.main = async event => {
     let data;
     if (action === 'quote') {
       const address = normalizeAddress(event.address);
-      data = { route: await quoteRoute(address), capabilities: publicCapabilities(process.env) };
+      const config = await loadStoreConfig(db);
+      data = { route: await quoteRoute(address, config), storeConfigVersion: config.version, capabilities: publicCapabilities(process.env, config) };
     } else if (action === 'create') data = await createOrder(event, openid);
     else if (action === 'payment.create') data = await startPayment(event, openid);
     else if (action === 'payment.query') data = await paymentService.queryPayment(event, openid);

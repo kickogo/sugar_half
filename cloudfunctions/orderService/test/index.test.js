@@ -19,12 +19,13 @@ const specConfig = {
   mention: ['不需要'], packaging: [{ name: '礼盒', price: 0 }], cream: [{ name: '无需增量', price: 0 }]
 };
 
-function serviceFixture(openid = 'owner-a') {
+function serviceFixture(openid = 'owner-a', storeConfig = null) {
   const identity = { openid };
   const cloud = createFakeCloud({
     goods: [{ _id: 'goods-1', name: '可信蛋糕', priceCents: 10000, status: 1, buyCount: 0, specConfig }],
     cart: [{ _id: 'cart-1', _openid: openid, goodsId: 'goods-1', spec: validSpec, quantity: 2 }],
-    orders: [], order_notifications: [], payment_attempts: []
+    orders: [], order_notifications: [], payment_attempts: [],
+    store_configs: storeConfig ? [{ _id: 'primary', ...storeConfig }] : []
   }, identity);
   return {
     cloud,
@@ -47,6 +48,22 @@ function checkoutEvent(overrides = {}) {
     ...overrides
   };
 }
+
+test('saved store configuration does not revive disabled coordinates from legacy environment values', () => {
+  const previousLatitude = process.env.STORE_LATITUDE;
+  const previousLongitude = process.env.STORE_LONGITUDE;
+  process.env.STORE_LATITUDE = '31.2';
+  process.env.STORE_LONGITUDE = '120.5';
+  try {
+    const { service } = serviceFixture();
+    assert.equal(service._test.getStoreSnapshot({ name: '门店', address: '地址', phone: '', timezone: 'Asia/Shanghai', version: 1, coordinates: null }).coordinates, null);
+    assert.deepEqual(service._test.getStoreSnapshot({ name: '旧门店', address: '旧地址', phone: '', timezone: 'Asia/Shanghai', version: 0, coordinates: null }).coordinates,
+      { latitude: 31.2, longitude: 120.5 });
+  } finally {
+    if (previousLatitude === undefined) delete process.env.STORE_LATITUDE; else process.env.STORE_LATITUDE = previousLatitude;
+    if (previousLongitude === undefined) delete process.env.STORE_LONGITUDE; else process.env.STORE_LONGITUDE = previousLongitude;
+  }
+});
 
 test('a committed requestId replays before validating volatile checkout inputs', async () => {
   const owner = 'owner-from-context';
@@ -86,6 +103,7 @@ test('a committed requestId replays before validating volatile checkout inputs',
     return originalLoad.call(this, request, parent, isMain);
   };
   let service;
+  delete require.cache[require.resolve('../index')];
   try { service = require('../index'); } finally { Module._load = originalLoad; }
 
   const result = await service._test.createOrder({ requestId }, owner);
@@ -122,6 +140,23 @@ test('create reprices on the server, ignores forged identity and is concurrency-
     if (previous === undefined) delete process.env.TEST_ROUTE_DISTANCE_METERS;
     else process.env.TEST_ROUTE_DISTANCE_METERS = previous;
   }
+});
+
+test('create refuses a stale or omitted store config version after settings change', async () => {
+  const { service } = serviceFixture('owner-a', {
+    version: 2,
+    pickupEnabled: true,
+    deliveryEnabled: false,
+    minAdvanceHours: 24,
+    businessHours: { open: '09:00', close: '21:00' }
+  });
+  const event = checkoutEvent({ fulfillmentType: 'STORE_PICKUP', address: undefined });
+  const omitted = await service.main(event);
+  assert.equal(omitted.success, false);
+  assert.equal(omitted.code, 'STORE_CONFIG_CHANGED');
+  const stale = await service.main({ ...event, storeConfigVersion: 1 });
+  assert.equal(stale.success, false);
+  assert.equal(stale.code, 'STORE_CONFIG_CHANGED');
 });
 
 test('ownership and payment attempt idempotency protect reads and side effects', async () => {

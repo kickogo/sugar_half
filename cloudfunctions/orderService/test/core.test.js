@@ -44,6 +44,35 @@ test('slots are hourly, within 09:00-21:00, and at least 24 hours ahead', () => 
   expectCode(() => validateSlot({ id: '2026-08-25T10:00+08:00' }, now), 'INVALID_SLOT');
 });
 
+test('slots preserve a half-hour opening boundary', () => {
+  const now = Date.UTC(2026, 7, 25, 0, 0); // 2026-08-25 08:00 China
+  const slots = generateSlots(now, 1, {
+    minAdvanceHours: 0,
+    businessHours: { open: '09:30', close: '12:00' }
+  });
+  assert.deepEqual(slots.map(slot => slot.id), [
+    '2026-08-25T09:30+08:00',
+    '2026-08-25T10:30+08:00'
+  ]);
+  assert.equal(slots[0].label, '2026-08-25 09:30-10:30');
+});
+
+test('slots remain available for the maximum configured advance window', () => {
+  const now = Date.UTC(2026, 7, 25, 0, 0);
+  const slots = generateSlots(now, 14, {
+    minAdvanceHours: 720,
+    businessHours: { open: '09:00', close: '21:00' }
+  });
+  assert.ok(slots.length > 0);
+  assert.ok(slots.every(slot => slot.startAt >= now + 720 * 60 * 60 * 1000));
+});
+
+test('delivery fee follows the configured radius and per-kilometer rate', () => {
+  const config = { deliveryRadiusMeters: 2500, deliveryRateCentsPerStartedKm: 125 };
+  assert.equal(deliveryFee(1001, config).deliveryFeeCents, 250);
+  expectCode(() => deliveryFee(2501, config), 'OUT_OF_DELIVERY_RANGE');
+});
+
 test('address requires a detailed address and mainland mobile number', () => {
   const input = { name: '张三', phone: '13800138000', province: '江苏省', city: '苏州市', district: '吴中区', street: '木渎镇', detail: '花样城1栋101' };
   assert.deepEqual(normalizeAddress(input), input);

@@ -46,9 +46,14 @@ function createService({ db, getOpenId, now = () => Date.now(), resolveCloudFile
   async function getPublicOverview() {
     const result = await db.collection('public_config').where({ published: true }).orderBy('version', 'desc').limit(1).get();
     const content = result.data[0] && result.data[0].content || {};
-    const customerServicePhone = core.phone(content.customerServicePhone);
-    const businessHours = typeof content.businessHours === 'string' && content.businessHours.trim()
-      && Array.from(content.businessHours.trim()).length <= 80 ? content.businessHours.trim() : '';
+    let store = null;
+    try { store = (await db.collection('store_configs').doc('primary').get()).data || null; }
+    catch (error) { if (!error || error.message !== 'Document not found') throw error; }
+    const customerServicePhone = core.phone(store && store.phone || content.customerServicePhone);
+    const configuredHours = store && store.businessHours && `${store.businessHours.open}-${store.businessHours.close}`;
+    const hoursSource = configuredHours || content.businessHours;
+    const businessHours = typeof hoursSource === 'string' && hoursSource.trim()
+      && Array.from(hoursSource.trim()).length <= 80 ? hoursSource.trim() : '';
     return { customerServicePhone, businessHours };
   }
 

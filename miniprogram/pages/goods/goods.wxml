@@ -1,5 +1,5 @@
 <view class="container">
-  <view class="store-header"><view class="store-location"><text class="location-dot">●</text><text class="store-name">木渎花样城店</text></view><view class="store-meta">营业时间 09:00–21:00</view></view>
+  <view class="store-header"><view class="store-location"><text class="location-dot">●</text><text class="store-name">{{storeName}}</text></view><view class="store-meta">营业时间 {{storeBusinessHours}}</view></view>
   <view class="mode-row"><view class="mode-switch"><view class="mode-item {{orderMode === 'pickup' ? 'active' : ''}}" data-mode="pickup" bindtap="onModeTap">到店自取</view><view class="mode-item {{orderMode === 'delivery' ? 'active' : ''}}" data-mode="delivery" bindtap="onModeTap">外卖配送</view></view></view>
   <view class="search-bar"><view class="search-input-wrap"><text class="search-icon">⌕</text><input class="search-input" placeholder="搜索蛋糕、甜点" placeholder-class="search-placeholder" value="{{searchText}}" bindinput="onSearchInput" /></view></view>
   <view class="category-layout">

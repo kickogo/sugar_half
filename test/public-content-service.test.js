@@ -9,6 +9,7 @@ const { createService } = require('../cloudfunctions/publicContentService/servic
 function setup(openid = 'admin-a', options = {}) {
   const cloud = createFakeCloud({
     roles: [{ _id: 'role-admin', _openid: 'admin-a', role: 'admin' }],
+    store_configs: options.storeConfigs || [],
     public_config: [{ _id: 'config', published: true, version: 2, content: { customerServicePhone: '13800138000', businessHours: '每日 09:00-21:00' } }],
     notices: [
       { _id: 'old', title: '旧须知', version: 'v1', sections: [{ title: '', paragraphs: ['旧内容'] }], status: 'PUBLISHED', publishedAt: 10, createdAt: 1, updatedAt: 10 },
@@ -34,6 +35,14 @@ test('public queries return only published projections and valid overview fields
   assert.equal('createdBy' in notices.data.notice, false);
   const licenses = await handle({ action: 'getPublishedLicenses' });
   assert.deepEqual(licenses.data.licenses, []);
+});
+
+test('public overview uses the authoritative store phone and business hours when configured', async () => {
+  const { handle } = setup('visitor', { storeConfigs: [{
+    _id: 'primary', phone: '0512-12345678', businessHours: { open: '10:00', close: '20:30' }
+  }] });
+  const overview = await handle({ action: 'getPublicOverview' });
+  assert.deepEqual(overview.data, { customerServicePhone: '0512-12345678', businessHours: '10:00-20:30' });
 });
 
 test('forged client role cannot invoke administrator actions', async () => {

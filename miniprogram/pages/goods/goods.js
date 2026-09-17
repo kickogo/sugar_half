@@ -1,6 +1,7 @@
 // pages/goods/goods.js
 
 const { STORAGE_KEYS } = require('../../constants/storage-keys');
+const storeConfigService = require('../../services/store-config');
 const {
   SPEC_KEYS,
   calculatePriceCents,
@@ -23,6 +24,8 @@ Page({
   data: {
     searchText: '',
     orderMode: 'pickup',
+    storeName: '木渎花样城店',
+    storeBusinessHours: '09:00–21:00',
     activeCategory: 'all',
     loading: false,
     loadingMore: false,
@@ -58,6 +61,8 @@ Page({
   },
 
   onLoad: function(options) {
+    this.pageActive = true;
+    this.storeRequestVersion = 0;
     this.requestVersion = 0;
     this.searchTimer = null;
     this.syncOrderMode();
@@ -66,6 +71,20 @@ Page({
 
   onShow: function() {
     this.syncOrderMode();
+    this.loadStoreHeader();
+  },
+
+  loadStoreHeader: function() {
+    const version = ++this.storeRequestVersion;
+    return storeConfigService.getPublic().then(config => {
+      if (!this.pageActive || version !== this.storeRequestVersion) return;
+      this.setData({
+        storeName: config.name,
+        storeBusinessHours: `${config.businessHours.open}–${config.businessHours.close}`
+      });
+    }).catch(() => {
+      // Keep the compatibility copy when the optional public config is unavailable.
+    });
   },
 
   syncOrderMode: function() {
@@ -83,8 +102,10 @@ Page({
   },
 
   onUnload: function() {
+    this.pageActive = false;
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.requestVersion += 1;
+    this.storeRequestVersion += 1;
   },
 
   loadGoods: function(options = {}) {

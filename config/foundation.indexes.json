@@ -31,6 +31,8 @@
     { "collection": "benefits", "name": "owner_created_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "users", "name": "_openid_unique", "fields": [{ "path": "_openid", "order": "asc" }], "unique": true },
     { "collection": "roles", "name": "openid_unique", "fields": [{ "path": "_openid", "order": "asc" }], "unique": true },
+    { "collection": "admin_invites", "name": "code_hash_unique", "fields": [{ "path": "codeHash", "order": "asc" }], "unique": true },
+    { "collection": "admin_invites", "name": "status_expires", "fields": [{ "path": "status", "order": "asc" }, { "path": "expiresAt", "order": "asc" }] },
     { "collection": "score_ledgers", "name": "source_unique", "fields": [{ "path": "sourceType", "order": "asc" }, { "path": "sourceId", "order": "asc" }], "unique": true },
     { "collection": "score_ledgers", "name": "owner_created_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "createdAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },
     { "collection": "addresses", "name": "owner_default_updated_id", "fields": [{ "path": "_openid", "order": "asc" }, { "path": "isDefault", "order": "desc" }, { "path": "updatedAt", "order": "desc" }, { "path": "_id", "order": "desc" }] },

@@ -201,7 +201,7 @@ Page({
       if (!this._pageActive || quoteSequence !== this._quoteSequence) return;
       const result = res && res.result;
       if (!result || !result.success) throw new Error(result && result.errMsg || '配送报价失败');
-      this.setData({ route: result.data.route, quoting: false });
+      this.setData({ route: result.data.route, quoting: false, 'config.storeConfigVersion': result.data.storeConfigVersion });
       this.updateTotal();
     }).catch(error => {
       if (!this._pageActive || quoteSequence !== this._quoteSequence) return;
@@ -233,6 +233,7 @@ Page({
     wx.cloud.callFunction({ name: 'orderService', data: {
       action: 'create', requestId: checkoutRequestId, cartItemIds: this.data.cartItemIds,
       fulfillmentType: this.data.fulfillmentType, scheduleSlot: { id: this.data.slots[this.data.slotIndex].id },
+      storeConfigVersion: this.data.config.storeConfigVersion,
       ...deliveryIntent
     } }).then(async res => {
       if (!this._pageActive || submitSequence !== this._submitSequence) return;

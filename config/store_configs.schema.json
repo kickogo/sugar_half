@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "store_configs", "description": "门店公开资料与履约规则单例；禁止客户端直接写入",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "name", "type": "string", "required": true },
+    { "fieldPath": "address", "type": "string", "required": true }, { "fieldPath": "phone", "type": "string", "required": false },
+    { "fieldPath": "timezone", "type": "string", "required": true }, { "fieldPath": "businessHours", "type": "object", "required": true },
+    { "fieldPath": "coordinates", "type": "object", "required": false }, { "fieldPath": "pickupEnabled", "type": "boolean", "required": true },
+    { "fieldPath": "deliveryEnabled", "type": "boolean", "required": true }, { "fieldPath": "minAdvanceHours", "type": "number", "required": true },
+    { "fieldPath": "deliveryRadiusMeters", "type": "number", "required": true }, { "fieldPath": "deliveryRateCentsPerStartedKm", "type": "number", "required": true },
+    { "fieldPath": "version", "type": "number", "required": true }, { "fieldPath": "createdAt", "type": "number", "required": true },
+    { "fieldPath": "createdByHash", "type": "string", "required": true }, { "fieldPath": "updatedAt", "type": "number", "required": true },
+    { "fieldPath": "updatedByHash", "type": "string", "required": true }
+  ],
+  "indexes": []
+}

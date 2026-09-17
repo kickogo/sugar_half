@@ -1,0 +1,6 @@
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"门店单例配置、管理员角色和一次性邀请涉及集合设计、唯一约束、CAS 与事务。"}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"营业时间、配送范围、费用和提前量直接影响报价与下单契约。"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"统一处理过期邀请、并发冲突、最后一名管理员等业务错误。"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"邀请、撤销和配置变更必须生成脱敏审计记录。"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"运营页面必须在权限撤销后清空受保护状态。"}
+{"file":".trellis/spec/frontend/type-safety.md","reason":"约束配置版本、邀请状态和管理员操作的跨层契约。"}

@@ -1,0 +1,29 @@
+{
+  "id": "operations-workbench-functions",
+  "name": "operations-workbench-functions",
+  "title": "开发运营工作台实际功能",
+  "description": "",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "mango",
+  "assignee": "mango",
+  "createdAt": "2026-09-17",
+  "completedAt": null,
+  "branch": null,
+  "base_branch": "master",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [
+    "09-17-store-settings-management",
+    "09-17-admin-management-invitations"
+  ],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {}
+}

@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"检查服务端鉴权、事务并发、秘密处理和测试。"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"检查管理页与兑换页门禁、状态和危险操作确认。"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"检查唯一索引、状态转换、最后管理员保护和审计。"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"确认不泄露邀请码、散列或原始 OPENID。"}

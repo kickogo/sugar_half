@@ -1,0 +1,5 @@
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"实现单例配置、服务端时间、版本字段和 CAS。"}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"配置成为报价、履约可用性与下单校验的权威来源。"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"配置变更需要脱敏审计。"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"统一字段校验和版本冲突错误。"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"管理表单需处理服务端真值、冲突和失权清理。"}

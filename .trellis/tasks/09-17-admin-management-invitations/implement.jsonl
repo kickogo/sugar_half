@@ -1,0 +1,5 @@
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"实现角色唯一约束、邀请索引、状态版本和事务。"}
+{"file":".trellis/spec/backend/error-handling.md","reason":"定义过期、已用、已撤销、自撤销和最后管理员错误。"}
+{"file":".trellis/spec/backend/logging-guidelines.md","reason":"邀请码与 OPENID 必须在日志和审计中脱敏。"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"管理列表、一次性明文和失权状态需严格管理。"}
+{"file":".trellis/spec/frontend/type-safety.md","reason":"约束邀请状态、管理员安全视图和响应。"}

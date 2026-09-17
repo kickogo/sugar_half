@@ -1,0 +1,5 @@
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"检查云函数鉴权、事务、错误码及测试覆盖。"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"检查运营页面权限门禁、空态、错误态和交互回归。"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"复核索引、版本字段、服务端时间及敏感数据存储。"}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"复核配置变更到报价和订单快照的端到端一致性。"}
+{"file":".trellis/spec/frontend/state-management.md","reason":"复核失权后的状态清理与页面恢复行为。"}

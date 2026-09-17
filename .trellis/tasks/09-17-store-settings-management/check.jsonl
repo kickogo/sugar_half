@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"检查鉴权、配置验证、CAS 和自动化测试。"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"检查表单、确认、冲突和失权体验。"}
+{"file":".trellis/spec/backend/order-fulfillment.md","reason":"检查报价到下单的配置版本与订单快照。"}
+{"file":".trellis/spec/backend/database-guidelines.md","reason":"检查集合、索引、迁移与审计存储。"}

@@ -7,6 +7,7 @@ Public notices, business licenses, and admin publishing contracts are documented
 Address book ownership, versioning, delivery checkout, and immutable snapshot contracts are documented in [address-book-checkout.md](./address-book-checkout.md).
 Profile editing, account settings, local-data clearing, and deactivation contracts are documented in [profile-account-settings.md](./profile-account-settings.md).
 Product administration, catalog publication, images, specifications, and customer detail contracts are documented in [product-catalog-management.md](./product-catalog-management.md).
+Store configuration, administrator invitations, revocation CAS, and protected operations-page contracts are documented in [operations-workbench-management.md](./operations-workbench-management.md).
 
 本目录约束 `cloudfunctions/`、`config/` 以及小程序与云函数之间的数据边界。
 

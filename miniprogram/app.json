@@ -16,6 +16,7 @@
     "pages/goods-detail/goods-detail",
     "pages/store-settings/store-settings",
     "pages/admin-management/admin-management",
+    "pages/admin-invite/admin-invite",
     "pages/order-notice/order-notice",
     "pages/business-licenses/business-licenses",
     "pages/public-content-admin/public-content-admin",

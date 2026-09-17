@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0.0", "collectionName": "admin_invites", "description": "一次性管理员邀请；禁止客户端直接写入",
+  "fields": [
+    { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "codeHash", "type": "string", "required": true },
+    { "fieldPath": "codeHint", "type": "string", "required": true }, { "fieldPath": "displayName", "type": "string", "required": true },
+    { "fieldPath": "status", "type": "string", "required": true, "enum": ["active", "redeemed", "revoked", "expired"] },
+    { "fieldPath": "expiresAt", "type": "number", "required": true }, { "fieldPath": "version", "type": "number", "required": true },
+    { "fieldPath": "createdByHash", "type": "string", "required": true }, { "fieldPath": "redeemedByHash", "type": "string", "required": false },
+    { "fieldPath": "redeemedAt", "type": "number", "required": false }, { "fieldPath": "revokedByHash", "type": "string", "required": false },
+    { "fieldPath": "revokedAt", "type": "number", "required": false }, { "fieldPath": "createdAt", "type": "number", "required": true },
+    { "fieldPath": "updatedAt", "type": "number", "required": true }
+  ],
+  "indexes": [
+    { "name": "code_hash_unique", "fields": [{ "fieldPath": "codeHash", "order": "asc" }], "unique": true },
+    { "name": "status_expires", "fields": [{ "fieldPath": "status", "order": "asc" }, { "fieldPath": "expiresAt", "order": "asc" }] }
+  ]
+}

@@ -10,6 +10,11 @@ const servicePath = path.join(root, 'miniprogram/services/staff.js');
 const catalogServicePath = path.join(root, 'miniprogram/services/catalog-admin.js');
 const helperPath = path.join(root, 'miniprogram/utils/operations-page.js');
 const productPagePath = path.join(root, 'miniprogram/pages/product-management/product-management.js');
+const adminRoleServicePath = path.join(root, 'miniprogram/services/admin-role.js');
+const storeConfigServicePath = path.join(root, 'miniprogram/services/store-config.js');
+const adminPagePath = path.join(root, 'miniprogram/pages/admin-management/admin-management.js');
+const storePagePath = path.join(root, 'miniprogram/pages/store-settings/store-settings.js');
+const invitePagePath = path.join(root, 'miniprogram/pages/admin-invite/admin-invite.js');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
@@ -44,6 +49,16 @@ function loadPage(service, wxOverrides = {}, catalogOverrides = {}) {
     setData(patch) { Object.assign(this.data, patch); }
   };
   return page;
+}
+
+function loadOperationsDefinition(pagePath, modules, wxOverrides = {}) {
+  let definition;
+  for (const [modulePath, exports] of modules) require.cache[modulePath] = { id: modulePath, filename: modulePath, loaded: true, exports };
+  delete require.cache[pagePath];
+  global.Page = value => { definition = value; };
+  global.wx = { showToast() {}, showModal() {}, setClipboardData() {}, redirectTo() {}, ...wxOverrides };
+  require(pagePath);
+  return { ...definition, data: { ...definition.data }, setData(patch) { Object.assign(this.data, patch); } };
 }
 
 test('protected shell validates once on first display and clears state when hidden', async () => {
@@ -166,17 +181,66 @@ test('product management keeps an unsubmitted search draft out of cursor paginat
   assert.deepEqual(calls[0], { keyword: '', status: undefined, cursor: 'signed-cursor' });
 });
 
-test('independent settings shells remain placeholders while product management is live', () => {
+test('operations settings modules are live protected pages', () => {
   const app = JSON.parse(read('miniprogram/app.json'));
   for (const page of ['store-settings', 'admin-management']) {
     const route = `pages/${page}/${page}`;
     assert.ok(app.pages.includes(route));
-    assert.match(read(`miniprogram/pages/${page}/${page}.wxml`), /功能建设中/);
-    assert.doesNotMatch(read(`miniprogram/pages/${page}/${page}.js`), /wx\.cloud\.callFunction|add\(|update\(|remove\(/);
+    assert.doesNotMatch(read(`miniprogram/pages/${page}/${page}.wxml`), /功能建设中/);
+    assert.match(read(`miniprogram/pages/${page}/${page}.js`), /getCapabilities/);
   }
+  assert.ok(app.pages.includes('pages/admin-invite/admin-invite'));
   assert.ok(app.pages.includes('pages/product-management/product-management'));
   assert.doesNotMatch(read('miniprogram/pages/product-management/product-management.wxml'), /功能建设中/);
   assert.match(read('miniprogram/pages/product-management/product-management.js'), /catalog\.list/);
+});
+
+test('admin management clears protected state and ignores an older lifecycle response', async () => {
+  const first = deferred();
+  let calls = 0;
+  const page = loadOperationsDefinition(adminPagePath, [
+    [servicePath, { getCapabilities: () => Promise.resolve({ canUseStaffWorkbench: true }) }],
+    [adminRoleServicePath, {
+      listAdmins: () => (++calls === 1 ? first.promise : Promise.resolve({ admins: [{ id: 'new', version: 2 }] })),
+      listInvites: () => Promise.resolve({ invites: [] })
+    }]
+  ]);
+  page.onLoad();
+  await flush();
+  page.onHide();
+  assert.deepEqual(page.data.admins, []);
+  page.onShow();
+  await flush(); await flush();
+  first.resolve({ admins: [{ id: 'old', version: 1 }] });
+  await flush(); await flush();
+  assert.deepEqual(page.data.admins.map(item => item.id), ['new']);
+});
+
+test('store settings clears protected config on hide', async () => {
+  const page = loadOperationsDefinition(storePagePath, [
+    [servicePath, { getCapabilities: () => Promise.resolve({ canUseStaffWorkbench: true }) }],
+    [storeConfigServicePath, { getAdmin: () => Promise.resolve({ name: '门店', address: '地址', phone: '', businessHours: { open: '09:00', close: '21:00' }, coordinates: null, pickupEnabled: true, deliveryEnabled: false, minAdvanceHours: 24, deliveryRadiusMeters: 30000, deliveryRateCentsPerStartedKm: 300, version: 1 }) }]
+  ]);
+  page.onLoad();
+  await flush(); await flush();
+  assert.equal(page.data.config.version, 1);
+  page.onHide();
+  assert.equal(page.data.config, null);
+  assert.equal(page.data.form, null);
+});
+
+test('admin invite ignores redemption completion after the page is hidden', async () => {
+  const pending = deferred();
+  const page = loadOperationsDefinition(invitePagePath, [
+    [adminRoleServicePath, { redeemInvite: () => pending.promise }]
+  ]);
+  page.onLoad({ code: 'ABCDEFGHJKLMNPQRSTUV' });
+  const operation = page.redeem();
+  page.onHide();
+  pending.resolve({ role: 'admin' });
+  await operation;
+  assert.equal(page.data.success, false);
+  assert.equal(page.data.submitting, false);
 });
 
 test.after(() => {
@@ -186,4 +250,9 @@ test.after(() => {
   delete require.cache[catalogServicePath];
   delete require.cache[helperPath];
   delete require.cache[productPagePath];
+  delete require.cache[adminRoleServicePath];
+  delete require.cache[storeConfigServicePath];
+  delete require.cache[adminPagePath];
+  delete require.cache[storePagePath];
+  delete require.cache[invitePagePath];
 });

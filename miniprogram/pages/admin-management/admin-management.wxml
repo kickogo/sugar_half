@@ -1,1 +1,14 @@
-<view class="operations-shell safe-area-bottom"><view class="state-card" wx:if="{{capabilityState === 'loading'}}"><text>正在校验管理员权限…</text></view><view class="state-card error" wx:elif="{{capabilityState === 'error'}}"><text class="state-title">暂时无法进入</text><text class="state-copy">{{capabilityError}}</text><button class="secondary-button" bindtap="onRetry">重试校验</button></view><view class="shell-card" wx:elif="{{authorized}}"><text class="shell-kicker">运营工作台</text><text class="shell-title">{{title}}</text><text class="shell-copy">{{description}}</text><view class="pending-badge">功能建设中</view><text class="security-note">当前页面不执行任何业务写入。</text><button class="primary-button" bindtap="onBack">返回运营工作台</button></view></view>
+<view class="page safe-area-bottom">
+  <view class="state-card" wx:if="{{loading}}">正在加载管理员数据…</view>
+  <view class="state-card error" wx:elif="{{error}}"><text>{{error}}</text><button bindtap="load">重试</button></view>
+  <block wx:else>
+    <text class="title">管理员管理</text><text class="subtitle">管理员权限完全一致。通过24小时一次性邀请码新增管理员。</text>
+    <view class="card create"><input placeholder="新管理员显示名称" value="{{displayName}}" maxlength="40" bindinput="onNameInput" /><button loading="{{creating}}" bindtap="createInvite">生成邀请</button></view>
+    <view class="code-card" wx:if="{{createdCode}}"><text class="section-title">邀请码仅显示这一次</text><text class="code">{{createdCode}}</text><text class="hint">请通过安全渠道发给对方，对方登录微信后在邀请页兑换。</text><view class="actions"><button bindtap="copyCode">复制邀请码</button><button open-type="share">分享邀请</button><button bindtap="closeCode">我已保存</button></view></view>
+    <text class="section-title">当前管理员（{{admins.length}}）</text>
+    <view class="card item" wx:for="{{admins}}" wx:key="id"><view><text class="name">{{item.displayName}}</text><text class="meta">{{item.isCurrent ? '当前账号' : '管理员'}}</text></view><button wx:if="{{!item.isCurrent}}" class="danger" data-id="{{item.id}}" bindtap="revokeAdmin">撤销权限</button></view>
+    <text class="section-title">管理员邀请</text>
+    <view class="empty" wx:if="{{!invites.length}}">暂无邀请</view>
+    <view class="card item" wx:for="{{invites}}" wx:key="id"><view><text class="name">{{item.displayName}}</text><text class="meta">尾号 {{item.codeHint}} · {{item.status}}</text></view><button wx:if="{{item.status === 'active'}}" class="danger" data-id="{{item.id}}" bindtap="revokeInvite">撤销邀请</button></view>
+  </block>
+</view>

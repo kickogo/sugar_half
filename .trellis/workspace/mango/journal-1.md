@@ -376,3 +376,26 @@ Deployed public content collections, indexes, cloud function, smoke checks, and 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 17: 完成运营工作台门店与管理员功能
+
+**Date**: 2026-09-17
+**Task**: 完成运营工作台门店与管理员功能
+**Branch**: `toSweet_futrue`
+
+### Summary
+
+实现门店配置、订单规则联动、管理员邀请与撤销，并完成安全校验、测试和规范沉淀。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `c8767c9` | (see git log) |
+| `1be1778` | (see git log) |
+| `3d8c6ac` | (see git log) |
+
+### Status
+
+[OK] **Completed**

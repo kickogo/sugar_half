@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 16
-- **Last Active**: 2026-09-07
+- **Total Sessions**: 17
+- **Last Active**: 2026-09-17
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~378 | Active |
+| `journal-1.md` | ~401 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 17 | 2026-09-17 | 完成运营工作台门店与管理员功能 | `c8767c9`, `1be1778`, `3d8c6ac` | `toSweet_futrue` |
 | 16 | 2026-09-07 | 首位管理员生产初始化与运营工作台验收 | `a176f4d`, `c2fa7ff` | `toSweet_futrue` |
 | 15 | 2026-09-06 | 实现运营工作台商品管理 | `c9ee5e6` | `toSweet_futrue` |
 | 14 | 2026-09-06 | 搭建管理员运营工作台框架 | 378b727, 12b1ca4 | 	oSweet_futrue |

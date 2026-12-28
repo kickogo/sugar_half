@@ -2,7 +2,7 @@ const catalog = require('../../services/catalog');
 const cart = require('../../services/cart');
 // pages/goods/goods.js
 
-const { STORAGE_KEYS } = require('../../constants/storage-keys');
+const { readOrderMode, writeOrderMode } = require('../../utils/order-mode');
 const storeConfigService = require('../../services/store-config');
 const {
   SPEC_KEYS, SPEC_SECTIONS,
@@ -83,16 +83,17 @@ Page({
   },
 
   syncOrderMode: function() {
-    const storedMode = typeof wx.getStorageSync === 'function' ? wx.getStorageSync(STORAGE_KEYS.ORDER_MODE) : '';
-    if ((storedMode === 'pickup' || storedMode === 'delivery') && storedMode !== this.data.orderMode) {
-      this.setData({ orderMode: storedMode });
-    }
+    const orderMode = readOrderMode();
+    if (orderMode !== this.data.orderMode) this.setData({ orderMode });
   },
 
   onModeTap: function(e) {
     const mode = e.currentTarget.dataset.mode;
     if (mode !== 'pickup' && mode !== 'delivery') return;
-    if (typeof wx.setStorageSync === 'function') wx.setStorageSync(STORAGE_KEYS.ORDER_MODE, mode);
+    if (!writeOrderMode(mode)) {
+      wx.showToast({ title: '无法保存，请在结算页确认取货方式', icon: 'none' });
+      return;
+    }
     this.setData({ orderMode: mode });
   },
 
@@ -105,7 +106,7 @@ Page({
 
   loadGoods: function(options = {}) {
     const append = options.append === true;
-    if (append && (this.data.loading || this.data.loadingMore || !this.data.hasMore)) return;
+    if (append && (this.data.loading || this.data.loadingMore || this.data.loadError || !this.data.hasMore)) return;
     const version = append ? this.requestVersion : ++this.requestVersion;
     this.setData(append
       ? { loadingMore: true, loadError: '' }
@@ -138,7 +139,7 @@ Page({
         const merged = append ? [...this.data.filteredGoods, ...incoming] : incoming;
         const seen = new Set();
         const filteredGoods = merged.filter(item => !seen.has(item.goodsId) && seen.add(item.goodsId));
-        this.setData({ filteredGoods, loading: false, loadingMore: false, nextCursor: page.nextCursor, hasMore: page.hasMore === true });
+        this.setData({ filteredGoods, loading: false, loadingMore: false, nextCursor: page.nextCursor, hasMore: page.hasMore === true && Boolean(page.nextCursor) });
       })
       .catch(error => {
         if (version !== this.requestVersion) return;
@@ -276,8 +277,32 @@ Page({
   },
 
   onSearchInput: function(e) {
-    this.setData({ searchText: e.detail.value });
+    // 在防抖期就让旧查询失效，避免之前的结果短暂覆盖新关键词。
+    this.requestVersion += 1;
+    this.setData({ searchText: e.detail.value, loading: true, loadingMore: false, loadError: '' });
     if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.loadGoods(), 300);
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = null;
+      this.loadGoods();
+    }, 300);
+  },
+
+  onSubmitSearch() {
+    if (!this.searchTimer) return;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = null;
+    return this.loadGoods();
+  },
+
+  onClearSearch() {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = null;
+    this.setData({ searchText: '' });
+    return this.loadGoods();
+  },
+
+  onResetFilters() {
+    this.setData({ activeCategory: 'all' });
+    return this.onClearSearch();
   }
 });

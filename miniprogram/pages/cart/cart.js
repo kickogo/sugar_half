@@ -1,6 +1,7 @@
 'use strict';
 
 const cart = require('../../services/cart');
+const { readOrderMode } = require('../../utils/order-mode');
 const {
   SPEC_KEYS, SPEC_SECTIONS, normalizeSpecOptions, isSelectableSpec, defaultSpec,
   calculatePriceCents, formatMoney, formatSpecLines
@@ -8,9 +9,14 @@ const {
 
 const { MAX_QUANTITY } = cart;
 
+function withPrice(item) {
+  const cents = cart.subtotalCents([{ priceCents: item.priceCents, price: item.price, quantity: 1 }]);
+  return { ...item, unitPrice: formatMoney(cents) };
+}
+
 Page({
   data: {
-    cartItems: [], recommendItems: [], allChecked: false, totalPrice: '0.00', selectedCount: 0,
+    orderMode: 'pickup', cartItems: [], recommendItems: [], allChecked: false, totalPrice: '0.00', selectedCount: 0,
     loading: false, cartError: '', recommendLoading: false, recommendError: '',
     specSections: SPEC_SECTIONS, specOptions: {}, showSpecPopup: false, currentEditItem: null,
     selectedSpec: {}, currentSpecCore: '', currentSpecExtra: '', editTotalPrice: '',
@@ -19,7 +25,7 @@ Page({
 
   onShow() {
     this._hidden = false;
-    this.setData({ saving: Boolean(this._writing), showSpecPopup: false });
+    this.setData({ orderMode: readOrderMode(wx), saving: Boolean(this._writing), showSpecPopup: false });
     return this.loadCartData();
   },
 
@@ -36,14 +42,18 @@ Page({
     return Promise.all([this.retryCart(), this.retryRecommend()]);
   },
 
-  async retryCart() {
+  async retryCart(checkedIds) {
     if (this._writing) { this._refreshAfterWrite = true; return; }
     const request = this._cartRequest = {};
     this.setData({ loading: true, cartError: '' });
     try {
       const items = await cart.loadItems(wx);
       if (request !== this._cartRequest) return;
-      this.calculateTotal(items);
+      const rows = items.map(withPrice);
+      if (checkedIds instanceof Set) {
+        for (const row of rows) row.checked = checkedIds.has(row._id);
+      }
+      this.calculateTotal(rows);
       this.setData({ loading: false });
     } catch (_) {
       if (request !== this._cartRequest) return;
@@ -58,11 +68,15 @@ Page({
     try {
       const items = await cart.loadRecommendations(wx);
       if (request !== this._recommendRequest) return;
-      this.setData({ recommendItems: items, recommendLoading: false });
+      this.setData({ recommendItems: items.map(withPrice), recommendLoading: false });
     } catch (_) {
       if (request !== this._recommendRequest) return;
       this.setData({ recommendItems: [], recommendLoading: false, recommendError: '推荐商品加载失败，请点击重试' });
     }
+  },
+
+  onBrowseGoods() {
+    wx.switchTab({ url: '/pages/goods/goods' });
   },
 
   onItemTap(e) {
@@ -131,14 +145,31 @@ Page({
   },
 
   toggleCheck(e) {
-    if (this.data.saving) return;
+    if (this.data.saving || this.data.loading || this.data.cartError) return;
     const id = e.currentTarget.dataset.id;
     this.calculateTotal(this.data.cartItems.map(row => row._id === id ? { ...row, checked: !row.checked } : row));
   },
 
   toggleAllCheck() {
-    if (this.data.saving) return;
+    if (this.data.saving || this.data.loading || this.data.cartError) return;
     this.calculateTotal(this.data.cartItems.map(row => ({ ...row, checked: !this.data.allChecked })));
+  },
+
+  onRemove(e) {
+    if (this._hidden || this.data.saving || this.data.loading || this.data.cartError) return;
+    const id = e.currentTarget.dataset.id;
+    const item = this.data.cartItems.find(row => row._id === id);
+    if (!item || !cart.isCartId(id)) return;
+    wx.showModal({
+      title: '移出购物车？',
+      content: '将移除「' + item.name + '」共 ' + item.quantity + ' 件。',
+      confirmText: '移除',
+      confirmColor: '#ad304c',
+      success: result => {
+        if (!result.confirm || this._hidden || !this.data.cartItems.includes(item)) return;
+        this.saveCart({ deleteId: id }, this.data.cartItems.filter(row => row._id !== id));
+      }
+    });
   },
 
   decrease(e) { return this.changeQuantity(e.currentTarget.dataset.id, -1); },
@@ -154,7 +185,7 @@ Page({
       wx.showToast({ title: '同款最多购买 99 件', icon: 'none' });
       return;
     }
-    if (quantity === 0) return this.saveCart({ deleteId: id }, items.filter(row => row !== item));
+    // 移除只走明确确认的入口，避免快速连点减号删掉最后一件。
     if (quantity < 1) return;
     return this.saveCart({
       items: [{ _id: id, spec: item.specData || item.spec, quantity }]
@@ -186,7 +217,9 @@ Page({
       if (!this._hidden) this.setData({ saving: false });
       if (!this._hidden && (reload || this._refreshAfterWrite)) {
         this._refreshAfterWrite = false;
-        await this.retryCart();
+        // 同页改规格或添加推荐商品后，仅恢复原先勾选且仍存在的记录。
+        const checked = reload ? new Set(previous.filter(row => row.checked).map(row => row._id)) : null;
+        await this.retryCart(checked);
       }
     }
   },
@@ -203,6 +236,12 @@ Page({
       wx.showToast({ title: '请选择商品', icon: 'none' });
       return;
     }
-    wx.navigateTo({ url: '/pages/checkout/checkout?ids=' + encodeURIComponent(ids.join(',')) });
+    if (this._navigating) return;
+    this._navigating = true;
+    wx.navigateTo({
+      url: '/pages/checkout/checkout?ids=' + encodeURIComponent(ids.join(',')),
+      fail: () => wx.showToast({ title: '无法打开结算页，请重试', icon: 'none' }),
+      complete: () => { this._navigating = false; }
+    });
   }
 });

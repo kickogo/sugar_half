@@ -117,7 +117,7 @@ test('checkout offers actual slot labels and the address default switch reports 
     onSlotChange(event) { this.data.slotIndex = event.detail.value; }
   });
   const select = find('select');
-  assert.deepEqual(select.children.map(el => el.text), ['请选择服务端可用时段', '今天上午', '今天下午']);
+  assert.deepEqual(select.children.map(el => el.text), ['请选择预约时段', '今天上午', '今天下午']);
   select.value = '1';
   select.onchange();
   draw();
@@ -184,4 +184,20 @@ test('carousel emits the new image index and redraws the active slide', () => {
   assert.equal(find('indicator').text, '2 / 2');
   assert.equal(find('swiper').children[0].hidden, true);
   assert.equal(find('swiper').children[1].hidden, false);
+});
+
+test('配送不可用时明确提示确认自提，运费重算中也不能点提交', () => {
+  const data = {
+    config: { capabilities: { deliveryAvailable: false } }, slots: [], slotIndex: -1,
+    fulfillmentType: 'STORE_PICKUP', pickupConfirmationRequired: true
+  };
+  const { find, draw } = mount('checkout', data);
+  assert.match(find('delivery-warning').text, /确认到店自提/);
+  assert.equal(find('submit').disabled, true);
+  data.pickupConfirmationRequired = false;
+  draw();
+  assert.equal(find('submit').disabled, false);
+  data.quoting = true;
+  draw();
+  assert.equal(find('submit').disabled, true);
 });

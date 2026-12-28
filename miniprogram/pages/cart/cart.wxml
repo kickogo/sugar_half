@@ -1,99 +1,104 @@
 <wxs module="productImage" src="../../utils/product-image.wxs" />
-<!-- pages/cart/cart.wxml -->
-<view class="container">
-  <view class="delivery-notice">
-    <text class="notice-text">自提或配送时间请在结算时选择</text>
-  </view>
-
-  <!-- 购物车列表 -->
-  <view wx:if="{{loading}}" class="cart-state">购物车加载中…</view>
-  <view wx:elif="{{cartError}}" class="cart-state state-action" bindtap="retryCart">{{cartError}}</view>
-  <view wx:if="{{!loading && !cartError && !cartItems.length}}" class="cart-state">购物车还是空的，去挑选喜欢的商品吧</view>
-  <view wx:if="{{!loading && cartItems.length}}" class="cart-list">
-    <view class="cart-item clickable" wx:for="{{cartItems}}" wx:key="_id">
-      <!-- 自定义 Checkbox -->
-      <view class="custom-checkbox {{item.checked ? 'checked' : ''}}" bindtap="toggleCheck" data-id="{{item._id}}">
-        <text class="check-icon" wx:if="{{item.checked}}">✓</text>
+<view class="shop-page cart-page">
+  <scroll-view class="cart-scroll {{showSpecPopup ? 'locked' : ''}}" scroll-y="{{!showSpecPopup}}">
+    <view class="cart-content">
+      <view class="cart-heading">
+        <text class="cart-title">购物车</text>
+        <button class="browse-link" bindtap="onBrowseGoods">继续点单<text class="arrow">›</text></button>
+      </view>
+      <view class="delivery-notice">
+        <text class="delivery-mode">{{orderMode === 'delivery' ? '同城配送' : '到店自提'}}</text>
+        <text>可在结算时修改并预约时间</text>
       </view>
 
-      <!-- 商品图片 -->
-      <image class="item-img" src="{{productImage.display(item.displayUrl || item.imageUrl)}}" mode="aspectFill" lazy-load bindtap="onItemTap" data-id="{{item._id}}"></image>
-
-      <!-- 商品信息（点击可重新选规格） -->
-      <view class="item-detail" bindtap="onItemTap" data-id="{{item._id}}">
-        <text class="item-name">{{item.name}}</text>
-        <text class="item-core-spec">{{item.coreSpec}}</text>
-        <text class="item-extra-spec">{{item.extraSpec}}</text>
-        <text class="item-price">¥{{item.price}}</text>
+      <view wx:if="{{loading}}" class="cart-state">购物车加载中…</view>
+      <button wx:elif="{{cartError}}" class="cart-state state-action" bindtap="retryCart">{{cartError}}</button>
+      <view wx:elif="{{!cartItems.length}}" class="cart-state">
+        <text wx:if="{{saving}}">正在同步购物车…</text>
+        <block wx:else>
+          <text class="empty-title">购物车还是空的</text>
+          <button class="browse-btn" bindtap="onBrowseGoods">去点单</button>
+        </block>
       </view>
-
-      <!-- 数量加减器 -->
-      <view class="quantity-stepper">
-        <view class="stepper-btn minus {{saving ? 'disabled' : ''}}" bindtap="decrease" data-id="{{item._id}}">-</view>
-        <text class="stepper-num">{{item.quantity}}</text>
-        <view class="stepper-btn plus {{saving || item.quantity >= maxQuantity ? 'disabled' : ''}}" bindtap="increase" data-id="{{item._id}}">+</view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 推荐商品 - 双列网格布局 -->
-  <view class="recommend-section">
-    <view class="recommend-header">
-      <view class="header-line"></view>
-      <text class="header-title">推荐商品</text>
-      <view class="header-line"></view>
-    </view>
-    <view wx:if="{{recommendLoading}}" class="recommend-state">推荐商品加载中…</view>
-    <view wx:elif="{{recommendError}}" class="recommend-state state-action" bindtap="retryRecommend">{{recommendError}}</view>
-    <view wx:elif="{{!recommendItems.length}}" class="recommend-state">暂无推荐商品</view>
-    <view wx:else class="recommend-grid">
-      <view
-        class="recommend-card clickable"
-        wx:for="{{recommendItems}}"
-        wx:key="goodsId"
-        bindtap="onRecommendItemTap"
-        data-goods-id="{{item.goodsId}}"
-      >
-        <view class="recommend-img-wrap">
-          <image class="recommend-img" src="{{productImage.display(item.displayUrl || item.imageUrl)}}" mode="aspectFill" lazy-load></image>
+      <view wx:else class="cart-list">
+        <view class="cart-item {{item.checked ? 'selected' : ''}}" wx:for="{{cartItems}}" wx:key="_id">
+          <button class="custom-checkbox {{item.checked ? 'checked' : ''}}" bindtap="toggleCheck"
+            data-id="{{item._id}}" disabled="{{saving}}" aria-label="{{item.checked ? '取消选择' : '选择'}}{{item.name}}">
+            <text class="check-icon">{{item.checked ? '✓' : ''}}</text>
+          </button>
+          <image class="item-img" src="{{productImage.display(item.displayUrl || item.imageUrl)}}"
+            mode="aspectFill" lazy-load bindtap="onItemTap" data-id="{{item._id}}" aria-label="修改{{item.name}}规格" />
+          <view class="item-detail">
+            <view class="item-header">
+              <text class="item-name" bindtap="onItemTap" data-id="{{item._id}}">{{item.name}}</text>
+              <button class="remove-btn" bindtap="onRemove" data-id="{{item._id}}" disabled="{{saving}}" aria-label="移除{{item.name}}">移除</button>
+            </view>
+            <view class="edit-spec" bindtap="onItemTap" data-id="{{item._id}}" aria-label="修改规格">
+              <view class="spec-copy">
+                <text class="item-core-spec">{{item.coreSpec || '选择规格'}}</text>
+                <text class="item-extra-spec" wx:if="{{item.extraSpec}}">{{item.extraSpec}}</text>
+              </view>
+              <text class="arrow">›</text>
+            </view>
+            <view class="item-amount">
+              <text class="item-price">¥{{item.unitPrice}}</text>
+              <view class="quantity-stepper">
+                <button class="stepper-btn minus" bindtap="decrease" data-id="{{item._id}}"
+                  disabled="{{saving || item.quantity <= 1}}" aria-label="减少一件">−</button>
+                <text class="stepper-num">{{item.quantity}}</text>
+                <button class="stepper-btn plus" bindtap="increase" data-id="{{item._id}}"
+                  disabled="{{saving || item.quantity >= maxQuantity}}" aria-label="增加一件">+</button>
+              </view>
+            </view>
+          </view>
         </view>
-        <view class="recommend-info">
-          <text class="recommend-name">{{item.name}}</text>
-          <view class="recommend-bottom">
-            <text class="recommend-price">¥{{item.price}}</text>
-            <view class="cart-icon-wrap" catchtap="onRecommendItemTap" data-goods-id="{{item.goodsId}}">
-              <text class="cart-icon">+</text>
+      </view>
+
+      <view class="recommend-section">
+        <view class="recommend-header"><text class="header-title">推荐商品</text></view>
+        <view wx:if="{{recommendLoading}}" class="recommend-state">推荐商品加载中…</view>
+        <button wx:elif="{{recommendError}}" class="recommend-state state-action" bindtap="retryRecommend">{{recommendError}}</button>
+        <view wx:elif="{{!recommendItems.length}}" class="recommend-state">暂无推荐商品</view>
+        <view wx:else class="recommend-grid">
+          <view class="recommend-card clickable" wx:for="{{recommendItems}}" wx:key="goodsId"
+            bindtap="onRecommendItemTap" data-goods-id="{{item.goodsId}}" aria-label="选择{{item.name}}的规格">
+            <image class="recommend-img" src="{{productImage.display(item.displayUrl || item.imageUrl)}}" mode="aspectFill" lazy-load />
+            <view class="recommend-info">
+              <text class="recommend-name">{{item.name}}</text>
+              <view class="recommend-bottom">
+                <text class="recommend-price">¥{{item.unitPrice}}<text class="from-price">起</text></text>
+                <text class="cart-icon-wrap">{{item.specConfig ? '+' : '—'}}</text>
+              </view>
             </view>
           </view>
         </view>
       </view>
     </view>
-  </view>
+  </scroll-view>
 
-  <!-- 吸底结算栏 -->
-  <view class="settlement-bar">
+  <view class="settlement-bar" wx:if="{{cartItems.length && !loading && !cartError}}">
     <view class="settlement-left">
-      <view class="custom-checkbox {{allChecked ? 'checked' : ''}}" bindtap="toggleAllCheck">
-        <text class="check-icon" wx:if="{{allChecked}}">✓</text>
-      </view>
-      <text class="settlement-total">合计：<text class="total-price">¥{{totalPrice}}</text></text>
+      <button class="custom-checkbox {{allChecked ? 'checked' : ''}}" bindtap="toggleAllCheck" disabled="{{saving}}"
+        aria-label="{{allChecked ? '取消全选' : '全选'}}">
+        <text class="check-icon">{{allChecked ? '✓' : ''}}</text>全选
+      </button>
     </view>
-    <view class="settlement-btn {{saving || loading || cartError ? 'disabled' : ''}}" bindtap="goToCheckout">
-      <text class="btn-text">{{saving ? '同步中' : '去结算'}}({{selectedCount}})</text>
+    <view class="settlement-total">
+      <text class="total-label">合计</text><text class="total-price">¥{{totalPrice}}</text>
     </view>
+    <button class="settlement-btn" bindtap="goToCheckout" disabled="{{saving || !selectedCount}}">
+      {{saving ? '同步中…' : (selectedCount ? '去结算（' + selectedCount + '）' : '请选择商品')}}
+    </button>
   </view>
 
-  <!-- 规格选择弹窗 -->
   <view class="spec-popup" wx:if="{{showSpecPopup}}">
     <view class="spec-mask" bindtap="onCloseSpecPopup"></view>
     <view class="spec-sheet">
-      <!-- 顶部 -->
       <view class="spec-header">
+        <image class="spec-photo" src="{{productImage.display(currentEditItem.displayUrl || currentEditItem.imageUrl)}}" mode="aspectFill" />
         <text class="spec-product-name">{{currentEditItem.name}}</text>
-        <view class="spec-close-btn" bindtap="onCloseSpecPopup">×</view>
+        <view class="spec-close-btn" bindtap="onCloseSpecPopup" aria-label="关闭规格选择">×</view>
       </view>
-
-      <!-- 规格内容 -->
       <scroll-view class="spec-content" scroll-y="true">
         <view class="spec-section" wx:for="{{specSections}}" wx:for-item="section" wx:key="key">
           <text class="spec-section-title">{{section.label}}</text>
@@ -107,18 +112,20 @@
           </view>
         </view>
       </scroll-view>
-
-      <!-- 底部价格+按钮 -->
       <view class="spec-footer">
-        <view class="spec-total-info">
-          <view class="spec-core-line">{{currentSpecCore}}</view>
-          <view class="spec-extra-line">{{currentSpecExtra}}</view>
+        <view class="spec-summary">
+          <view class="spec-total-info">
+            <view class="spec-core-line">{{currentSpecCore}}</view>
+            <view class="spec-extra-line">{{currentSpecExtra}}</view>
+          </view>
+          <view class="spec-price-wrap">
+            <text class="spec-total-label">单价</text>
+            <text class="spec-total-num">¥{{editTotalPrice}}</text>
+          </view>
         </view>
-        <view class="spec-price-wrap">
-          <text class="spec-total-label">合计</text>
-          <text class="spec-total-num">¥{{editTotalPrice}}</text>
+        <view class="spec-actions">
+          <view class="spec-add-btn spec-action-btn primary {{saving ? 'disabled' : ''}}" bindtap="onConfirmSpecEdit">{{saving ? '同步中' : (isRecommendAdd ? '加入购物车' : '确认修改')}}</view>
         </view>
-        <view class="spec-add-btn" bindtap="onConfirmSpecEdit">{{saving ? '同步中' : (isRecommendAdd ? '加入购物车' : '确认修改')}}</view>
       </view>
     </view>
   </view>

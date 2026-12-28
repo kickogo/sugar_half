@@ -44,8 +44,10 @@ function build() {
     const route = 'pages/' + name + '/' + name;
     if (!app.pages.includes(route)) throw new Error('页面未注册 ' + name);
     const file = 'miniprogram/' + route;
-    const title = json(file + '.json').navigationBarTitleText || app.tabBar.list.find(t => t.pagePath === route)?.text;
-    const meta = JSON.stringify({ route, title, id: include(file), css: css(read(file + '.wxss')) });
+    const page = json(file + '.json');
+    const title = page.navigationBarTitleText || app.window.navigationBarTitleText;
+    const barColor = page.navigationBarBackgroundColor || app.window.navigationBarBackgroundColor;
+    const meta = JSON.stringify({ route, title, barColor, id: include(file), css: css(read(file + '.wxss')) });
     return JSON.stringify(name) + ':Object.assign(' + meta + ',{template:(' + compile(read(file + '.wxml')) + ')})';
   });
   for (const id of ['preview/render.js', 'preview/mock/index.js', 'miniprogram/utils/product-image.wxs']) include(id);
@@ -58,7 +60,8 @@ function build() {
       'data:image/' + type + ';base64,' + fs.readFileSync(path.join(imageRoot, file)).toString('base64');
   }
   const assets = {
-    images, tabs: app.tabBar.list, css: css(read('miniprogram/app.wxss')),
+    images, tabs: app.tabBar.list, tabColor: app.tabBar.color, selectedColor: app.tabBar.selectedColor,
+    css: css(read('miniprogram/app.wxss')),
     goods: json('config/goods_data.json').goods, scores: json('config/scores_store_data.json').scores_store
   };
   const factories = [...modules].map(([id, body]) => JSON.stringify(id) + ':' + body);

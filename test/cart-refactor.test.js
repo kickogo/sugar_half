@@ -30,6 +30,7 @@ function mount(write = () => new Promise(() => {})) {
       }
     },
     navigateTo({ url }) { routes.push(url); },
+    showModal({ success }) { success({ confirm: true }); },
     showToast() {}
   };
   let definition;
@@ -92,9 +93,11 @@ const event = { currentTarget: { dataset: { id: 'cart-a' } } };
 
 test('删除超时恢复勾选和金额，在读回实际结果前禁止提交', async () => {
   const { page, calls, routes } = mount(() => Promise.reject(new Error('timeout')));
-  const saving = page.decrease(event);
+  page.decrease(event);
+  assert.equal(calls.length, 0);
+  page.onRemove(event);
   assert.equal(page.data.cartItems.length, 0);
-  await saving;
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(page.data.saving, false);
   assert.equal(page.data.cartItems[0].checked, true);
   assert.equal(page.data.totalPrice, '65.00');

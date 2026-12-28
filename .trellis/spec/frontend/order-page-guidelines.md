@@ -32,7 +32,8 @@ await cart.list()
 - 规格确认继续调用 `syncCart`，价格展示由整数分格式化，客户端不得信任外部价格字段。
 - `syncCart` 的新增、同规格合并和按 `_id` 更新路径均返回 `data.cartItemId`；立即购买只使用该服务端 ID 跳转结算页。
 - 为兼容尚未部署返回 ID 的旧版 `syncCart`，写入成功但缺少 ID 时只读调用 `getCartList`，按 `goodsId + specData` 精确匹配唯一记录；不得再次调用 `syncCart` 创建重复项。
-- `orderMode` 仅允许 `pickup` 或 `delivery`，切换时同步本地存储。
+- 通过 `utils/order-mode.js` 保存取货偏好，仅允许 `pickup` 或 `delivery`。点单和购物车在 `onShow` 同步。结算读取偏好后以服务端配送能力为准，提交仍使用 `STORE_PICKUP` 或 `DELIVERY`。
+- 配送不可用时，原选配送的顾客需明确确认自提才能提交。重新报价应清除旧配送费，结果返回前禁止提交。地址簿的迟到响应不能覆盖手填地址。
 
 购物车的数量范围为 1 到 99。写入未完成或结果未确认时禁止结算。单独刷新推荐列表需保留购物车选择。旧规格字符串只有在七项齐全时才用于精确匹配。
 

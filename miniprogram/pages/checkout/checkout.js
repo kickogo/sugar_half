@@ -2,6 +2,11 @@ const orderService = require('../../services/orders');
 const cart = require('../../services/cart');
 const payment = require('../../services/payment');
 const addressService = require('../../services/address');
+const { readOrderMode, writeOrderMode } = require('../../utils/order-mode');
+
+function canDeliver(config) {
+  return Boolean(config && config.capabilities && config.capabilities.deliveryAvailable === true);
+}
 
 function requestId(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
@@ -10,7 +15,8 @@ function requestId(prefix) {
 Page({
   data: {
     loading: true, submitting: false, quoting: false, error: '', cartItemIds: [], items: [],
-    fulfillmentType: 'STORE_PICKUP', config: null, slots: [], slotIndex: -1,
+    fulfillmentType: 'STORE_PICKUP', pickupConfirmationRequired: false,
+    config: null, slots: [], slotIndex: -1,
     addressFields: [
       { key: 'name', label: '收货人', placeholder: '请输入收货人姓名', type: 'text' },
       { key: 'phone', label: '手机号', placeholder: '请输入中国大陆手机号', type: 'number' },
@@ -69,7 +75,20 @@ Page({
       }
       const subtotalCents = cart.subtotalCents(selected);
       if (subtotalCents === null) throw new Error('商品价格或数量异常，请返回购物车刷新');
-      this.setData({ items: selected, config: configResult.data, slots: configResult.data.slots || [], subtotalText: (subtotalCents / 100).toFixed(2), totalText: (subtotalCents / 100).toFixed(2), loading: false });
+      const config = configResult.data;
+      if (!config || typeof config !== 'object') throw new Error('取货方式加载失败，请重试');
+      // 首次加载继承上游选择。重试以本页确认的方式为准，即使本地缓存写入失败。
+      if (!this._orderMode) this._orderMode = readOrderMode();
+      const wantsDelivery = this._orderMode === 'delivery';
+      const deliveryAvailable = canDeliver(config);
+      const subtotalText = (subtotalCents / 100).toFixed(2);
+      this._quoteSequence = (this._quoteSequence || 0) + 1;
+      this.setData({
+        items: selected, config, slots: Array.isArray(config.slots) ? config.slots : [], slotIndex: -1, loading: false,
+        fulfillmentType: wantsDelivery && deliveryAvailable ? 'DELIVERY' : 'STORE_PICKUP',
+        pickupConfirmationRequired: wantsDelivery && !deliveryAvailable,
+        route: null, quoting: false, subtotalText, totalText: subtotalText
+      });
     }).catch(error => {
       if (!this._pageActive || loadSequence !== this._checkoutLoadSequence) return;
       this._checkoutLoadPending = false;
@@ -99,12 +118,18 @@ Page({
   onUnload() { this.onHide(); },
 
   selectFulfillment(event) {
-    const fulfillmentType = event.currentTarget.dataset.type;
-    if (fulfillmentType === 'DELIVERY' && this.data.config && !this.data.config.capabilities.deliveryAvailable) {
-      return wx.showToast({ title: '配送路线服务未就绪，请选择自提', icon: 'none' });
+    if (this.data.loading || this.data.submitting || this.data.error) return;
+    const dataset = event && event.currentTarget && event.currentTarget.dataset;
+    const fulfillmentType = dataset && dataset.type;
+    if (fulfillmentType !== 'STORE_PICKUP' && fulfillmentType !== 'DELIVERY') return;
+    if (fulfillmentType === 'DELIVERY' && !canDeliver(this.data.config)) {
+      return wx.showToast({ title: '暂不支持配送，请选择到店自提', icon: 'none' });
     }
+    if (fulfillmentType === this.data.fulfillmentType && !this.data.pickupConfirmationRequired) return;
+    this._orderMode = fulfillmentType === 'DELIVERY' ? 'delivery' : 'pickup';
+    writeOrderMode(this._orderMode);
     this._quoteSequence = (this._quoteSequence || 0) + 1;
-    this.setData({ fulfillmentType, route: null, quoting: false });
+    this.setData({ fulfillmentType, pickupConfirmationRequired: false, route: null, quoting: false });
     this.updateTotal();
   },
 
@@ -175,9 +200,19 @@ Page({
     });
   },
 
-  useTemporaryAddress() {
+  setTemporaryAddress(patch = {}) {
+    // 用户已主动选择临时地址，首次地址簿请求只应更新地址数量。
+    this._addressInitialized = true;
     this._quoteSequence = (this._quoteSequence || 0) + 1;
-    this.setData({ addressSource: 'temporary', selectedAddressId: '', selectedAddress: null, route: null, quoting: false }, () => this.updateTotal());
+    this.setData({
+      ...patch, addressSource: 'temporary', selectedAddressId: '', selectedAddress: null,
+      route: null, quoting: false
+    });
+    this.updateTotal();
+  },
+
+  useTemporaryAddress() {
+    this.setTemporaryAddress();
   },
 
   chooseAddress() {
@@ -185,38 +220,46 @@ Page({
       return wx.showToast({ title: '请手工填写配送地址', icon: 'none' });
     }
     wx.chooseAddress({
-      success: value => {
-        this._quoteSequence = (this._quoteSequence || 0) + 1;
-        this.setData({ addressSource: 'temporary', selectedAddressId: '', selectedAddress: null, address: { name: value.userName || '', phone: value.telNumber || '', province: value.provinceName || '', city: value.cityName || '', district: value.countyName || '', street: value.streetName || '', detail: value.detailInfoNew || value.detailInfo || '' }, route: null, quoting: false }, () => this.updateTotal());
-      },
+      success: value => this.setTemporaryAddress({
+        address: {
+          name: value.userName || '', phone: value.telNumber || '', province: value.provinceName || '',
+          city: value.cityName || '', district: value.countyName || '', street: value.streetName || '',
+          detail: value.detailInfoNew || value.detailInfo || ''
+        }
+      }),
       fail: () => wx.showToast({ title: '可继续手工填写地址', icon: 'none' })
     });
   },
 
   onAddressInput(event) {
     const field = event.currentTarget.dataset.field;
-    this._quoteSequence = (this._quoteSequence || 0) + 1;
-    this.setData({ [`address.${field}`]: event.detail.value, addressSource: 'temporary', selectedAddressId: '', selectedAddress: null, route: null, quoting: false }, () => this.updateTotal());
+    this.setTemporaryAddress({ ['address.' + field]: event.detail.value });
   },
 
   onSlotChange(event) { this.setData({ slotIndex: Number(event.detail.value) }); },
 
   quoteDelivery() {
-    if (this.data.quoting) return;
+    if (this.data.quoting || this.data.submitting) return;
     const address = this.data.addressSource === 'saved' ? this.data.selectedAddress : this.data.address;
     if (!address) return wx.showToast({ title: '请选择或填写配送地址', icon: 'none' });
     const quoteSequence = (this._quoteSequence || 0) + 1;
     this._quoteSequence = quoteSequence;
-    this.setData({ quoting: true });
+    this.setData({ quoting: true, route: null });
+    this.updateTotal();
     orderService.quote(address).then(res => {
       if (!this._pageActive || quoteSequence !== this._quoteSequence) return;
       const result = res && res.result;
-      if (!result || !result.success) throw new Error(result && result.errMsg || '配送报价失败');
-      this.setData({ route: result.data.route, quoting: false, 'config.storeConfigVersion': result.data.storeConfigVersion });
+      if (!result || result.success !== true) throw new Error(result && result.errMsg || '配送报价失败');
+      const route = result.data && result.data.route;
+      if (!route || !Number.isSafeInteger(route.deliveryFeeCents) || route.deliveryFeeCents < 0) {
+        throw new Error('配送费异常，请重新获取报价');
+      }
+      this.setData({ route, quoting: false, 'config.storeConfigVersion': result.data.storeConfigVersion });
       this.updateTotal();
     }).catch(error => {
       if (!this._pageActive || quoteSequence !== this._quoteSequence) return;
       this.setData({ quoting: false, route: null });
+      this.updateTotal();
       wx.showToast({ title: error.message || '配送报价失败', icon: 'none' });
     });
   },
@@ -228,9 +271,12 @@ Page({
   },
 
   submitOrder() {
-    if (this.data.submitting || this.data.loading || this.data.error) return;
-    if (this.data.slotIndex < 0) return wx.showToast({ title: '请选择履约时段', icon: 'none' });
-    if (this.data.fulfillmentType === 'DELIVERY' && !this.data.route) return wx.showToast({ title: '请先获取服务端配送报价', icon: 'none' });
+    if (this.data.submitting || this.data.quoting || this.data.loading || this.data.error) return;
+    if (this.data.pickupConfirmationRequired) {
+      return wx.showToast({ title: '配送暂不可用，请先确认自提', icon: 'none' });
+    }
+    if (this.data.slotIndex < 0) return wx.showToast({ title: '请选择预约时段', icon: 'none' });
+    if (this.data.fulfillmentType === 'DELIVERY' && !this.data.route) return wx.showToast({ title: '请先获取配送报价', icon: 'none' });
     if (this.data.fulfillmentType === 'DELIVERY' && this.data.addressSource === 'saved' && !this.data.selectedAddressId) {
       return wx.showToast({ title: '请选择配送地址', icon: 'none' });
     }

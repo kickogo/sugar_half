@@ -1,19 +1,20 @@
 const cart = require('../../services/cart');
-// pages/index/index.js
-const { STORAGE_KEYS } = require('../../constants/storage-keys');
+const { writeOrderMode } = require('../../utils/order-mode');
 Page({
   data: {
     cartCount: 0,
     heroImage: '/image/banners/cake_01.jpg',
     heroImageFailed: false,
     auxiliaryEntries: [
-      { id: 'orders', icon: '订单', name: '订单中心', note: '查看历史订单' },
-      { id: 'scores', icon: '积分', name: '积分商城', note: '兑换甜蜜好礼' },
-      { id: 'service', icon: '咨询', name: '联系客服', note: '通过「我的」联系官方客服' }
+      { id: 'orders', name: '我的订单' },
+      { id: 'notice', name: '下单须知' }
     ]
   },
-  onShow: function() { return this.loadCartCount(); },
+  onShow() { return this.loadCartCount(); },
+  onHide() { this._cartRequest = null; },
+  onUnload() { this.onHide(); },
   loadCartCount: function() {
+    const request = this._cartRequest = {};
     return cart.list().then(res => {
       const result = res && res.result;
       if (!result || !result.success || !Array.isArray(result.data)) {
@@ -22,9 +23,10 @@ Page({
       const cartCount = result.data.reduce((sum, item) => (
         sum + (Number.isInteger(item.quantity) && item.quantity > 0 ? item.quantity : 0)
       ), 0);
-      this.setData({ cartCount });
+      if (request === this._cartRequest) this.setData({ cartCount });
       return cartCount;
     }).catch(error => {
+      if (request === this._cartRequest) this.setData({ cartCount: 0 });
       console.error('[index] [loadCartCount] 失败:', error);
       return this.data.cartCount;
     });
@@ -32,16 +34,16 @@ Page({
   onHeroImageError: function() { this.setData({ heroImageFailed: true }); },
   goToGoods: function(e) {
     const mode = e && e.currentTarget && e.currentTarget.dataset.mode;
-    if (mode) wx.setStorageSync(STORAGE_KEYS.ORDER_MODE, mode);
+    if (mode && !writeOrderMode(mode)) {
+      wx.showToast({ title: '取货方式未保存，请在点单页确认', icon: 'none' });
+    }
     wx.switchTab({ url: '/pages/goods/goods' });
   },
   goToCart: function() { wx.switchTab({ url: '/pages/cart/cart' }); },
   goToScores: function() { wx.switchTab({ url: '/pages/scores/scores' }); },
-  goToMy: function() { wx.switchTab({ url: '/pages/my/my' }); },
   onAuxiliaryTap: function(e) {
     const id = e.currentTarget.dataset.id;
     if (id === 'orders') wx.navigateTo({ url: '/pages/orders/orders' });
-    else if (id === 'scores') wx.switchTab({ url: '/pages/scores/scores' });
-    else if (id === 'service') this.goToMy();
+    else if (id === 'notice') wx.navigateTo({ url: '/pages/order-notice/order-notice' });
   }
 });

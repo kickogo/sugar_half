@@ -55,6 +55,8 @@ function element(tag, parent, text) {
 for (const item of document.querySelectorAll('[data-icon]')) addIcon(item,item.dataset.icon);
 
 const labels = { index:'首页',goods:'点单',scores:'积分商城',cart:'购物车',my:'我的',orders:'订单中心',addresses:'收货地址',profile:'个人信息','order-notice':'下单须知','business-licenses':'经营证照','account-settings':'账号设置' };
+$('tabs').style.setProperty('--tab-color',assets.tabColor);
+$('tabs').style.setProperty('--tab-active',assets.selectedColor);
 const tabNames = assets.tabs.map(t=>t.pagePath.split('/')[1]);
 const parents = { 'order-detail':'orders','address-edit':'addresses','goods-detail':'goods', checkout:'cart' };
 const panelButtons = document.querySelectorAll('[data-panel]');
@@ -262,7 +264,8 @@ function show(entry,first) {
   if(loading) toast('');
   const {name,page}=entry,tab=tabNames.includes(name);
   $('back').hidden=tab;
-  $('title').textContent=tab?'Tosweet':pages[name].title;
+  $('title').textContent=pages[name].title;
+  $('phone').style.setProperty('--bar-color',pages[name].barColor);
   $('tabs').hidden=!tab;
   document.querySelectorAll('[data-page]').forEach(button=>{
     const id=button.dataset.page;

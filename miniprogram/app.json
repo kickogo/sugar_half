@@ -36,8 +36,8 @@
   "lazyCodeLoading": "requiredComponents",
   "tabBar": {
     "backgroundColor": "#FFFFFF",
-    "selectedColor": "#E27D9A",
-    "color": "#999999",
+    "selectedColor": "#AD304C",
+    "color": "#766369",
     "list": [
       {
         "pagePath": "pages/index/index",

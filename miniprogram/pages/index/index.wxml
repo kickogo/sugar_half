@@ -1,26 +1,47 @@
-<!-- pages/index/index.wxml -->
-<view class="container">
-  <view class="page-body">
-    <view class="top-bar">
-      <view><text class="brand-name">Tosweet</text><text class="brand-caption">甜蜜，从今天开始</text></view>
-      <view class="cart-button clickable" bindtap="goToCart" aria-label="购物车">
-        <text class="cart-label">购物车</text>
-        <text class="cart-badge" wx:if="{{cartCount > 0}}">{{cartCount > 99 ? '99+' : cartCount}}</text>
-      </view>
+<view class="shop-page home">
+  <view class="masthead">
+    <view class="brand">
+      <image class="cherries" mode="aspectFit" src="/image/icon/cherries.png" />
+      <text class="wordmark">Tosweet</text>
     </view>
-    <view class="hero-card">
-      <image wx:if="{{!heroImageFailed}}" class="hero-image" src="{{heroImage}}" mode="aspectFill" binderror="onHeroImageError"></image>
-      <view wx:else class="hero-fallback"><text class="fallback-mark">T</text><text class="fallback-title">今天，也要吃点甜</text><text class="fallback-caption">Tosweet · 木渎花样城店</text></view>
-      <view class="hero-copy"><text class="hero-title">一口甜，刚刚好</text><text class="hero-subtitle">当日现做 · 新鲜送达</text></view>
+    <button class="cart-button" bindtap="goToCart" aria-label="购物车，{{cartCount}}件商品">
+      <image class="cart-icon" mode="aspectFit" src="/image/icon/购物车_idle.png" />
+      购物车
+      <text class="cart-badge" wx:if="{{cartCount > 0}}">{{cartCount > 99 ? '99+' : cartCount}}</text>
+    </button>
+  </view>
+  <view class="hero" bindtap="goToGoods" aria-label="浏览全部蛋糕">
+    <image wx:if="{{!heroImageFailed}}" class="hero-image" src="{{heroImage}}" mode="aspectFill" binderror="onHeroImageError" />
+    <view wx:else class="hero-fallback"><image class="fallback-cake" src="/image/icon/cake.png" mode="aspectFit" /></view>
+    <view class="hero-copy">
+      <text class="hero-title">一口甜，刚刚好</text>
+      <text class="hero-link">浏览蛋糕 <text class="arrow">↗</text></text>
     </view>
-    <view class="section-heading"><text class="section-title">现在想怎么取？</text><text class="section-note">选择方式，马上点单</text></view>
-    <view class="order-entry-grid">
-      <view class="order-entry pickup clickable" data-mode="pickup" bindtap="goToGoods"><text class="entry-title">到店自取</text><text class="entry-description">到店即取，省时省心</text><text class="entry-arrow">→</text></view>
-      <view class="order-entry delivery clickable" data-mode="delivery" bindtap="goToGoods"><text class="entry-title">外卖点单</text><text class="entry-description">同城配送，甜蜜到家</text><text class="entry-arrow">→</text></view>
+  </view>
+  <view class="entry-row">
+    <view class="order-entry pickup clickable" data-mode="pickup" bindtap="goToGoods">
+      <text class="entry-title">到店自提</text>
+      <text class="entry-note">预约时间，到店取</text>
+      <image class="entry-art" src="/image/icon/bakery.png" mode="aspectFit" />
+      <text class="entry-arrow">→</text>
     </view>
-    <view class="member-card clickable" bindtap="goToScores"><view class="member-copy"><text class="member-kicker">TOSWEET SCORES</text><text class="member-title">甜蜜积分</text><text class="member-description">积分以实际到账与商城规则为准</text></view><text class="member-arrow">查看积分 →</text></view>
-    <view class="auxiliary-list">
-      <view class="auxiliary-entry clickable" wx:for="{{auxiliaryEntries}}" wx:key="id" data-id="{{item.id}}" bindtap="onAuxiliaryTap"><text class="auxiliary-icon">{{item.icon}}</text><view class="auxiliary-copy"><text class="auxiliary-name">{{item.name}}</text><text class="auxiliary-note">{{item.note}}</text></view><text class="auxiliary-arrow">›</text></view>
+    <view class="order-entry delivery clickable" data-mode="delivery" bindtap="goToGoods">
+      <text class="entry-title">同城配送</text>
+      <text class="entry-note">选好地址，送到家</text>
+      <image class="entry-art" src="/image/icon/scooter.png" mode="aspectFit" />
+      <text class="entry-arrow">→</text>
     </view>
+  </view>
+  <view class="member-card clickable" bindtap="goToScores">
+    <image class="member-cake" src="/image/icon/cake.png" mode="aspectFit" />
+    <view class="member-copy">
+      <text class="member-title">甜蜜积分</text>
+      <text class="member-description">查积分，兑换蛋糕券</text>
+    </view>
+    <text class="member-link">去兑换  ›</text>
+  </view>
+  <view class="shortcuts">
+    <view class="shortcut clickable" wx:for="{{auxiliaryEntries}}" wx:key="id" data-id="{{item.id}}" bindtap="onAuxiliaryTap">{{item.name}}<text class="chevron">›</text></view>
+    <button class="shortcut clickable" open-type="contact">联系客服<text class="chevron">›</text></button>
   </view>
 </view>

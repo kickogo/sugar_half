@@ -1,5 +1,5 @@
-<view class="page">
-  <view wx:if="{{loading}}" class="state">正在加载服务端履约配置…</view>
+<view class="page shop-page">
+  <view wx:if="{{loading}}" class="state">正在核对商品和取货时间…</view>
   <view wx:elif="{{error}}" class="state error">
     <text>{{error}}</text>
     <button class="state-action" size="mini" bindtap="retryCheckout">重试</button>
@@ -15,11 +15,12 @@
     </view>
 
     <view class="card">
-      <view class="title">履约方式</view>
+      <view class="title">取货方式</view>
       <view class="choices">
-        <button class="choice {{fulfillmentType === 'STORE_PICKUP' ? 'active' : ''}}" data-type="STORE_PICKUP" bindtap="selectFulfillment">到店自提</button>
-        <button class="choice {{fulfillmentType === 'DELIVERY' ? 'active' : ''}}" data-type="DELIVERY" bindtap="selectFulfillment" disabled="{{!config.capabilities.deliveryAvailable}}">同城配送</button>
+        <button class="choice {{fulfillmentType === 'STORE_PICKUP' ? 'active' : ''}}" disabled="{{submitting}}" data-type="STORE_PICKUP" bindtap="selectFulfillment">{{pickupConfirmationRequired ? '确认到店自提' : '到店自提'}}</button>
+        <button class="choice {{fulfillmentType === 'DELIVERY' ? 'active' : ''}}" data-type="DELIVERY" bindtap="selectFulfillment" disabled="{{config.capabilities.deliveryAvailable !== true || submitting}}">同城配送</button>
       </view>
+      <view wx:if="{{pickupConfirmationRequired}}" class="delivery-warning">当前暂不支持配送。若能到店取货，请点“确认到店自提”后再下单。</view>
     </view>
 
     <view wx:if="{{fulfillmentType === 'DELIVERY'}}" class="card">
@@ -59,23 +60,24 @@
         </view>
       </block>
 
-      <button class="quote-button" loading="{{quoting}}" bindtap="quoteDelivery">获取服务端报价</button>
+      <button class="quote-button" loading="{{quoting}}" disabled="{{quoting || submitting}}" bindtap="quoteDelivery">{{route ? '重新计算配送费' : '计算配送费'}}</button>
       <view wx:if="{{route}}" class="route-result">驾车距离 {{route.distanceMeters}} 米，按 {{route.roundedKilometers}} 公里计费，配送费 ¥{{route.deliveryFeeCents / 100}}</view>
     </view>
 
     <view class="card">
       <view class="title">预约时段</view>
       <picker range="{{slots}}" range-key="label" value="{{slotIndex}}" bindchange="onSlotChange">
-        <view class="picker">{{slotIndex >= 0 ? slots[slotIndex].label : '请选择服务端可用时段'}}</view>
+        <view class="picker">{{slotIndex >= 0 ? slots[slotIndex].label : '请选择预约时段'}}</view>
       </picker>
     </view>
 
     <view class="card">
       <view class="title">商品</view>
       <view wx:for="{{items}}" wx:key="_id" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.price}}</text></view>
+      <view class="row" wx:if="{{fulfillmentType === 'DELIVERY'}}"><text>配送费</text><text>{{route ? '¥' + route.deliveryFeeCents / 100 : '待计算'}}</text></view>
       <view class="row total"><text>预计合计</text><text>¥{{totalText}}</text></view>
-      <view class="hint">最终金额由服务端按当前商品与路线重算</view>
+      <view class="hint">最终金额以提交订单时的商品价格和配送费为准</view>
     </view>
-    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitOrder">{{config.capabilities.paymentAvailable ? '提交订单并支付' : '提交订单'}}</button>
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting || quoting || pickupConfirmationRequired}}" bindtap="submitOrder">{{config.capabilities.paymentAvailable ? '提交订单并支付' : '提交订单'}}</button>
   </block>
 </view>

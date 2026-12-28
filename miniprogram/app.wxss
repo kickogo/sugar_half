@@ -1,6 +1,6 @@
 /**app.wxss**/
 
-/* ==================== UI Design System: JENNY & FRIENDS ==================== */
+/* ==================== Tosweet ==================== */
 
 /* ---------- Color Palette ---------- */
 page {
@@ -73,3 +73,84 @@ image {
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* 顾客点单流程。将配色限定在店铺页面，避免影响工作台。 */
+.shop-page {
+  --shop-bg: #fff9f7;
+  --shop-paper: #fff;
+  --shop-ink: #40252b;
+  --shop-muted: #80666b;
+  --shop-accent: #ad304c;
+  --shop-blush: #ffe6ea;
+  --shop-line: #f0dcdb;
+  --shop-radius: 32rpx;
+  color: var(--shop-ink);
+  background: var(--shop-bg);
+  box-sizing: border-box;
+  min-height: 100vh;
+  font-size: 28rpx;
+  line-height: 1.45;
+}
+.shop-page button { box-sizing: border-box; }
+.shop-page button[disabled] { opacity: .58; }
+.shop-page button:active, .shop-page .spec-option:active, .shop-page .spec-action-btn:active { opacity: .72; }
+
+/* 两处规格面板共用标题、规格选项、摘要与固定操作区。 */
+.shop-page .spec-popup {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.spec-mask { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(50, 22, 31, .45); }
+.spec-sheet {
+  position: relative;
+  height: 84vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 44rpx 44rpx 0 0;
+  background: var(--shop-paper);
+}
+.spec-header { display: flex; flex: none; align-items: center; padding: 24rpx 24rpx 24rpx 32rpx; border-bottom: 1rpx solid var(--shop-line); }
+.spec-photo { flex: none; width: 106rpx; height: 106rpx; margin-right: 22rpx; border-radius: 22rpx; background: var(--shop-blush); }
+.spec-product-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 36rpx; font-weight: 700; }
+.spec-close-btn { width: 84rpx; line-height: 84rpx; text-align: center; font-size: 48rpx; color: var(--shop-muted); }
+.spec-content { flex: 1; height: 0; min-height: 0; overscroll-behavior: contain; }
+.shop-page .spec-section { margin: 30rpx 32rpx 36rpx; }
+.spec-section-title { display: block; margin-bottom: 18rpx; font-size: 29rpx; font-weight: 600; }
+.spec-options { display: flex; flex-wrap: wrap; gap: 16rpx; }
+.spec-option {
+  position: relative;
+  min-width: 150rpx; max-width: 100%; min-height: 80rpx;
+  box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 14rpx 24rpx;
+  font-size: 26rpx;
+  border: 2rpx solid var(--shop-line);
+  border-radius: 20rpx;
+}
+.spec-option.active { background: #fff1f3; border-color: var(--shop-accent); color: var(--shop-accent); font-weight: 600; }
+.spec-option.active::after { content: '✓'; font-size: 18rpx; line-height: 28rpx; width: 28rpx; position: absolute; top: -10rpx; right: -6rpx; text-align: center; color: white; border-radius: 50%; background: var(--shop-accent); }
+.spec-option-price { font-size: 23rpx; }
+.spec-footer { flex: none; padding: 20rpx 28rpx calc(22rpx + env(safe-area-inset-bottom)); border-top: 1rpx solid var(--shop-line); }
+.spec-summary { display: flex; align-items: center; margin-bottom: 18rpx; }
+.spec-total-info { flex: 1; min-width: 0; }
+.spec-core-line, .spec-extra-line { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.spec-core-line { font-size: 26rpx; font-weight: 600; }
+.spec-extra-line, .spec-total-label { font-size: 23rpx; color: var(--shop-muted); }
+.spec-price-wrap { margin-left: 20rpx; text-align: right; }
+.spec-total-num { margin-left: 10rpx; font-size: 36rpx; color: var(--shop-accent); font-weight: 700; }
+.spec-actions { display: flex; gap: 20rpx; }
+.spec-action-btn {
+  flex: 1;
+  text-align: center;
+  font-size: 28rpx; font-weight: 600;
+  line-height: 88rpx;
+  border-radius: 60rpx;
+}
+.spec-action-btn.secondary { color: var(--shop-accent); background: var(--shop-blush); }
+.spec-action-btn.primary { color: white; background: var(--shop-accent); }
+.spec-action-btn.disabled { opacity: .5; }

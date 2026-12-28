@@ -426,3 +426,51 @@ test('缺少价格时商品页拦截加购', async t => {
   assert.equal(await page.onConfirmAddToCart(), false);
   assert.equal(page.data.showSpecPopup, true);
 });
+
+test('从首页到点单沿用取货方式，浏览蛋糕不会清空已有选择', t => {
+  const cache = new Map();
+  const { STORAGE_KEYS } = require('../miniprogram/constants/storage-keys');
+  const wx = {
+    switchTab({ url }) { assert.equal(url, '/pages/goods/goods'); },
+    getStorageSync: key => cache.get(key),
+    setStorageSync: (key, value) => cache.set(key, value)
+  };
+  t.after(() => { delete global.wx; });
+  const home = loadPage('miniprogram/pages/index/index.js', wx);
+  const menu = loadPage('miniprogram/pages/goods/goods.js', wx);
+  const tap = mode => ({ currentTarget: { dataset: { mode } } });
+  home.goToGoods(tap('delivery'));
+  home.goToGoods(tap(undefined));
+  menu.syncOrderMode();
+  assert.equal(menu.data.orderMode, 'delivery');
+  menu.onModeTap(tap('pickup'));
+  assert.equal(cache.get(STORAGE_KEYS.ORDER_MODE), 'pickup');
+  menu.onModeTap(tap('unknown'));
+  assert.equal(menu.data.orderMode, 'pickup');
+});
+
+test('搜索等待期间旧结果不能覆盖新关键词，重置同时清空分类和关键词', async t => {
+  const first = deferred();
+  const calls = [];
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: { callFunction(request) {
+      calls.push(request.data);
+      return calls.length === 1 ? first.promise : Promise.resolve(goodsResult('g2'));
+    } }
+  });
+  t.after(() => { page.onUnload(); delete global.wx; });
+  page.onLoad();
+  page.onSearchInput({ detail: { value: '芒果' } });
+  first.resolve(goodsResult('old'));
+  await first.promise;
+  await Promise.resolve();
+  assert.equal(page.data.loading, true);
+  assert.deepEqual(page.data.filteredGoods, []);
+  await page.onSubmitSearch();
+  assert.equal(calls[1].keyword, '芒果');
+  page.setData({ activeCategory: 'birthday' });
+  await page.onResetFilters();
+  assert.equal(page.data.activeCategory, 'all');
+  assert.equal(page.data.searchText, '');
+  assert.equal(calls.length, 3);
+});

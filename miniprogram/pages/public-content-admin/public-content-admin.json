@@ -1,1 +1,5 @@
-{ "navigationBarTitleText": "公示内容维护" }
+{
+  "navigationBarTitleText": "公示内容维护",
+  "navigationBarBackgroundColor": "#FFF9F7",
+  "backgroundColor": "#FFF9F7"
+}

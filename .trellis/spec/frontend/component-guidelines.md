@@ -31,4 +31,4 @@
 
 ## 样式
 
-优先复用 `app.wxss` 中的颜色、圆角、边框和阴影变量。布局单位以 `rpx` 为主，底部固定区域必须考虑 `env(safe-area-inset-bottom)`。
+页面根节点使用 `shop-page`，通过 `app.wxss` 的 `--shop-*` 变量共用颜色、分隔线与圆角。商家页面增加 `ops-page`，表单优先使用 `ops-card`、`ops-input`、`ops-primary` 和 `ops-secondary`。布局单位以 `rpx` 为主，底部固定区域必须考虑 `env(safe-area-inset-bottom)`。

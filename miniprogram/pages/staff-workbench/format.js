@@ -63,7 +63,8 @@ function advanceLabel(order) {
 }
 
 function formatOrder(order) {
-  const value = order || {};
+  // 列表只保留订单摘要，避免推进后把详情里的地址与电话带入列表。
+  const { items, receiver, store, ...value } = order || {};
   const refundStatus = value.refundStatus || 'NONE';
   const actionLabel = advanceLabel(value);
   const schedule = value.scheduleSlot || {};
@@ -92,7 +93,7 @@ function formatOrderDetail(order) {
     ...value,
     items: (Array.isArray(order && order.items) ? order.items : []).map((item, index) => ({
       ...item,
-      rowId: item.goodsId || `${value.orderId}-${index}`,
+      rowId: `${value.orderId}-${index}`,
       priceText: money(item.unitPriceCents),
       quantity: Number.isSafeInteger(item.quantity) ? item.quantity : 0,
       specText: item.specText || ''

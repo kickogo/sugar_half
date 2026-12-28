@@ -1,1 +1,19 @@
-<view class="page"><view class="card" wx:if="{{success}}"><text class="title">管理员权限已开通</text><text class="copy">现在可以进入运营工作台，拥有全部管理员权限。</text><button bindtap="openWorkbench">进入运营工作台</button></view><view class="card" wx:else><text class="title">兑换管理员邀请</text><text class="copy">请使用收到邀请的微信账号登录。邀请码有效期为24小时且只能使用一次。</text><input placeholder="输入邀请码" value="{{code}}" maxlength="32" bindinput="onInput" /><text class="error" wx:if="{{error}}">{{error}}</text><button loading="{{submitting}}" disabled="{{submitting}}" bindtap="redeem">确认兑换</button></view></view>
+<view class="shop-page ops-page invite-page">
+  <view class="ops-card invite-card">
+    <image class="bakery" src="/image/icon/bakery.png" mode="aspectFit" />
+    <block wx:if="{{success}}">
+      <text class="ops-title">已接受管理员邀请</text>
+      <text class="ops-note">当前微信账号已获得店铺运营权限。</text>
+      <button class="ops-primary" bindtap="openWorkbench">进入运营工作台</button>
+    </block>
+    <block wx:else>
+      <text class="ops-title">接受管理员邀请</text>
+      <text class="ops-note">兑换后，当前微信账号将获得全部店铺运营权限。请确认邀请人和登录账号无误。</text>
+      <input class="ops-input" aria-label="管理员邀请码" placeholder="输入 20 位邀请码" value="{{code}}"
+        password="{{true}}" maxlength="32" disabled="{{submitting}}" bindinput="onInput" />
+      <text class="error" wx:if="{{error}}">{{error}}</text>
+      <text class="ops-note validity">邀请码 24 小时内有效，仅可使用一次。</text>
+      <button class="ops-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="redeem">{{submitting ? '正在兑换' : '确认兑换'}}</button>
+    </block>
+  </view>
+</view>

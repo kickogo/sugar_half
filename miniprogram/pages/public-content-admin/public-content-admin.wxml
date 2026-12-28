@@ -1,30 +1,67 @@
-<view class="page-shell">
-  <view class="state" wx:if="{{state === 'loading'}}">正在校验管理员权限…</view>
-  <view class="state error" wx:elif="{{state === 'error'}}"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
-  <block wx:else>
-    <view class="panel">
-      <text class="panel-title">下单须知草稿</text>
-      <input placeholder="标题" value="{{noticeTitle}}" data-field="noticeTitle" bindinput="field" />
-      <input placeholder="版本号" value="{{noticeVersion}}" data-field="noticeVersion" bindinput="field" />
-      <view class="section-editor" wx:for="{{noticeSections}}" wx:key="index">
-        <input placeholder="分节标题（可选）" value="{{item.title}}" data-index="{{index}}" data-field="title" bindinput="sectionField" />
-        <textarea placeholder="每行一个段落" value="{{item.body}}" data-index="{{index}}" data-field="body" bindinput="sectionField"></textarea>
-        <button wx:if="{{noticeSections.length > 1}}" class="minor" data-index="{{index}}" bindtap="removeSection">删除本节</button>
+<view class="shop-page ops-page content-page">
+  <view class="ops-state" wx:if="{{state === 'loading'}}">正在加载公示内容…</view>
+  <view class="ops-state" wx:elif="{{state === 'error'}}">
+    <text>{{error}}</text>
+    <button class="ops-secondary retry" bindtap="load">重新加载</button>
+  </view>
+  <block wx:elif="{{authorized}}">
+    <view class="ops-card">
+      <text class="ops-title">下单须知</text>
+      <text wx:if="{{publishedNotice}}" class="ops-note">当前公示版本 {{publishedNotice.version}}</text>
+      <text wx:else class="ops-note">尚未发布下单须知</text>
+      <label class="field">标题
+        <input class="ops-input" value="{{noticeTitle}}" placeholder="下单须知标题" maxlength="100" data-field="noticeTitle" bindinput="field" disabled="{{submitting}}" />
+      </label>
+      <label class="field">版本号
+        <input class="ops-input" value="{{noticeVersion}}" placeholder="填写本次发布版本" maxlength="40" data-field="noticeVersion" bindinput="field" disabled="{{submitting}}" />
+      </label>
+      <view class="section" wx:for="{{noticeSections}}" wx:key="index">
+        <view class="heading">
+          <text>第 {{index + 1}} 节</text>
+          <button wx:if="{{noticeSections.length > 1}}" class="minor" data-index="{{index}}" bindtap="removeSection" disabled="{{submitting}}">删除本节</button>
+        </view>
+        <input class="ops-input" placeholder="分节标题（选填）" value="{{item.title}}" data-index="{{index}}" maxlength="80" data-field="title" bindinput="sectionField" disabled="{{submitting}}" />
+        <textarea class="ops-input body" placeholder="填写正文，每行一个段落" value="{{item.body}}" data-index="{{index}}" maxlength="-1" data-field="body" bindinput="sectionField" disabled="{{submitting}}" />
       </view>
-      <button class="minor" bindtap="addSection">添加分节</button>
-      <view class="actions"><button disabled="{{submitting}}" bindtap="saveNotice">保存草稿</button><button disabled="{{submitting || !noticeId}}" bindtap="publishNotice">发布须知</button></view>
-      <text class="hint" wx:if="{{publishedNotice}}">当前线上版本：{{publishedNotice.version}}</text>
+      <button class="append" bindtap="addSection" disabled="{{submitting || noticeSections.length >= 20}}">＋ 添加分节</button>
+      <text class="ops-note" wx:if="{{noticeDirty || !noticeId}}">发布前请先保存草稿。离开页面会清除未保存的修改。</text>
+      <view class="actions">
+        <button class="ops-secondary" disabled="{{submitting}}" bindtap="saveNotice">保存草稿</button>
+        <button class="ops-primary" disabled="{{submitting || !noticeId || noticeDirty}}" bindtap="publishNotice">发布须知</button>
+      </view>
     </view>
-    <view class="panel">
-      <view class="panel-head"><text class="panel-title">经营证照</text><button class="minor" bindtap="newLicense">新建</button></view>
-      <input placeholder="经营主体名称" value="{{subjectName}}" data-field="subjectName" bindinput="field" />
-      <input placeholder="证照名称" value="{{licenseName}}" data-field="licenseName" bindinput="field" />
-      <textarea placeholder="云存储文件 ID（cloud://...）" value="{{imageFileId}}" data-field="imageFileId" bindinput="field"></textarea>
-      <textarea placeholder="驳回原因" value="{{reviewRemark}}" data-field="reviewRemark" bindinput="field"></textarea>
-      <button disabled="{{submitting}}" bindtap="saveLicense">保存证照草稿</button>
-      <view class="license-row" wx:for="{{licenses}}" wx:key="_id">
-        <view data-id="{{item._id}}" bindtap="editLicense"><text>{{item.licenseName}}</text><text class="hint">{{item.subjectName}} · {{item.status}}</text></view>
-        <view class="actions"><button disabled="{{submitting || item.status === 'PUBLISHED'}}" data-id="{{item._id}}" bindtap="publishLicense">发布</button><button disabled="{{submitting || item.status === 'PUBLISHED' || item.status === 'REJECTED'}}" data-id="{{item._id}}" bindtap="rejectLicense">驳回</button></view>
+    <view id="license-editor" class="ops-card">
+      <view class="heading">
+        <text class="ops-title">{{licenseId ? '编辑证照' : '新增经营证照'}}</text>
+        <button class="minor" wx:if="{{licenseId || licenseDirty}}" bindtap="newLicense" disabled="{{submitting}}">取消编辑</button>
+      </view>
+      <text class="ops-note">草稿不会对顾客公开。离开前请保存修改。</text>
+      <label class="field">经营主体
+        <input class="ops-input" placeholder="填写经营主体名称" value="{{subjectName}}" maxlength="120" data-field="subjectName" bindinput="field" disabled="{{submitting}}" />
+      </label>
+      <label class="field">证照名称
+        <input class="ops-input" placeholder="例如营业执照" value="{{licenseName}}" maxlength="120" data-field="licenseName" bindinput="field" disabled="{{submitting}}" />
+      </label>
+      <label class="field">证照图片
+        <textarea class="ops-input file-id" placeholder="粘贴以 cloud:// 开头的云存储文件 ID" value="{{imageFileId}}" maxlength="1024" data-field="imageFileId" bindinput="field" disabled="{{submitting}}" />
+      </label>
+      <button class="ops-secondary save-license" disabled="{{submitting}}" bindtap="saveLicense">保存证照草稿</button>
+    </view>
+    <view class="ops-card">
+      <text class="ops-title">证照清单</text>
+      <text wx:if="{{!licenses.length}}" class="ops-note">暂无经营证照</text>
+      <view class="section" wx:for="{{licenses}}" wx:key="_id">
+        <view class="heading">
+          <text class="license-name">{{item.licenseName}}</text>
+          <text class="status">{{item.statusLabel}}</text>
+        </view>
+        <text class="ops-note">{{item.subjectName}}</text>
+        <text class="ops-note" wx:if="{{item.reviewRemark}}">驳回原因　{{item.reviewRemark}}</text>
+        <view class="actions" wx:if="{{item.publishable}}">
+          <button class="ops-secondary" wx:if="{{item.editable}}" data-id="{{item._id}}" bindtap="editLicense" disabled="{{submitting || licenseDirty}}">编辑</button>
+          <button class="ops-secondary" wx:if="{{item.rejectable}}" data-id="{{item._id}}" bindtap="rejectLicense" disabled="{{submitting || (licenseDirty && licenseId === item._id)}}">驳回</button>
+          <button class="ops-primary" data-id="{{item._id}}" bindtap="publishLicense" disabled="{{submitting || (licenseDirty && licenseId === item._id)}}">发布</button>
+        </view>
       </view>
     </view>
   </block>

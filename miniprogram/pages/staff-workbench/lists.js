@@ -63,4 +63,27 @@ async function loadList(page, service, type, reset) {
   }
 }
 
-module.exports = { listState, loadList };
+// 写入结果比之前发出的翻页请求更新。保留上一页的游标，避免旧响应回填刚移出的行。
+function applyListChange(page, type, value, extra) {
+  const { items, format } = lists[type];
+  const id = type + 'Id';
+  const updated = format(value);
+  const status = page.data[type + 'Status'];
+  const remove = status && updated.status !== status;
+  const rows = page.data[items];
+  const next = remove ? rows.filter(row => row[id] !== updated[id])
+    : rows.map(row => row[id] === updated[id] ? updated : row);
+  page['_' + type + 'Sequence'] += 1;
+  page.setData({
+    ...extra, [items]: next,
+    [type + 'State']: next.length ? 'success' : 'empty',
+    [type + 'LoadingMore']: false,
+    [type + 'LoadMoreError']: ''
+  });
+  if (!next.length && page.data[type + 'HasMore']) {
+    if (type === 'order') page.loadOrders(true);
+    else page.loadRefunds(true);
+  }
+}
+
+module.exports = { listState, loadList, applyListChange };

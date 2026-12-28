@@ -1,14 +1,65 @@
-<view class="page safe-area-bottom">
-  <view class="state-card" wx:if="{{loading}}">正在加载管理员数据…</view>
-  <view class="state-card error" wx:elif="{{error}}"><text>{{error}}</text><button bindtap="load">重试</button></view>
-  <block wx:else>
-    <text class="title">管理员管理</text><text class="subtitle">管理员权限完全一致。通过24小时一次性邀请码新增管理员。</text>
-    <view class="card create"><input placeholder="新管理员显示名称" value="{{displayName}}" maxlength="40" bindinput="onNameInput" /><button loading="{{creating}}" bindtap="createInvite">生成邀请</button></view>
-    <view class="code-card" wx:if="{{createdCode}}"><text class="section-title">邀请码仅显示这一次</text><text class="code">{{createdCode}}</text><text class="hint">请通过安全渠道发给对方，对方登录微信后在邀请页兑换。</text><view class="actions"><button bindtap="copyCode">复制邀请码</button><button open-type="share">分享邀请</button><button bindtap="closeCode">我已保存</button></view></view>
-    <text class="section-title">当前管理员（{{admins.length}}）</text>
-    <view class="card item" wx:for="{{admins}}" wx:key="id"><view><text class="name">{{item.displayName}}</text><text class="meta">{{item.isCurrent ? '当前账号' : '管理员'}}</text></view><button wx:if="{{!item.isCurrent}}" class="danger" data-id="{{item.id}}" bindtap="revokeAdmin">撤销权限</button></view>
-    <text class="section-title">管理员邀请</text>
-    <view class="empty" wx:if="{{!invites.length}}">暂无邀请</view>
-    <view class="card item" wx:for="{{invites}}" wx:key="id"><view><text class="name">{{item.displayName}}</text><text class="meta">尾号 {{item.codeHint}} · {{item.status}}</text></view><button wx:if="{{item.status === 'active'}}" class="danger" data-id="{{item.id}}" bindtap="revokeInvite">撤销邀请</button></view>
+<view class="shop-page ops-page management-page">
+  <view class="ops-state" wx:if="{{capabilityState === 'loading'}}">正在校验权限并读取管理员信息…</view>
+  <view class="ops-state" wx:elif="{{capabilityState === 'error'}}">
+    <text>{{capabilityError}}</text>
+    <button class="ops-secondary retry" bindtap="load">重新加载</button>
+  </view>
+  <block wx:elif="{{authorized}}">
+    <view class="ops-card invitation" wx:if="{{createdCode}}">
+      <text class="ops-title">邀请码仅显示这一次</text>
+      <text class="ops-note recipient">受邀人　{{displayName}}</text>
+      <text class="code">{{createdCode}}</text>
+      <text class="ops-note">仅发给受邀人。离开页面后无法再次查看完整邀请码。</text>
+      <view class="actions">
+        <button class="ops-secondary" bindtap="copyCode">复制邀请码</button>
+        <button class="ops-primary" open-type="share">分享邀请</button>
+      </view>
+      <button class="close" bindtap="closeCode">我已保存，返回管理</button>
+    </view>
+    <block wx:else>
+      <view class="ops-card invitation">
+        <view class="heading">
+          <image class="heading-icon" src="/image/icon/member-4.png" mode="aspectFit" />
+          <text class="ops-title">邀请管理员</text>
+        </view>
+        <text class="ops-note">管理员拥有相同的运营权限。邀请码 24 小时内有效，仅可使用一次。</text>
+        <input class="ops-input" aria-label="新管理员显示名称" placeholder="新管理员显示名称" value="{{displayName}}"
+          maxlength="40" disabled="{{creating || mutating}}" bindinput="onNameInput" />
+        <button class="ops-primary" loading="{{creating}}" disabled="{{creating || mutating}}" bindtap="createInvite">生成邀请码</button>
+      </view>
+      <view class="ops-card">
+        <view class="heading">
+          <text class="ops-title">当前管理员</text>
+          <text class="count">{{admins.length}}</text>
+        </view>
+        <view class="empty ops-note" wx:if="{{!admins.length}}">暂无管理员记录</view>
+        <view class="member" wx:for="{{admins}}" wx:key="id">
+          <view class="identity">
+            <text class="name">{{item.displayName}}</text>
+            <text class="ops-note">{{item.isCurrent ? '当前账号' : '管理员'}}</text>
+          </view>
+          <button wx:if="{{item.canRevoke}}" class="danger" disabled="{{creating || mutating}}"
+            data-id="{{item.id}}" bindtap="revokeAdmin">撤销权限</button>
+        </view>
+      </view>
+      <view class="ops-card">
+        <view class="heading">
+          <text class="ops-title">邀请记录</text>
+          <text class="count">{{invites.length}}</text>
+        </view>
+        <view class="empty ops-note" wx:if="{{!invites.length}}">暂无邀请记录</view>
+        <view class="member" wx:for="{{invites}}" wx:key="id">
+          <view class="identity">
+            <text class="name">{{item.displayName}}</text>
+            <view class="ops-note">
+              <text wx:if="{{item.codeHint}}">尾号 {{item.codeHint}} · </text>
+              <text class="{{item.status === 'active' ? 'pending' : ''}}">{{item.statusText}}</text>
+            </view>
+          </view>
+          <button wx:if="{{item.status === 'active'}}" class="danger" disabled="{{creating || mutating}}"
+            data-id="{{item.id}}" bindtap="revokeInvite">撤销邀请</button>
+        </view>
+      </view>
+    </block>
   </block>
 </view>

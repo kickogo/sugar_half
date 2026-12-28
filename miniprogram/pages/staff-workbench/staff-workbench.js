@@ -2,7 +2,7 @@
 
 const staffService = require('../../services/staff');
 const { advanceLabel, formatOrder, formatOrderDetail, formatRefund, mergeUnique } = require('./format');
-const { listState, loadList } = require('./lists');
+const { listState, loadList, applyListChange } = require('./lists');
 
 const MODULE_ROUTES = Object.freeze({
   products: '/pages/product-management/product-management',
@@ -18,11 +18,11 @@ Page({
     authorized: false,
     roleLabel: '',
     modules: [
-      { key: 'orders', name: '订单履约', note: '处理制作、配送与退款', icon: '📦' },
-      { key: 'products', name: '商品管理', note: '维护蛋糕款式与规格', icon: '🎂' },
-      { key: 'content', name: '内容管理', note: '维护下单须知与经营证照', icon: '📝' },
-      { key: 'store', name: '门店设置', note: '维护门店与履约配置', icon: '🏪' },
-      { key: 'admins', name: '管理员管理', note: '维护运营权限', icon: '👥' }
+      { key: 'orders', name: '订单履约', icon: 'member-1' },
+      { key: 'products', name: '商品管理', icon: 'cake' },
+      { key: 'content', name: '内容管理', icon: 'member-7' },
+      { key: 'store', name: '门店设置', icon: 'bakery' },
+      { key: 'admins', name: '管理员', icon: 'member-4' }
     ],
     activeTab: 'orders',
     orderFilters: [
@@ -148,24 +148,25 @@ Page({
   },
 
   onRetryCapabilities() {
-    this._pageActive = true;
+    if (!this._pageActive || this.data.capabilityState !== 'error') return;
     this.checkCapabilities();
   },
 
   onModuleTap(event) {
-    if (!this.data.authorized) return;
+    if (!this.data.authorized || this.data.actionSubmitting) return;
     const key = event.currentTarget.dataset.key;
     if (key === 'orders') {
       this.setData({ activeTab: 'orders' });
       this.loadOrders(true);
       return;
     }
+    if (!Object.prototype.hasOwnProperty.call(MODULE_ROUTES, key)) return;
     const url = MODULE_ROUTES[key];
     if (url) wx.navigateTo({ url });
   },
 
   onTabTap(event) {
-    if (!this.data.authorized) return;
+    if (!this.data.authorized || this.data.actionSubmitting) return;
     const tab = event.currentTarget.dataset.tab;
     if (!['orders', 'refunds'].includes(tab) || tab === this.data.activeTab) return;
     this.closeOrderDetail();
@@ -175,7 +176,7 @@ Page({
   },
 
   onOrderFilterTap(event) {
-    if (!this.data.authorized) return;
+    if (!this.data.authorized || this.data.actionSubmitting) return;
     const status = event.currentTarget.dataset.status || '';
     if (status === this.data.orderStatus) return;
     this.setData({ orderStatus: status });
@@ -183,7 +184,7 @@ Page({
   },
 
   onRefundFilterTap(event) {
-    if (!this.data.authorized) return;
+    if (!this.data.authorized || this.data.actionSubmitting) return;
     const status = event.currentTarget.dataset.status || '';
     if (status === this.data.refundStatus) return;
     this.setData({ refundStatus: status });
@@ -198,7 +199,14 @@ Page({
     return loadList(this, staffService, 'refund', reset);
   },
 
+  onRefreshList() {
+    if (!this.data.authorized || this.data.actionSubmitting || this.data.detailOpen) return;
+    if (this.data.activeTab === 'refunds') return this.loadRefunds(true);
+    return this.loadOrders(true);
+  },
+
   onReachBottom() {
+    if (this.data.actionSubmitting || this.data.detailOpen) return;
     if (this.data.activeTab === 'refunds') this.loadRefunds(false);
     else this.loadOrders(false);
   },
@@ -220,7 +228,7 @@ Page({
   },
 
   onOrderTap(event) {
-    if (!this.data.authorized) return;
+    if (!this.data.authorized || this.data.actionSubmitting) return;
     const orderId = event.currentTarget.dataset.id;
     if (!orderId) return;
     const sequence = ++this._detailSequence;
@@ -257,8 +265,8 @@ Page({
     const actionSequence = ++this._actionSequence;
     this.setData({ actionSubmitting: true });
     wx.showModal({
-      title: '确认推进订单',
-      content: `确认将订单推进到“${source.actionLabel}”吗？`,
+      title: source.actionLabel,
+      content: `订单 ${orderId}（${source.fulfillmentLabel}，${source.totalPriceText}），确认${source.actionLabel}吗？`,
       confirmText: '确认',
       success: result => {
         if (!this.isCurrentAction(actionSequence)) return;
@@ -290,10 +298,9 @@ Page({
       if (!this.isCurrentAction(actionSequence)) return;
       delete this._requestIds[key];
       const updated = formatOrderDetail(result.order);
-      const orders = this.data.orders.map(item => item.orderId === updated.orderId ? formatOrder(result.order) : item);
-      const patch = { orders, actionSubmitting: false };
+      const patch = { actionSubmitting: false };
       if (this.data.orderDetail && this.data.orderDetail.orderId === updated.orderId) patch.orderDetail = updated;
-      this.setData(patch);
+      applyListChange(this, 'order', result.order, patch);
       wx.showToast({ title: result.idempotent ? '订单状态已同步' : '订单已推进', icon: 'success' });
     }).catch(error => {
       if (!this.isCurrentAction(actionSequence)) return;
@@ -324,7 +331,7 @@ Page({
     this.setData({ actionSubmitting: true });
     wx.showModal({
       title: action === 'approve' ? '退款审核' : '重试退款',
-      content,
+      content: `订单 ${refund.orderId}，退款金额 ${refund.amountText}。${content}`,
       success: result => {
         if (!this.isCurrentAction(actionSequence)) return;
         if (!result.confirm) {
@@ -346,7 +353,7 @@ Page({
     const actionSequence = ++this._actionSequence;
     this.setData({ actionSubmitting: true });
     wx.showModal({
-      title: '拒绝退款',
+      title: `拒绝退款 ${refund.amountText}`,
       editable: true,
       placeholderText: '请填写拒绝原因（80 字内）',
       confirmText: '确认拒绝',
@@ -399,8 +406,7 @@ Page({
     operation.then(result => {
       if (!this.isCurrentAction(actionSequence)) return;
       delete this._requestIds[key];
-      this.applyRefundResponse(result.refund);
-      this.setData({ actionSubmitting: false });
+      applyListChange(this, 'refund', result.refund, { actionSubmitting: false });
       wx.showToast({ title: result.providerPending ? '已查询，等待平台更新' : '退款状态已更新', icon: 'none' });
     }).catch(error => {
       if (!this.isCurrentAction(actionSequence)) return;
@@ -412,15 +418,6 @@ Page({
         this.loadRefunds(true);
       }
     });
-  },
-
-  applyRefundResponse(refund) {
-    const updated = formatRefund(refund);
-    let refunds = this.data.refunds.map(item => item.refundId === updated.refundId ? updated : item);
-    if (this.data.refundStatus && updated.status !== this.data.refundStatus) {
-      refunds = refunds.filter(item => item.refundId !== updated.refundId);
-    }
-    this.setData({ refunds, refundState: refunds.length ? 'success' : 'empty' });
   }
 });
 

@@ -24,9 +24,9 @@
     "pages/account-settings/account-settings"
   ],
   "window": {
-    "backgroundColor": "#FFF2F5",
+    "backgroundColor": "#FFF9F7",
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#FFF2F5",
+    "navigationBarBackgroundColor": "#FFF9F7",
     "navigationBarTitleText": "Tosweet",
     "navigationBarTextStyle": "black"
   },

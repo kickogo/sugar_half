@@ -1,4 +1,5 @@
 {
   "navigationBarTitleText": "商品管理",
-  "backgroundColor": "#FFF2F5"
+  "navigationBarBackgroundColor": "#FFF9F7",
+  "backgroundColor": "#FFF9F7"
 }

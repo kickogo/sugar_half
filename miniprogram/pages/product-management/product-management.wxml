@@ -1,15 +1,66 @@
 <wxs module="productImage" src="../../utils/product-image.wxs" />
-<view class="page safe-area-bottom">
-  <view class="state-card" wx:if="{{capabilityState === 'loading'}}">正在校验管理员权限…</view>
-  <view class="state-card error" wx:elif="{{capabilityState === 'error'}}"><text>{{capabilityError}}</text><button bindtap="onRetry">重试</button></view>
+<view class="shop-page ops-page catalog-page">
+  <view class="ops-state" wx:if="{{capabilityState === 'loading'}}">正在校验管理员权限…</view>
+  <view class="ops-state" wx:elif="{{capabilityState === 'error'}}">
+    <text>{{capabilityError}}</text>
+    <button class="ops-secondary" bindtap="onRetry">重新校验</button>
+  </view>
   <block wx:elif="{{authorized}}">
-    <view class="toolbar"><view><text class="title">商品管理</text><text class="subtitle">新建商品默认下架，确认完整后再上架</text></view><button class="new-button" bindtap="onNewProduct">新增商品</button></view>
-    <view class="search"><input value="{{keyword}}" placeholder="搜索名称或描述" bindinput="onKeywordInput" confirm-type="search" bindconfirm="onSearch"/><button bindtap="onSearch">搜索</button></view>
-    <scroll-view class="filters" scroll-x="true"><view class="filter {{statusFilter === item.value ? 'active' : ''}}" wx:for="{{filters}}" wx:key="value" data-value="{{item.value}}" bindtap="onFilterTap">{{item.label}}</view></scroll-view>
-    <view class="state-card" wx:if="{{listState === 'loading'}}">商品加载中…</view>
-    <view class="state-card error" wx:elif="{{listState === 'error'}}"><text>{{listError}}</text><button bindtap="onRetryList">重新加载</button></view>
-    <view class="state-card" wx:elif="{{listState === 'empty'}}">暂无商品</view>
-    <view class="list" wx:else><view class="product" wx:for="{{items}}" wx:key="goodsId"><image src="{{productImage.display(item.imageUrl)}}" mode="aspectFill" lazy-load/><view class="copy"><text class="name">{{item.name}}</text><text class="meta">¥{{item.priceText}} · {{item.category}}</text><text class="status {{item.status === 1 ? 'online' : ''}}">{{item.statusText}}</text></view><view class="actions"><button size="mini" data-id="{{item.goodsId}}" bindtap="onEditProduct">编辑</button><button size="mini" loading="{{operatingId === item.goodsId}}" disabled="{{operatingId}}" data-id="{{item.goodsId}}" bindtap="onToggleStatus">{{item.status === 1 ? '下架' : '上架'}}</button></view></view></view>
-    <view class="more" wx:if="{{loadingMore}}">加载更多…</view><view class="more error" wx:if="{{loadMoreError}}" bindtap="onRetryMore">{{loadMoreError}}，点击重试</view>
+    <view class="ops-card">
+      <view class="toolbar">
+        <view class="copy">
+          <text class="ops-title">店内商品</text>
+          <text class="ops-note">新增后需手动上架</text>
+        </view>
+        <button class="ops-primary new-button" disabled="{{!!operatingId}}" bindtap="onNewProduct">＋ 新增商品</button>
+      </view>
+      <view class="search">
+        <input class="ops-input" value="{{keyword}}" maxlength="40" placeholder="搜索名称或描述" aria-label="搜索商品"
+          bindinput="onKeywordInput" confirm-type="search" bindconfirm="onSearch" />
+        <button class="ops-secondary search-button" disabled="{{!!operatingId}}" bindtap="onSearch">搜索</button>
+      </view>
+    </view>
+    <view class="filters">
+      <button class="filter {{statusFilter === item.value ? 'active' : ''}}" wx:for="{{filters}}" wx:key="value"
+        data-value="{{item.value}}" disabled="{{!!operatingId}}" bindtap="onFilterTap">{{item.label}}</button>
+    </view>
+    <view class="query" wx:if="{{queryKeyword}}">
+      <text class="query-value">搜索「{{queryKeyword}}」</text>
+      <button class="reset" bindtap="onClearFilters">清空筛选</button>
+    </view>
+    <view class="ops-state" wx:if="{{listState === 'loading'}}">正在加载商品…</view>
+    <view class="ops-state" wx:elif="{{listState === 'error'}}">
+      <text>{{listError}}</text>
+      <button class="ops-secondary" bindtap="onRetryList">重新加载</button>
+    </view>
+    <view class="ops-state" wx:elif="{{listState === 'empty'}}">
+      <text>{{queryKeyword || statusFilter ? '没有符合条件的商品' : '暂无商品'}}</text>
+      <button class="ops-secondary" wx:if="{{!queryKeyword && statusFilter}}" bindtap="onClearFilters">查看全部</button>
+    </view>
+    <view class="ops-card product" wx:for="{{items}}" wx:key="goodsId">
+      <view class="summary">
+        <image class="photo" src="{{productImage.display(item.imageUrl)}}" mode="aspectFill" lazy-load />
+        <view class="copy">
+          <text class="name">{{item.name}}</text>
+          <text class="ops-note category">{{item.category}}</text>
+          <text class="price">{{item.priceText}}</text>
+        </view>
+        <text class="status {{item.status === 1 ? 'online' : ''}}">{{item.statusText}}</text>
+      </view>
+      <view class="actions">
+        <button class="edit-button" disabled="{{!!operatingId}}" data-id="{{item.goodsId}}" bindtap="onEditProduct">编辑商品</button>
+        <button class="toggle-button {{item.status === 1 ? 'online' : ''}}" loading="{{operatingId === item.goodsId}}"
+          disabled="{{!!operatingId || loadingMore}}" data-id="{{item.goodsId}}" bindtap="onToggleStatus">
+          {{item.status === 1 ? '下架' : '上架'}}
+        </button>
+      </view>
+    </view>
+    <view class="more" wx:if="{{loadingMore}}">正在加载更多…</view>
+    <view class="ops-state" wx:elif="{{loadMoreError}}">
+      <text>{{loadMoreError}}</text>
+      <button class="ops-secondary" bindtap="onRetryMore">重试</button>
+    </view>
+    <button wx:elif="{{hasMore}}" class="ops-secondary" bindtap="onRetryMore">加载更多</button>
+    <view class="more" wx:elif="{{items.length}}">已加载全部 {{items.length}} 件商品</view>
   </block>
 </view>

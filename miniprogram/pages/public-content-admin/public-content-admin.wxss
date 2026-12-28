@@ -1,1 +1,15 @@
-.page-shell{min-height:100vh;padding:28rpx;box-sizing:border-box;background:#f8f3f4;color:#33282b}.panel{background:#fff;border-radius:22rpx;padding:28rpx;margin-bottom:28rpx}.panel-title{font-size:34rpx;font-weight:700}.panel-head{display:flex;align-items:center;justify-content:space-between}input,textarea{box-sizing:border-box;width:100%;margin-top:20rpx;padding:18rpx;background:#faf6f7;border:1rpx solid #eadde1;border-radius:10rpx}textarea{height:180rpx}.section-editor{margin-top:24rpx;padding-top:4rpx;border-top:1rpx solid #f0e5e8}.actions{display:flex;gap:16rpx;margin-top:20rpx}.actions button{flex:1}.minor{margin-top:18rpx;background:#fff;color:#9a6574;border:1rpx solid #d9bdc5;font-size:26rpx}.hint{display:block;color:#938287;font-size:24rpx;margin-top:12rpx}.license-row{margin-top:28rpx;padding-top:24rpx;border-top:1rpx solid #eee}.license-row text{display:block}.state{padding:180rpx 24rpx;text-align:center;color:#88777c}.state button{margin-top:28rpx}.error{color:#a54d64}
+.heading, .actions { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.heading { font-weight: 600; min-height: 48rpx; }
+.field { display: block; margin-top: 24rpx; font-size: 26rpx; }
+.ops-note { margin-top: 10rpx; overflow-wrap: anywhere; }
+.ops-input { margin-top: 12rpx; }
+.body, .file-id { height: 224rpx; padding: 18rpx 22rpx; line-height: 1.6; }
+.file-id { height: 156rpx; }
+.section { border-top: 1rpx solid var(--shop-line); margin-top: 28rpx; padding-top: 24rpx; }
+.minor, .append { color: var(--shop-accent); font-size: 26rpx; font-weight: 600; line-height: 88rpx; }
+.minor { flex: none; width: auto; margin: 0; padding: 0 8rpx 0 24rpx; }
+.append { margin: 20rpx 0; border: 2rpx dashed var(--shop-line); width: 100%; border-radius: 20rpx; }
+.actions, .save-license, .retry { margin-top: 24rpx; }
+.actions button { flex: 1; min-width: 0; }
+.license-name { flex: 1; min-width: 0; word-break: break-all; font-size: 30rpx; }
+.status { color: var(--shop-accent); padding: 6rpx 20rpx; background: var(--shop-blush); font-size: 24rpx; border-radius: 32rpx; }

@@ -1,20 +1,71 @@
-<view class="page safe-area-bottom">
-  <view class="state-card" wx:if="{{loading}}">正在加载门店设置…</view>
-  <view class="state-card error" wx:elif="{{error}}"><text>{{error}}</text><button bindtap="load">重试</button></view>
-  <block wx:elif="{{form}}">
-    <view class="header"><text class="title">门店设置</text><text class="subtitle">保存后立即影响新报价和新订单，历史订单不变 · 版本 {{config.version}}</text></view>
-    <view class="card">
-      <label>门店名称<input value="{{form.name}}" data-field="name" bindinput="onInput" maxlength="60" /></label>
-      <label>门店地址<textarea value="{{form.address}}" data-field="address" bindinput="onInput" maxlength="120" auto-height /></label>
-      <label>联系电话<input value="{{form.phone}}" data-field="phone" bindinput="onInput" maxlength="30" /></label>
-      <view class="row"><label>开始营业<picker mode="time" value="{{form.open}}" data-field="open" bindchange="onInput"><view class="picker">{{form.open}}</view></picker></label><label>结束营业<picker mode="time" value="{{form.close}}" data-field="close" bindchange="onInput"><view class="picker">{{form.close}}</view></picker></label></view>
-      <view class="row"><label>纬度<input type="digit" value="{{form.latitude}}" data-field="latitude" bindinput="onInput" /></label><label>经度<input type="digit" value="{{form.longitude}}" data-field="longitude" bindinput="onInput" /></label></view>
-      <view class="switch-row"><text>到店自提</text><switch checked="{{form.pickupEnabled}}" data-field="pickupEnabled" bindchange="onSwitch" color="#e27d9a" /></view>
-      <view class="switch-row"><text>同城配送</text><switch checked="{{form.deliveryEnabled}}" data-field="deliveryEnabled" bindchange="onSwitch" color="#e27d9a" /></view>
-      <label>最少提前（小时）<input type="number" value="{{form.minAdvanceHours}}" data-field="minAdvanceHours" bindinput="onInput" /></label>
-      <label>配送半径（公里）<input type="digit" value="{{form.deliveryRadiusKm}}" data-field="deliveryRadiusKm" bindinput="onInput" /></label>
-      <label>每起步公里配送费（元）<input type="digit" value="{{form.deliveryRateYuan}}" data-field="deliveryRateYuan" bindinput="onInput" /></label>
+<view class="shop-page ops-page store-page">
+  <view wx:if="{{state === 'loading'}}" class="ops-state">正在加载门店设置…</view>
+  <view wx:elif="{{state === 'error'}}" class="ops-state">
+    <text>{{error}}</text>
+    <button class="ops-secondary retry" bindtap="load">重新加载</button>
+  </view>
+  <block wx:elif="{{authorized && form}}">
+    <view class="ops-card">
+      <view class="card-heading">
+        <text class="ops-title">门店信息</text>
+        <text class="version">版本 {{config.version}}</text>
+      </view>
+      <label class="field">门店名称
+        <input class="ops-input" value="{{form.name}}" data-field="name" bindinput="onInput" maxlength="60" disabled="{{submitting}}" />
+      </label>
+      <label class="field">门店地址
+        <textarea class="ops-input address" value="{{form.address}}" data-field="address" bindinput="onInput" maxlength="120" disabled="{{submitting}}" auto-height />
+      </label>
+      <label class="field">联系电话
+        <input class="ops-input" placeholder="选填" value="{{form.phone}}" data-field="phone" bindinput="onInput" maxlength="30" disabled="{{submitting}}" />
+      </label>
     </view>
-    <button class="primary" loading="{{saving}}" disabled="{{saving}}" bindtap="save">保存设置</button>
+    <view class="ops-card">
+      <text class="ops-title">营业与预约</text>
+      <text class="ops-note">按北京时间设置，当天营业至少一小时。</text>
+      <view class="row">
+        <view class="field">开始营业
+          <picker mode="time" value="{{form.open}}" data-field="open" bindchange="onInput" disabled="{{submitting}}">
+            <view class="ops-input time"><text>{{form.open}}</text><text>›</text></view>
+          </picker>
+        </view>
+        <view class="field">结束营业
+          <picker mode="time" value="{{form.close}}" data-field="close" bindchange="onInput" disabled="{{submitting}}">
+            <view class="ops-input time"><text>{{form.close}}</text><text>›</text></view>
+          </picker>
+        </view>
+      </view>
+      <label class="field">至少提前预约（小时）
+        <input class="ops-input" type="number" placeholder="0 至 720 的整数" value="{{form.minAdvanceHours}}" data-field="minAdvanceHours" bindinput="onInput" disabled="{{submitting}}" />
+      </label>
+    </view>
+    <view class="ops-card">
+      <text class="ops-title">取货与配送</text>
+      <view class="switch-row"><text>到店自提</text>
+        <switch checked="{{form.pickupEnabled}}" data-field="pickupEnabled" bindchange="onInput" color="#ad304c" disabled="{{submitting}}" />
+      </view>
+      <view class="switch-row"><text>同城配送</text>
+        <switch checked="{{form.deliveryEnabled}}" data-field="deliveryEnabled" bindchange="onInput" color="#ad304c" disabled="{{submitting}}" />
+      </view>
+      <text class="ops-note">开启配送需填写门店坐标。距离不足一公里按一公里计费。</text>
+      <view class="row">
+        <label class="field">纬度
+          <input class="ops-input" type="digit" value="{{form.latitude}}" data-field="latitude" bindinput="onInput" disabled="{{submitting}}" />
+        </label>
+        <label class="field">经度
+          <input class="ops-input" type="digit" value="{{form.longitude}}" data-field="longitude" bindinput="onInput" disabled="{{submitting}}" />
+        </label>
+      </view>
+      <view class="row">
+        <label class="field">配送半径（公里）
+          <input class="ops-input" type="digit" value="{{form.deliveryRadiusKm}}" data-field="deliveryRadiusKm" bindinput="onInput" disabled="{{submitting}}" />
+        </label>
+        <label class="field">每公里费用（元）
+          <input class="ops-input" type="digit" value="{{form.deliveryRateYuan}}" data-field="deliveryRateYuan" bindinput="onInput" disabled="{{submitting}}" />
+        </label>
+      </view>
+    </view>
+    <text class="ops-note summary">保存后，新报价和新订单将立即使用新设置，历史订单不变。</text>
+    <button class="ops-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="save">保存门店设置</button>
   </block>
 </view>

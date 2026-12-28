@@ -11,12 +11,28 @@ const SECTIONS = Object.freeze([
 ]);
 
 function defaultForm() {
-  return { name: '', priceYuan: '', imageUrl: '', detailImageUrls: [], category: 'birthday', desc: '', isRecommend: false, specConfig: {
-    size: [{ name: '标准', priceYuan: '0' }], filling: [{ name: '无夹心', priceYuan: '' }], card: [{ name: '不需要', priceYuan: '' }],
-    candle: [{ name: '不需要', priceYuan: '' }], mention: [{ name: '不需要', priceYuan: '' }], packaging: [{ name: '标准包装', priceYuan: '0' }], cream: [{ name: '标准', priceYuan: '0' }]
-  } };
+  return {
+    name: '', priceYuan: '', imageUrl: '', detailImageUrls: [], category: 'birthday',
+    desc: '', isRecommend: false,
+    specConfig: {
+      size: [{ name: '标准', priceYuan: '0' }],
+      filling: [{ name: '无夹心', priceYuan: '' }],
+      card: [{ name: '不需要', priceYuan: '' }],
+      candle: [{ name: '不需要', priceYuan: '' }],
+      mention: [{ name: '不需要', priceYuan: '' }],
+      packaging: [{ name: '标准包装', priceYuan: '0' }],
+      cream: [{ name: '标准', priceYuan: '0' }]
+    }
+  };
 }
-function yuanToCents(value) { const text = String(value).trim(); if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null; const cents = Math.round(Number(text) * 100); return Number.isSafeInteger(cents) ? cents : null; }
+
+function yuanToCents(value) {
+  const text = String(value).trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
+  const cents = Math.round(Number(text) * 100);
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
 function safeDecode(value) { try { return decodeURIComponent(value); } catch (_) { return ''; } }
 function optionPriceYuan(option) {
   if (option && Number.isSafeInteger(option.priceDeltaCents) && option.priceDeltaCents >= 0) return (option.priceDeltaCents / 100).toFixed(2);
@@ -28,125 +44,296 @@ function toForm(product) {
   const priceYuan = Number.isSafeInteger(product.priceCents) && product.priceCents >= 0
     ? (product.priceCents / 100).toFixed(2)
     : '';
-  Object.assign(form, { name: product.name, priceYuan, imageUrl: product.imageUrl, detailImageUrls: product.detailImageUrls || [], category: product.category, desc: product.desc || '', isRecommend: product.isRecommend === true });
+  Object.assign(form, {
+    name: product.name || '', priceYuan, imageUrl: product.imageUrl || '',
+    detailImageUrls: Array.isArray(product.detailImageUrls) ? product.detailImageUrls : [],
+    category: product.category || '', desc: product.desc || '', isRecommend: product.isRecommend === true
+  });
   const storedSpecConfig = product.specConfig && typeof product.specConfig === 'object' ? product.specConfig : {};
   SECTIONS.forEach(section => {
     const options = Array.isArray(storedSpecConfig[section.key]) ? storedSpecConfig[section.key] : [];
     form.specConfig[section.key] = options.map(option => section.priced
       ? { name: option && option.name || '', priceYuan: optionPriceYuan(option) }
-      : { name: option, priceYuan: '' });
+      : { name: typeof option === 'string' ? option : '', priceYuan: '' });
   });
   return form;
 }
 function toProduct(form) {
+  const name = String(form.name || '').trim();
+  if (!name) throw new Error('请填写商品名称');
+  const category = String(form.category || '').trim();
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(category)) throw new Error('请检查商品分类编号');
+  const desc = String(form.desc || '').trim();
+  if (/[\u0000-\u001f\u007f]/.test(desc)) throw new Error('商品描述请使用单行文字');
   const priceCents = yuanToCents(form.priceYuan);
   if (priceCents === null) throw new Error('请输入有效的基础价格（最多两位小数）');
+  if (priceCents > 10000000) throw new Error('基础价格不能超过 10 万元');
   if (!form.imageUrl) throw new Error('请上传一张商品主图');
   const specConfig = {};
   SECTIONS.forEach(section => {
     const options = form.specConfig[section.key] || [];
     if (!options.length) throw new Error(`${section.label}至少需要一个选项`);
+    const names = new Set();
     specConfig[section.key] = options.map(option => {
       const name = String(option.name || '').trim();
       if (!name) throw new Error(`${section.label}存在空选项`);
+      if (names.has(name)) throw new Error(section.label + '存在重复选项');
+      names.add(name);
       if (!section.priced) return name;
       const priceDeltaCents = yuanToCents(option.priceYuan);
-      if (priceDeltaCents === null) throw new Error(`${section.label}加价无效`);
+      if (priceDeltaCents === null || priceDeltaCents > 1000000) throw new Error(`${section.label}加价无效`);
       return { name, priceDeltaCents };
     });
   });
-  return { name: form.name, priceCents, imageUrl: form.imageUrl, detailImageUrls: form.detailImageUrls, category: form.category, desc: form.desc, isRecommend: form.isRecommend, specConfig };
+  return { name, priceCents, imageUrl: form.imageUrl, detailImageUrls: form.detailImageUrls, category, desc, isRecommend: form.isRecommend, specConfig };
+}
+
+function emptyEditor() {
+  return {
+    authorized: false, version: 0, loadState: 'idle', loadError: '',
+    submitting: false, submitError: '', uploading: false, dirty: false, form: defaultForm()
+  };
 }
 
 Page({
-  data: { capabilityState: 'idle', capabilityError: '', authorized: false, goodsId: '', version: 0, loadState: 'idle', loadError: '', submitting: false, submitError: '', uploading: false, dirty: false, form: defaultForm(), sections: SECTIONS },
-  onLoad(options) { this._active = true; this._skipFirstShow = true; this._sequence = 0; this._capabilitySequence = 0; this.setData({ goodsId: safeDecode((options && options.id) || '') }); this.checkCapabilities(); },
-  onShow() { this._active = true; if (this._skipFirstShow) { this._skipFirstShow = false; return; } this.checkCapabilities(); },
+  data: {
+    capabilityState: 'idle', capabilityError: '', goodsId: '', sections: SECTIONS,
+    ...emptyEditor()
+  },
+
+  onLoad(options) {
+    this._active = true;
+    this._skipFirstShow = true;
+    this._sequence = 0;
+    this._capabilitySequence = 0;
+    this.setData({ goodsId: safeDecode((options && options.id) || '') });
+    return this.checkCapabilities();
+  },
+
+  onShow() {
+    this._active = true;
+    if (this._skipFirstShow) {
+      this._skipFirstShow = false;
+      return;
+    }
+    return this.checkCapabilities();
+  },
+
   onHide() { this.deactivate(); },
   onUnload() { this.deactivate(); },
+
   deactivate() {
     this._active = false;
-    this._sequence += 1;
     this._capabilitySequence += 1;
-    this.setData({ capabilityState: 'idle', capabilityError: '', authorized: false, version: 0, loadState: 'idle', loadError: '', submitting: false, submitError: '', uploading: false, dirty: false, form: defaultForm() });
+    this.clearProtected('idle');
   },
-  checkCapabilities() {
-    const sequence = ++this._capabilitySequence;
+
+  clearProtected(capabilityState, capabilityError = '') {
     this._sequence += 1;
-    this.setData({ capabilityState: 'loading', capabilityError: '', authorized: false, version: 0, loadState: 'idle', loadError: '', submitting: false, submitError: '', uploading: false, dirty: false, form: defaultForm() });
-    return staffService.getCapabilities().then(capability => {
+    this._picker = null;
+    this._reload = null;
+    clearTimeout(this._backTimer);
+    if (this.data.dirty && wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload();
+    this.setData({ ...emptyEditor(), capabilityState, capabilityError });
+  },
+
+  async checkCapabilities() {
+    if (!this._active) return;
+    const sequence = ++this._capabilitySequence;
+    this.clearProtected('loading');
+    try {
+      const capability = await staffService.getCapabilities();
       if (!this._active || sequence !== this._capabilitySequence) return;
       if (!capability.canUseStaffWorkbench || capability.role !== 'admin') return this.revokeAndExit('运营工作台已不可用');
       this.setData({ capabilityState: 'success', authorized: true });
       if (this.data.goodsId) return this.loadProduct();
       this.setData({ loadState: 'success' });
-    }).catch(error => {
+    } catch (error) {
       if (!this._active || sequence !== this._capabilitySequence) return;
-      if (staffService.isAccessError(error) || catalog.isAccessError(error)) return this.revokeAndExit(error.message);
-      this.setData({ capabilityState: 'error', capabilityError: error.message || '权限校验失败' });
-    });
+      if (staffService.isAccessError(error)) return this.revokeAndExit(error.message);
+      this.clearProtected('error', error.message || '权限校验失败');
+    }
   },
+
   revokeAndExit(message) {
-    this._sequence += 1;
     this._capabilitySequence += 1;
-    this.setData({ authorized: false, version: 0, loadState: 'idle', loadError: '', submitting: false, submitError: '', uploading: false, dirty: false, form: defaultForm() });
-    wx.showToast({ title: message || '无法访问商品管理', icon: 'none' });
+    this.clearProtected('error', message || '无法访问商品管理');
+    wx.showToast({ title: this.data.capabilityError, icon: 'none' });
     wx.navigateBack({ delta: 1, fail: () => wx.switchTab({ url: '/pages/my/my' }) });
   },
-  loadProduct() {
-    if (!this.data.authorized || !this.data.goodsId) return Promise.resolve();
+
+  async loadProduct() {
+    if (!this._active || !this.data.authorized || !this.data.goodsId) return;
     const sequence = ++this._sequence;
-    this.setData({ loadState: 'loading', loadError: '', submitError: '' });
-    return catalog.get(this.data.goodsId).then(result => {
+    if (this.data.dirty && wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload();
+    this.setData({ loadState: 'loading', loadError: '', submitError: '', dirty: false });
+    try {
+      const result = await catalog.get(this.data.goodsId);
       if (!this._active || sequence !== this._sequence) return;
-      this.setData({ loadState: 'success', version: result.product.version, form: toForm(result.product), dirty: false });
-    }).catch(error => {
+      this.setData({ loadState: 'success', version: result.product.version, form: toForm(result.product) });
+    } catch (error) {
       if (!this._active || sequence !== this._sequence) return;
       if (catalog.isAccessError(error)) return this.revokeAndExit(error.message);
-      this.setData({ loadState: 'error', loadError: error && error.message || '商品加载失败' });
+      this.setData({ loadState: 'error', loadError: error.message || '商品加载失败' });
+    }
+  },
+
+  onRetry() { return this.checkCapabilities(); },
+
+  onRetryProduct() {
+    if (!this._active || !this.data.authorized || this.data.submitting || this.data.uploading || this._reload || this._picker) return;
+    if (!this.data.dirty) return this.loadProduct();
+    const prompt = this._reload = {};
+    wx.showModal({
+      title: '重新加载商品',
+      content: '本次未保存的修改将丢失，确定继续吗？',
+      confirmText: '重新加载',
+      success: result => {
+        if (this._reload !== prompt) return;
+        this._reload = null;
+        if (result.confirm) return this.loadProduct();
+      },
+      fail: () => { if (this._reload === prompt) this._reload = null; }
     });
   },
-  onRetry() { this._active = true; this.checkCapabilities(); },
-  onRetryProduct() { if (wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload(); this.loadProduct(); },
-  markDirty(patch) { if (this.data.submitting) return; this.setData({ ...patch, dirty: true }); if (wx.enableAlertBeforeUnload) wx.enableAlertBeforeUnload({ message: '商品尚未保存，确认离开吗？' }); },
-  onFieldInput(e) { this.markDirty({ [`form.${e.currentTarget.dataset.field}`]: e.detail.value }); },
+
+  canEdit() {
+    return this._active && this.data.authorized && this.data.loadState === 'success'
+      && !this.data.submitting && !this._reload && !this._picker;
+  },
+
+  markDirty(patch) {
+    if (!this.canEdit()) return;
+    if (!this.data.dirty && wx.enableAlertBeforeUnload) {
+      wx.enableAlertBeforeUnload({ message: '商品尚未保存，确认离开吗？' });
+    }
+    this.setData({ ...patch, dirty: true });
+  },
+
+  onFieldInput(e) {
+    const field = e.currentTarget.dataset.field;
+    if (['name', 'priceYuan', 'category', 'desc'].includes(field)) this.markDirty({ ['form.' + field]: e.detail.value });
+  },
+
   onRecommendChange(e) { this.markDirty({ 'form.isRecommend': e.detail.value }); },
-  onSpecInput(e) { const { key, index, field } = e.currentTarget.dataset; this.markDirty({ [`form.specConfig.${key}[${index}].${field}`]: e.detail.value }); },
-  onAddOption(e) { const key = e.currentTarget.dataset.key; const section = SECTIONS.find(item => item.key === key); const options = [...this.data.form.specConfig[key], { name: '', priceYuan: section.priced ? '0' : '' }]; this.markDirty({ [`form.specConfig.${key}`]: options }); },
-  onRemoveOption(e) { const { key, index } = e.currentTarget.dataset; const options = this.data.form.specConfig[key].filter((_, position) => position !== Number(index)); if (!options.length) return wx.showToast({ title: '每组至少保留一个选项', icon: 'none' }); this.markDirty({ [`form.specConfig.${key}`]: options }); },
+
+  onSpecInput(e) {
+    const { key, index, field } = e.currentTarget.dataset;
+    const section = SECTIONS.find(item => item.key === key);
+    if (!section || !this.data.form.specConfig[key][index]) return;
+    if (field !== 'name' && !(section.priced && field === 'priceYuan')) return;
+    this.markDirty({ ['form.specConfig.' + key + '[' + index + '].' + field]: e.detail.value });
+  },
+
+  onAddOption(e) {
+    const key = e.currentTarget.dataset.key;
+    const section = SECTIONS.find(item => item.key === key);
+    if (!section || !this.canEdit()) return;
+    const options = this.data.form.specConfig[key];
+    if (options.length >= 30) return wx.showToast({ title: '每组最多添加 30 项', icon: 'none' });
+    this.markDirty({ ['form.specConfig.' + key]: [...options, { name: '', priceYuan: section.priced ? '0' : '' }] });
+  },
+
+  onRemoveOption(e) {
+    const { key, index } = e.currentTarget.dataset;
+    if (!this.canEdit() || !SECTIONS.some(item => item.key === key)) return;
+    const options = this.data.form.specConfig[key].filter((_, position) => position !== Number(index));
+    if (!options.length) return wx.showToast({ title: '每组至少保留一个选项', icon: 'none' });
+    this.markDirty({ ['form.specConfig.' + key]: options });
+  },
+
   chooseImage(e) {
-    if (this.data.uploading || this.data.submitting) return;
+    if (!this.canEdit() || this.data.uploading) return;
     const slot = e.currentTarget.dataset.slot;
-    wx.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['compressed'], success: result => { const file = result.tempFiles && result.tempFiles[0]; if (!file || file.size > 10 * 1024 * 1024 || !/\.(jpe?g|png|webp)$/i.test(file.tempFilePath)) return wx.showToast({ title: '请选择 10MB 内的 JPG、PNG 或 WebP 图片', icon: 'none' }); this.uploadImage(file.tempFilePath, slot); } });
+    if (slot !== 'main' && (slot !== 'detail' || this.data.form.detailImageUrls.length >= 2)) return;
+    const picker = this._picker = {};
+    wx.chooseMedia({
+      count: 1, mediaType: ['image'], sizeType: ['compressed'],
+      success: result => {
+        if (this._picker !== picker) return;
+        this._picker = null;
+        if (!this.canEdit()) return;
+        const file = result.tempFiles && result.tempFiles[0];
+        if (!file || file.size > 10 * 1024 * 1024 || !/\.(jpe?g|png|webp)$/i.test(file.tempFilePath)) {
+          return wx.showToast({ title: '请选择 10MB 内的 JPG、PNG 或 WebP 图片', icon: 'none' });
+        }
+        return this.uploadImage(file.tempFilePath, slot);
+      },
+      fail: error => {
+        if (this._picker !== picker) return;
+        this._picker = null;
+        if (!/cancel/i.test(error && error.errMsg)) wx.showToast({ title: '选择图片失败，请重试', icon: 'none' });
+      }
+    });
   },
-  uploadImage(filePath, slot) {
+
+  async uploadImage(filePath, slot) {
+    if (!this.canEdit() || this.data.uploading) return;
     const sequence = this._sequence;
-    const extension = (/\.([a-z0-9]+)$/i.exec(filePath) || [null, 'jpg'])[1].toLowerCase();
-    const cloudPath = `product-images/${new Date().toISOString().slice(0, 10)}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
     this.setData({ uploading: true });
-    return wx.cloud.uploadFile({ cloudPath, filePath }).then(result => {
-      if (!this._active || sequence !== this._sequence) return;
-      if (!result || typeof result.fileID !== 'string' || !result.fileID) throw new Error('missing file id');
+    try {
+      // 选图期间权限可能发生变化，上传前再次确认。
+      const capability = await staffService.getCapabilities();
+      if (!this.canEdit() || sequence !== this._sequence) return;
+      if (!capability.canUseStaffWorkbench || capability.role !== 'admin') return this.revokeAndExit('运营工作台已不可用');
+      const extension = filePath.split('.').pop().toLowerCase();
+      const cloudPath = `product-images/${new Date().toISOString().slice(0, 10)}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+      const result = await wx.cloud.uploadFile({ cloudPath, filePath });
+      if (!this.canEdit() || sequence !== this._sequence) return;
+      if (!result || typeof result.fileID !== 'string' || !result.fileID.startsWith('cloud://')) throw new Error('missing file id');
       if (slot === 'main') this.markDirty({ 'form.imageUrl': result.fileID });
-      else this.markDirty({ 'form.detailImageUrls': [...this.data.form.detailImageUrls, result.fileID].slice(0, 2) });
-    }).catch(() => { if (this._active && sequence === this._sequence) wx.showToast({ title: '图片上传失败', icon: 'none' }); })
-      .then(() => { if (this._active && sequence === this._sequence) this.setData({ uploading: false }); });
+      else this.markDirty({ 'form.detailImageUrls': [...this.data.form.detailImageUrls, result.fileID] });
+    } catch (error) {
+      if (!this._active || sequence !== this._sequence) return;
+      if (staffService.isAccessError(error)) return this.revokeAndExit(error.message);
+      wx.showToast({ title: '图片上传失败，请重试', icon: 'none' });
+    } finally {
+      if (this._active && sequence === this._sequence) this.setData({ uploading: false });
+    }
   },
-  onRemoveImage(e) { const slot = e.currentTarget.dataset.slot; if (slot === 'main') this.markDirty({ 'form.imageUrl': '' }); else { const index = Number(e.currentTarget.dataset.index); this.markDirty({ 'form.detailImageUrls': this.data.form.detailImageUrls.filter((_, i) => i !== index) }); } },
-  onSubmit() {
-    if (!this.data.authorized || this.data.loadState !== 'success' || this.data.submitting || this.data.uploading) return;
-    let product; try { product = toProduct(this.data.form); } catch (error) { wx.showToast({ title: error.message, icon: 'none' }); return; }
+
+  onRemoveImage(e) {
+    if (!this.canEdit() || this.data.uploading) return;
+    const { slot, index } = e.currentTarget.dataset;
+    if (slot === 'main') this.markDirty({ 'form.imageUrl': '' });
+    else this.markDirty({ 'form.detailImageUrls': this.data.form.detailImageUrls.filter((_, i) => i !== Number(index)) });
+  },
+
+  async onSubmit() {
+    if (!this.canEdit() || this.data.uploading) return;
+    let product;
+    try {
+      product = toProduct(this.data.form);
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: 'none' });
+      return;
+    }
     this.setData({ submitting: true, submitError: '' });
     const sequence = this._sequence;
-    const operation = this.data.goodsId ? catalog.update(this.data.goodsId, this.data.version, product) : catalog.create(product);
-    return operation.then(result => { if (!this._active || sequence !== this._sequence) return; this.setData({ submitting: false, dirty: false, version: result.version, goodsId: result.goodsId }); if (wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload(); wx.showToast({ title: '保存成功', icon: 'success' }); setTimeout(() => { if (this._active && sequence === this._sequence) wx.navigateBack({ delta: 1 }); }, 500); }).catch(error => {
+    try {
+      const result = this.data.goodsId
+        ? await catalog.update(this.data.goodsId, this.data.version, product)
+        : await catalog.create(product);
       if (!this._active || sequence !== this._sequence) return;
-      this.setData({ submitting: false });
+      this.setData({ dirty: false, version: result.version, goodsId: result.goodsId });
+      if (wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload();
+      wx.showToast({ title: '保存成功', icon: 'success' });
+      this._backTimer = setTimeout(() => {
+        if (!this._active || sequence !== this._sequence) return;
+        wx.navigateBack({
+          delta: 1,
+          fail: () => {
+            if (this._active && sequence === this._sequence) this.setData({ submitting: false });
+          }
+        });
+      }, 500);
+    } catch (error) {
+      if (!this._active || sequence !== this._sequence) return;
       if (catalog.isAccessError(error)) return this.revokeAndExit(error.message);
-      const message = error && error.message || '保存失败';
-      this.setData({ submitError: message });
+      const message = error.message || '保存失败';
+      this.setData({ submitting: false, submitError: message });
       wx.showToast({ title: message, icon: 'none' });
-    });
+    }
   }
 });
 

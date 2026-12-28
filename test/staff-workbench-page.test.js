@@ -475,6 +475,101 @@ test('退出工作台后丢弃未完成的订单读取，不能重新显示订�
   assert.equal(page.data.orderState, 'idle');
 });
 
+test('待制作订单开始制作后移出筛选，详情继续显示，旧翻页不能回填', async () => {
+  const next = deferred();
+  const items = ['6寸', '8寸'].map(specText => ({ name: '蛋糕', goodsId: 'same', specText, quantity: 1 }));
+  const order = orderSummary({ items, receiver: { name: '收件人', phone: '仅详情可见' } });
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js', baseService({
+    listOrders: ({ cursor }) => cursor ? next.promise : Promise.resolve({
+      orders: [orderSummary(), orderSummary({ orderId: 'order_2' })], hasMore: true, nextCursor: 'next'
+    }),
+    getOrderDetail: async () => order,
+    advanceOrder: async () => ({ order: { ...order, version: 2, status: 'BAKING' } })
+  }));
+  page.setData({ orderStatus: 'PAID' });
+  page.onLoad();
+  page.onShow();
+  await flush();
+  const oldRequest = page.loadOrders(false);
+  const event = { currentTarget: { dataset: { id: order.orderId } } };
+  page.onOrderTap(event);
+  await flush();
+  assert.equal(new Set(page.data.orderDetail.items.map(item => item.rowId)).size, 2);
+  page.onAdvanceOrder(event);
+  await flush();
+  assert.equal(page.data.orderDetail.status, 'BAKING');
+  assert.equal(page.data.orderDetail.receiverPhone, '仅详情可见');
+  assert.deepEqual(page.data.orders.map(row => row.orderId), ['order_2']);
+  assert.equal(page.data.orderLoadingMore, false);
+  assert.equal(page.data.orderCursor, 'next');
+  next.resolve({ orders: [orderSummary()], hasMore: false });
+  await oldRequest;
+  assert.deepEqual(page.data.orders.map(row => row.orderId), ['order_2']);
+  page.closeOrderDetail();
+  assert.equal(page.data.orderDetail, null);
+});
+
+test('全部订单同步推进结果时仅保留摘要，取消不发请求，离开页面后确认无效', async () => {
+  const prompts = [];
+  let writes = 0;
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js', baseService({
+    listOrders: async () => ({ orders: [orderSummary()] }),
+    advanceOrder: async () => {
+      writes += 1;
+      return { order: orderSummary({ version: 2, status: 'BAKING', items: [], receiver: { phone: '仅详情可见' } }) };
+    }
+  }), baseWx({ showModal(options) { prompts.push(options); } }));
+  page.onLoad();
+  page.onShow();
+  await flush();
+  const act = () => page.onAdvanceOrder({ currentTarget: { dataset: { id: 'order_1' } } });
+  act();
+  act();
+  assert.equal(prompts.length, 1);
+  prompts[0].success({ confirm: false });
+  assert.equal(writes, 0);
+  act();
+  page.onHide();
+  page.onShow();
+  await flush();
+  prompts[1].success({ confirm: true });
+  assert.equal(writes, 0);
+  act();
+  prompts[2].success({ confirm: true });
+  await flush();
+  assert.equal(writes, 1);
+  assert.equal(page.data.orders[0].statusLabel, '制作中');
+  assert.equal('receiver' in page.data.orders[0], false);
+  assert.equal('items' in page.data.orders[0], false);
+});
+
+test('退款确认显示订单和金额，审核移出最后一条后重新加载未显示的记录', async () => {
+  let calls = 0;
+  const prompts = [];
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js', baseService({
+    listRefunds: async () => ++calls === 1
+      ? { refunds: [refundSummary()], hasMore: true, nextCursor: 'next' }
+      : { refunds: [refundSummary({ refundId: 'refund_2' })] },
+    reviewRefund: async () => ({ refund: refundSummary({ version: 2, status: 'PROCESSING' }) })
+  }), baseWx({ showModal(options) { prompts.push(options); } }));
+  page.setData({ activeTab: 'refunds', refundStatus: 'REQUESTED' });
+  page.onLoad();
+  page.onShow();
+  await flush();
+  const approve = () => page.onApproveRefund({ currentTarget: { dataset: { id: 'refund_1' } } });
+  approve();
+  approve();
+  assert.equal(prompts.length, 1);
+  assert.ok(prompts[0].content.includes('order_1'));
+  assert.ok(prompts[0].content.includes('¥12.00'));
+  prompts[0].success({ confirm: true });
+  await flush();
+  assert.equal(calls, 2);
+  assert.equal(page.data.refunds[0].refundId, 'refund_2');
+  assert.equal(page.data.actionSubmitting, false);
+  assert.equal(page.data.refundState, 'success');
+});
+
 test.after(() => {
   delete global.wx;
   delete global.Page;

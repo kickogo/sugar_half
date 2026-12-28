@@ -197,7 +197,7 @@ test('admin management clears protected state and ignores an older lifecycle res
   const first = deferred();
   let calls = 0;
   const page = loadOperationsDefinition(adminPagePath, [
-    [servicePath, { getCapabilities: () => Promise.resolve({ canUseStaffWorkbench: true }) }],
+    [servicePath, { getCapabilities: () => Promise.resolve({ canUseStaffWorkbench: true, role: 'admin' }) }],
     [adminRoleServicePath, {
       listAdmins: () => (++calls === 1 ? first.promise : Promise.resolve({ admins: [{ id: 'new', version: 2 }] })),
       listInvites: () => Promise.resolve({ invites: [] })
@@ -216,7 +216,7 @@ test('admin management clears protected state and ignores an older lifecycle res
 
 test('store settings clears protected config on hide', async () => {
   const page = loadOperationsDefinition(storePagePath, [
-    [servicePath, { getCapabilities: () => Promise.resolve({ canUseStaffWorkbench: true }) }],
+    [servicePath, { getCapabilities: () => Promise.resolve({ canUseStaffWorkbench: true, role: 'admin' }) }],
     [storeConfigServicePath, { getAdmin: () => Promise.resolve({ name: '门店', address: '地址', phone: '', businessHours: { open: '09:00', close: '21:00' }, coordinates: null, pickupEnabled: true, deliveryEnabled: false, minAdvanceHours: 24, deliveryRadiusMeters: 30000, deliveryRateCentsPerStartedKm: 300, version: 1 }) }]
   ]);
   page.onLoad();

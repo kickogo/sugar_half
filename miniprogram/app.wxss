@@ -1,37 +1,17 @@
-/**app.wxss**/
-
-/* ==================== Tosweet ==================== */
-
-/* ---------- Color Palette ---------- */
+/* 店铺和运营页面共用配色。 */
 page {
-  --bg-main: #FFF8E1;
-  --primary-pink: #E8B86D;
-  --active-red: #B8860B;
-  --text-dark: #333333;
-  --text-grey: #666666;
-  --white: #FFFFFF;
-  --vip-gold: #EAD1B3;
-
-  /* ---------- Border, Radius & Shadow ---------- */
-  --card-radius: 24rpx;
-  --btn-radius: 16rpx;
-  --border-thick: 4rpx solid #B8860B;
-  --retro-shadow: 6rpx 6rpx 0rpx #B8860B;
-
-  /* ---------- Typography ---------- */
-  --font-family: "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
-
-  /* ---------- Global Resets ---------- */
-  background-color: var(--bg-main);
-  font-family: var(--font-family);
-  color: var(--text-dark);
+  --shop-bg: #fff9f7;
+  --shop-paper: #fff;
+  --shop-ink: #40252b;
+  --shop-muted: #80666b;
+  --shop-accent: #ad304c;
+  --shop-blush: #ffe6ea;
+  --shop-line: #f0dcdb;
+  --shop-radius: 32rpx;
+  background-color: var(--shop-bg);
+  color: var(--shop-ink);
+  font-family: "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
   box-sizing: border-box;
-}
-
-/* ---------- Container ---------- */
-.container {
-  min-height: 100vh;
-  background-color: var(--bg-main);
 }
 
 /* ---------- Button Reset ---------- */
@@ -59,7 +39,6 @@ image {
 }
 
 /* ---------- Interactive Element Active States ---------- */
-.btn-primary:active,
 .cart-icon-wrap:active,
 .exchange-btn:active,
 .settlement-btn:active,
@@ -69,21 +48,7 @@ image {
   transition: transform 0.1s ease, opacity 0.1s ease;
 }
 
-/* ---------- Safe Area Padding Helper ---------- */
-.safe-area-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-/* 顾客点单流程。将配色限定在店铺页面，避免影响工作台。 */
 .shop-page {
-  --shop-bg: #fff9f7;
-  --shop-paper: #fff;
-  --shop-ink: #40252b;
-  --shop-muted: #80666b;
-  --shop-accent: #ad304c;
-  --shop-blush: #ffe6ea;
-  --shop-line: #f0dcdb;
-  --shop-radius: 32rpx;
   color: var(--shop-ink);
   background: var(--shop-bg);
   box-sizing: border-box;
@@ -154,3 +119,25 @@ image {
 .spec-action-btn.secondary { color: var(--shop-accent); background: var(--shop-blush); }
 .spec-action-btn.primary { color: white; background: var(--shop-accent); }
 .spec-action-btn.disabled { opacity: .5; }
+
+/* 运营页面和表单 */
+.ops-page { padding: 20rpx 28rpx calc(32rpx + env(safe-area-inset-bottom)); }
+.ops-card, .ops-state {
+  margin-bottom: 24rpx; padding: 28rpx;
+  border: 2rpx solid var(--shop-line); border-radius: var(--shop-radius);
+  background: var(--shop-paper); box-sizing: border-box;
+}
+.ops-state { padding: 72rpx 30rpx; text-align: center; color: var(--shop-muted); }
+.ops-title { display: block; color: var(--shop-ink); font-size: 34rpx; font-weight: 700; }
+.ops-note { display: block; color: var(--shop-muted); font-size: 25rpx; line-height: 1.6; }
+.ops-primary, .ops-secondary {
+  width: 100%; padding: 0 20rpx; font-size: 28rpx; font-weight: 600; line-height: 88rpx; border-radius: 52rpx;
+}
+.ops-primary { background: var(--shop-accent); color: #fff; }
+.ops-secondary { background: var(--shop-blush); color: var(--shop-accent); }
+.ops-input {
+  box-sizing: border-box; width: 100%; height: 88rpx; padding: 0 22rpx;
+  background: var(--shop-bg); color: var(--shop-ink); font-size: 28rpx;
+  border: 2rpx solid var(--shop-line); border-radius: 18rpx;
+}
+.ops-input:focus { border-color: var(--shop-accent); }

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "preview": "node preview/build.js",
     "check:pg": "node scripts/build-postgres-functions.js",
     "build:pg": "node scripts/build-postgres-functions.js --write",
     "test": "node --test test/**/*.test.js",

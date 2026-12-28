@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'self' about:">
+<title>Tosweet · 小程序预览</title>
+<style>/*SHELL_CSS*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 38 38" width="35" height="35" fill="none" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#6950e8"/><g stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 27.5h20M10.5 27V17.5a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3V27M10.5 19q3 4.4 5.8 0 2.8 4.4 5.6 0 2.8 4.4 5.6 0M19 14.5V12"/><path d="M19 10c-1.2 0-1.5-1.7.1-3 1.9 1.6 1 3-.1 3Z" fill="white"/></g></svg><strong>Tosweet</strong><span>小程序预览</span></div>
+  <div class="device-tools">
+    <label class="device-select"><i data-icon="phone"></i><select id="device" aria-label="切换设备尺寸"><option value="390,844">iPhone 14 · 390 × 844</option><option value="375,667">iPhone SE · 375 × 667</option><option value="430,932">iPhone 15 Pro Max · 430 × 932</option><option value="320,568">窄屏 · 320 × 568</option></select><i data-icon="down"></i></label>
+    <button id="reload" class="icon-btn" title="刷新当前页面" aria-label="刷新当前页面"><i data-icon="reload"></i></button>
+  </div>
+  <div class="actions"><span class="online"><b></b>本地模拟</span><button class="reset" id="reset"><i data-icon="reset"></i>重置数据</button></div>
+</header>
+<main>
+  <aside id="left"><nav id="navigation" aria-label="页面导航"></nav><button id="help"><i data-icon="help"></i>使用说明</button></aside>
+  <section id="canvas" aria-label="手机模拟器">
+    <div id="phone"><div class="screen">
+      <div class="os"><span id="clock">9:41</span><span class="island"></span><svg width="69" height="15" viewBox="0 0 69 15" fill="currentColor"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="4.4" y="7" width="3" height="7" rx="1"/><rect x="8.8" y="4" width="3" height="10" rx="1"/><rect x="13.2" y="1" width="3" height="13" rx="1"/><path d="M21 5q8-7 16 0m-13 3q5-4 10 0m-7 3q2-2 4 0" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="42" y="1.5" width="23" height="12" rx="3.5" fill="none" opacity=".55" stroke="currentColor"/><rect x="44" y="3.5" width="18" height="8" rx="2"/><rect x="66.5" y="5.4" width="1.7" height="4" rx=".8"/></svg></div>
+      <div class="wx-head"><button id="back" aria-label="返回"><i data-icon="back"></i></button><strong id="title">Tosweet</strong><span class="capsule" aria-hidden="true"><b>•••</b><em></em></span></div>
+      <iframe title="Tosweet 顾客页面" id="view" sandbox="allow-same-origin"></iframe>
+      <div id="tabs"></div><div class="handle"></div>
+      <div id="toast" hidden role="status"></div>
+    </div></div>
+  </section>
+  <aside id="right">
+    <section class="settings">
+      <h2><i data-icon="sliders"></i>模拟设置</h2>
+      <div class="label">数据场景</div>
+      <div class="scenes" aria-label="模拟数据场景">
+        <button data-scene="normal" aria-pressed="true"><i data-icon="check"></i>正常</button>
+        <button data-scene="empty" aria-pressed="false"><i data-icon="empty"></i>空数据</button>
+        <button data-scene="error" aria-pressed="false"><i data-icon="alert"></i>加载失败</button>
+      </div>
+      <label class="label" for="latency">响应延迟<output id="duration" for="latency">300 ms</output></label>
+      <input type="range" id="latency" value="300" min="0" max="2000" step="50">
+      <div class="tick"><span>0 ms</span><span>2,000 ms</span></div>
+    </section>
+    <section class="trace">
+      <h2><i data-icon="activity"></i>接口记录<small id="count">0</small><button class="icon-btn" id="clear" title="清空记录" aria-label="清空记录"><i data-icon="trash"></i></button></h2>
+      <div id="log" aria-live="polite"></div>
+    </section>
+    <footer><i data-icon="shield"></i><p>仅使用本地模拟数据<br>不会产生真实订单或支付</p></footer>
+  </aside>
+</main>
+<div id="mobile-tools"><button data-panel="left"><i data-icon="pages"></i>页面</button><button id="mobile-reload"><i data-icon="reload"></i>刷新</button><button data-panel="right"><i data-icon="sliders"></i>模拟设置</button></div>
+<dialog id="dialog"><h3></h3><p></p><div><button id="cancel">取消</button><button id="confirm">确定</button></div></dialog>
+<noscript>请在浏览器中启用 JavaScript 后重新打开。</noscript>
+<script>/*APP_JS*/</script>
+</body></html>

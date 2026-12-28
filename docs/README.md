@@ -8,6 +8,7 @@
 | 开发约定 | [命名与数据校验](../.trellis/spec/frontend/type-safety.md) · [目录结构](../.trellis/spec/frontend/directory-structure.md) |
 | 设计参考 | [五张设计稿与原图](./design/readme.md) · [闲置图片](./archive/design/) |
 | 本地工具 | [数据迁移说明](../scripts/migrations/README.md) · [自动化测试](../test/) |
+| PostgreSQL 后端 | [云函数、业务表及索引对照](./后端映射.md) |
 | 旧版文档数据库 | [集合说明](../config/数据库结构说明.md) · [空数据模板](./archive/seeds/) · [旧云函数部署说明](./archive/云函数部署说明.md) |
 
 ## 验证

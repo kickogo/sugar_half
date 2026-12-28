@@ -147,8 +147,8 @@ const applied = await runFoundationMigration(adapter, collection, {
 
 - `syncCart({ deleteId })` removes one owned cart row.
 - `syncCart({ items: [item] })` adds or updates exactly one cart row. Add uses `goodsId`; update uses the cart row `_id`.
-- `quickOrder({ cartItemIds, requestId, fulfillmentType: 'STORE_PICKUP' })` creates or replays one order.
-- `manageScores({ action: 'redeem', scoreItemId })` is the only public score mutation.
+- `orderService` action `create` creates or replays one order. The legacy `quickOrder` endpoint returns `CHECKOUT_CONFIRMATION_REQUIRED`.
+- The client redeems through `benefitService` with action `redeem`, `scoreItemId`, and `requestId`. The legacy `manageScores` endpoint is outside the client allowlist.
 - `orders` stores `_openid`, `requestId`, trusted item snapshots, and integer-cent totals. The compound `owner_request_id` index on `[_openid, requestId]` must be unique in deployed CloudBase.
 
 ### 3. Contracts
@@ -159,7 +159,7 @@ const applied = await runFoundationMigration(adapter, collection, {
 - A specification contains exactly `size`, `filling`, `card`, `candle`, `mention`, `packaging`, and `cream`; every value must exist in the current `goods.specConfig`.
 - Cart and order names, images, specifications, and prices are rebuilt from an active goods document. Persist and calculate money in integer cents; yuan fields are compatibility projections only.
 - `syncCart` accepts exactly one operation kind per request and one item per item operation. Validate the complete operation shape before the first write.
-- `quickOrder` uses a deterministic order document ID derived from `OPENID + requestId`. Order creation, sales increments, and cart removal share one transaction. A retry returns the same `orderId` with `idempotentReplay: true`, including when another concurrent transaction committed first.
+- `orderService.create` derives the order ID from `OPENID + requestId`. Creation and cart removal share a transaction. A retry returns the original order with `idempotentReplay: true`. Sales counters change on payment confirmation.
 - Cloud-function responses retain `{ success, data?, code?, errMsg? }`.
 
 ### 4. Validation & Error Matrix
@@ -173,7 +173,7 @@ const applied = await runFoundationMigration(adapter, collection, {
 | Goods is missing or `status !== 1` | `GOODS_OFF_SHELF` |
 | Cart row does not belong to the authenticated user | `FORBIDDEN` |
 | Invalid checkout key | `INVALID_REQUEST_ID` |
-| Fulfillment is not `STORE_PICKUP` until delivery is implemented | `INVALID_FULFILLMENT` |
+| Unsupported fulfillment type other than `STORE_PICKUP` or `DELIVERY` | `INVALID_FULFILLMENT` |
 | Public score action is not `redeem` | `FORBIDDEN_ACTION` |
 | Same owner and request ID is retried | success with the original order ID; never create a second order |
 | Transaction fails before commit | no order, sales increment, cart deletion, score change, stock change, or audit-log fragment remains |
@@ -219,7 +219,7 @@ const owned = await db.collection('cart')
 
 ## 数据源
 
-项目使用 `wx-server-sdk` 的 CloudBase Database，不使用 ORM。现有集合为：
+小程序 v2 使用 PostgreSQL 适配层。24 个集合与表的映射见[后端对照表](../../../docs/后端映射.md)。以下为本地旧版 `wx-server-sdk` 源码涉及的部分集合。
 
 - `goods`：商品、上下架、基础价格与规格配置
 - `cart`：按 `_openid` 隔离的购物车快照

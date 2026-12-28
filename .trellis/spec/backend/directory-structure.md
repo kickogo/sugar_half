@@ -2,23 +2,14 @@
 
 ## 当前结构
 
-每个云函数位于 `cloudfunctions/<functionName>/`，入口固定为 `index.js`，依赖声明在同目录 `package.json`：
+本地 `cloudfunctions/` 有 16 个旧版入口及 `_shared/` 辅助库。当前小程序使用其中 14 个逻辑名。云端入口依赖本地目录中没有的适配模块，不能直接上传本地旧函数覆盖线上部署。详见[后端对照表](../../../docs/后端映射.md)。
 
-```text
-cloudfunctions/
-├── getRecommendGoods/   # 推荐商品查询
-├── getCartList/         # 当前用户购物车查询
-├── syncCart/            # 购物车增删改
-├── quickOrder/          # 服务端计价与创建订单
-├── getUserInfo/         # 当前用户资料
-└── manageScores/        # 积分查询变更与兑换
-```
-
-参考实现：`cloudfunctions/quickOrder/index.js`、`cloudfunctions/manageScores/index.js`。
+- `orderService` 负责下单，`benefitService` 负责积分兑换。保留 `quickOrder` 与 `manageScores` 供旧版兼容和测试。
+- 本地每个函数的入口为 `index.js`，依赖声明在同一目录的 `package.json`。
 
 ## 新增云函数
 
-- 文件夹和云函数名使用 lowerCamelCase，与 `wx.cloud.callFunction({ name })` 完全一致。
+- 逻辑名使用 lowerCamelCase。客户端业务服务通过 `miniprogram/services/cloud.js` 统一添加 `mp_` 前缀。
 - `index.js` 只负责：解析事件、获取微信上下文、校验、调用领域步骤、构造统一响应。
 - 集合读写留在云函数端；页面不得直接承担订单、积分或权限敏感写入。
 - 单函数内的复杂步骤提取为命名函数，例如 `recalculatePrice`、`createOrder`，避免在 `exports.main` 堆积流程。
@@ -29,9 +20,11 @@ cloudfunctions/
 - `config/*.interface.ts` 是开发期字段参考。
 - `config/*.schema.json` 与 `*_data.json` 用于云数据库结构和种子数据。
 - 修改集合字段时同步更新接口、schema、示例数据和 `config/数据库结构说明.md`。
-- 环境 ID 由 `miniprogram/app.js` 的 `globalData.env` 统一配置，业务页面不得重复硬编码。
+- 环境 ID 在 `miniprogram/services/cloud.js` 定义，由 `miniprogram/app.js` 初始化，业务页面不得重复硬编码。
 
-## 部署依赖
+## 旧版文档数据库函数的部署依赖
+
+以下步骤仅适用于旧版独立部署包。当前环境的 PostgreSQL 适配层需单独核实。
 
 - 每个云函数的运行依赖必须声明在该函数目录的 `package.json` 中；部署时选择“上传并部署：云端安装依赖”，确保 `wx-server-sdk` 等依赖在云端安装。
 - `cloud.callFunction` 返回 `-504002` 且日志含 `Cannot find module 'wx-server-sdk'` 时，属于函数启动前的部署依赖问题。重新上传对应云函数并安装依赖，不得在页面端把该错误吞掉或伪装为业务成功。

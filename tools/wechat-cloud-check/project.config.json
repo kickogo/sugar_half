@@ -1,0 +1,11 @@
+{
+  "appid": "wxb837d64ee9008b93",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "projectname": "tosweet-cloud-check",
+  "libVersion": "2.20.1",
+  "setting": {
+    "es6": true,
+    "minified": false
+  }
+}

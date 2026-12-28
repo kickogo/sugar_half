@@ -82,19 +82,166 @@ test('保留账号头像与公示资料两个文件范围，其余函数默认�
   }
 });
 
-test('只读购物车与用户查询通过本地 RPC 替身，按用户隔离', async () => {
-  for (const [name, table] of [['getCartList', 'mp_cart'], ['getUserInfo', 'mp_users']]) {
-    const load = loadBundle(name);
-    const batches = [];
-    load('mini-pg.js').transport = () => async batch => { batches.push(batch); return [[]]; };
-    const result = await load('index.js').main({});
-    assert.equal(result.success, true);
-    assert.equal(batches.length, 1);
-    const [op] = batches[0].ops;
+// 用服务实际发出的函数名选择部署快照。只替换微信传输和 PG 请求，不替换业务入口或身份校验。
+function offlineClient(rows = {}, caller = identity) {
+  const requests = [];
+  const operations = [];
+  const cloud = {
+    async callFunction({ name, data }) {
+      requests.push(name);
+      assert.ok(bundles.has(name), name);
+      const load = loadBundle(name.slice(3), caller);
+      load('mini-pg.js').transport = () => async batch => batch.ops.map(op => {
+        operations.push(structuredClone(op));
+        if (op.action === 'add' && op.table === 'mp_cart' && rows.mp_cart) {
+          rows.mp_cart.push({ _id: op.id, ...structuredClone(op.body) });
+          return 1;
+        }
+        if (op.action !== 'get') throw new Error('未模拟的操作');
+        return structuredClone(rows[op.table] || []);
+      });
+      // 模拟传输时丢弃 undefined，以及微信运行时附带的字段。
+      const event = JSON.parse(JSON.stringify({ ...data, userInfo: {}, tcbContext: {} }));
+      const result = await load('index.js').main(event);
+      return { result: JSON.parse(JSON.stringify(result)) };
+    }
+  };
+  return { cloud, requests, operations };
+}
+
+const cart = require('../miniprogram/services/cart');
+const benefits = require('../miniprogram/services/benefits');
+const catalog = require('../miniprogram/services/catalog');
+
+test('工单两个入口经小程序服务按当前身份查询，空用户返回零积分', async () => {
+  const client = offlineClient();
+  assert.deepEqual(await cart.loadItems(client), []);
+  const { result } = await benefits.balance(client);
+  assert.equal(result.success, true);
+  assert.equal(result.data.scores, 0);
+  assert.deepEqual(client.requests, ['mp_getCartList', 'mp_getUserInfo']);
+  assert.deepEqual(client.operations.map(op => op.table), ['mp_cart', 'mp_users']);
+  for (const op of client.operations) {
     assert.equal(op.action, 'get');
-    assert.equal(op.table, table);
-    assert.deepEqual(JSON.parse(JSON.stringify(op.where)), ['and', [['eq', '_openid', 'sample']]]);
+    assert.deepEqual(op.where, ['and', [['eq', '_openid', identity.OPENID]]]);
   }
+});
+
+test('工单两个入口在微信上下文异常时均不进入 PG 查询', async () => {
+  for (const invalid of [{ ENV: 'other' }, { OPENID: '' }, { APPID: '' }, { FROM_APPID: 'other' }]) {
+    const client = offlineClient({}, { ...identity, ...invalid });
+    await assert.rejects(cart.loadItems(client), /Unexpected mini program identity or environment/);
+    await assert.rejects(benefits.balance(client), /Unexpected mini program identity or environment/);
+    assert.deepEqual(client.requests, ['mp_getCartList', 'mp_getUserInfo']);
+    assert.deepEqual(client.operations, []);
+  }
+});
+
+function sampleGoods() {
+  const option = { name: '标准', priceDeltaCents: 0 };
+  const specConfig = {
+    size: [option], filling: ['草莓'], card: ['无'], candle: ['无'], mention: ['无'],
+    packaging: [option], cream: [option]
+  };
+  return { _id: 'cake', name: '蛋糕', status: 1, priceCents: 25800, specConfig };
+}
+
+test('推荐、列表、详情、购物车与积分使用同一组模拟行和真实数据映射', async () => {
+  const client = offlineClient({
+    mp_goods: [sampleGoods()],
+    mp_cart: [{ _id: 'line', _openid: identity.OPENID, goodsId: 'cake', name: '蛋糕', priceCents: 24800, quantity: 2 }],
+    mp_users: [{ _id: 'customer', _openid: identity.OPENID, scores: 120 }]
+  });
+  const [recommended] = await cart.loadRecommendations(client);
+  const list = await catalog.list({ keyword: '' }, client);
+  const detail = await catalog.detail('cake', client);
+  assert.equal(list.result.success, true);
+  assert.equal(detail.result.success, true);
+  for (const item of [recommended, list.result.data.items[0], detail.result.data.product]) {
+    assert.equal(item.goodsId, 'cake');
+    assert.equal(item.priceCents, 25800);
+    assert.equal(item.specConfig.filling[0], '草莓');
+  }
+  const items = await cart.loadItems(client);
+  assert.equal(items[0]._id, 'line');
+  assert.equal(items[0].currentBasePriceCents, 25800);
+  assert.equal(cart.subtotalCents(items), 49600);
+  assert.equal((await benefits.balance(client)).result.data.scores, 120);
+  assert.deepEqual(client.requests, [
+    'mp_getRecommendGoods', 'mp_getGoodsList', 'mp_getGoodsDetail', 'mp_getCartList', 'mp_getUserInfo'
+  ]);
+});
+
+test('顾客服务正确处理无资料、无地址、空商品兑换、空订单和未发布须知', async () => {
+  const client = offlineClient();
+  const profile = await require('../miniprogram/services/account').getProfile({ client });
+  assert.equal(profile.scores, 0);
+  assert.equal(profile.memberStatus, 'NONE');
+  assert.deepEqual(await require('../miniprogram/services/address').list({ client }), []);
+  const store = await benefits.listStore(null, client);
+  assert.deepEqual(store.result.data, { items: [], hasMore: false, nextCursor: null });
+  const orders = await require('../miniprogram/services/orders').list(null, client);
+  assert.deepEqual(orders.result.data, { orders: [], hasMore: false, nextCursor: null });
+  assert.deepEqual(await require('../miniprogram/services/public-content').notice({ client }), { notice: null });
+  assert.deepEqual(client.requests, [
+    'mp_accountService', 'mp_addressService', 'mp_benefitService', 'mp_orderService', 'mp_publicContentService'
+  ]);
+  assert.deepEqual(client.operations.map(op => op.table), [
+    'mp_users', 'mp_addresses', 'mp_scores_store', 'mp_orders', 'mp_notices'
+  ]);
+});
+
+test('加购和读回仅操作内存行，用户和价格由部署入口确定', async () => {
+  const client = offlineClient({ mp_goods: [sampleGoods()], mp_cart: [] });
+  const spec = { size: '标准', filling: '草莓', card: '无', candle: '无', mention: '无', packaging: '标准', cream: '标准' };
+  const result = await cart.sync({ items: [{ goodsId: 'cake', quantity: 2, spec, priceCents: 1 }] }, client);
+  const [row] = await cart.loadItems(client);
+  assert.ok(result.data.cartItemId);
+  assert.equal(row._id, result.data.cartItemId);
+  assert.deepEqual(row.specData, spec);
+  assert.equal(cart.subtotalCents([row]), 51600);
+  const writes = client.operations.filter(op => op.action !== 'get');
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].body._openid, identity.OPENID);
+  assert.deepEqual(client.requests, ['mp_syncCart', 'mp_getCartList']);
+});
+
+test('购物车无效请求在查库前停止，不属于当前用户的记录只查不删', async () => {
+  const client = offlineClient();
+  await assert.rejects(cart.sync({ items: [] }, client), { code: 'INVALID_ARGUMENT' });
+  assert.deepEqual(client.operations, []);
+  await assert.rejects(cart.sync({ deleteId: 'absent' }, client), { code: 'FORBIDDEN' });
+  assert.deepEqual(client.requests, ['mp_syncCart', 'mp_syncCart']);
+  assert.equal(client.operations.length, 1);
+  const [op] = client.operations;
+  assert.equal(op.table, 'mp_cart');
+  assert.equal(op.action, 'get');
+  assert.deepEqual(op.where, ['and', [['eq', '_id', 'absent'], ['eq', '_openid', identity.OPENID]]]);
+});
+
+test('门店、管理员和商品管理服务区分普通用户和模拟管理员', async t => {
+  // 这三个服务使用微信全局对象，不接收 client 参数。
+  const previous = global.wx;
+  t.after(() => { if (previous === undefined) delete global.wx; else global.wx = previous; });
+  const store = require('../miniprogram/services/store-config');
+  const people = require('../miniprogram/services/admin-role');
+  const products = require('../miniprogram/services/catalog-admin');
+  const customer = offlineClient();
+  global.wx = customer;
+  assert.equal((await store.getPublic()).version, 0);
+  await assert.rejects(store.getAdmin(), { code: 'FORBIDDEN' });
+  await assert.rejects(people.listAdmins(), { code: 'FORBIDDEN' });
+  await assert.rejects(products.list(), { code: 'STAFF_FORBIDDEN' });
+  assert.deepEqual(customer.operations.map(op => op.table), ['mp_store_configs', 'mp_roles', 'mp_roles', 'mp_roles']);
+
+  const admin = offlineClient({
+    mp_roles: [{ _id: 'admin-1', _openid: identity.OPENID, role: 'admin', displayName: '示例', version: 1 }]
+  });
+  global.wx = admin;
+  assert.equal((await store.getAdmin()).version, 0);
+  assert.equal((await people.listAdmins()).admins[0].isCurrent, true);
+  assert.deepEqual((await products.list()).items, []);
+  assert.deepEqual(admin.requests, ['mp_storeConfigService', 'mp_adminRoleService', 'mp_catalogAdminService']);
 });
 
 test('事务预览与提交保持相同的行 ID 和操作，回滚不提交', async () => {

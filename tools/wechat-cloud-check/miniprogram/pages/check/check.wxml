@@ -1,0 +1,26 @@
+<view class="check">
+  <view class="card">
+    <view class="heading">微信小程序 · 上海 PG 环境</view>
+    <view>AppID　{{appId}}</view>
+    <view class="env">{{env}}</view>
+    <view class="note">{{platform}} · 基础库 {{sdk}}</view>
+  </view>
+  <view wx:if="{{blocked}}" class="card error">{{blocked}}</view>
+  <block wx:else>
+    <view class="note">每次点击发起一次真实只读查询，可能消耗套餐额度。请先确认额度，遇到购买或开通提示请停止。</view>
+    <view class="actions">
+      <button disabled="{{!!pending}}" loading="{{pending === 'mp_getCartList'}}" bindtap="checkCart">检查购物车</button>
+      <button disabled="{{!!pending}}" loading="{{pending === 'mp_getUserInfo'}}" bindtap="checkUser">检查用户信息</button>
+    </view>
+    <view wx:if="{{!rows.length}}" class="card note">尚未检查。这里只显示连接结果，不展示用户信息或商品。</view>
+    <view wx:for="{{rows}}" wx:key="name" class="card">
+      <view class="heading">{{item.name}}</view>
+      <view class="note">北京时间 {{item.time}}</view>
+      <view class="{{item.ok ? 'success' : 'error'}}">{{item.label}} {{item.code}}</view>
+      <view wx:if="{{item.callId}}" class="trace">callId　{{item.callId}}</view>
+      <view wx:if="{{item.requestId}}" class="trace">requestID　{{item.requestId}}</view>
+      <view wx:if="{{!item.callId && !item.requestId}}" class="note">微信未返回可识别的调用编号</view>
+    </view>
+    <button wx:if="{{rows.length}}" class="copy" disabled="{{!!pending}}" bindtap="copySummary">复制工单摘要</button>
+  </block>
+</view>

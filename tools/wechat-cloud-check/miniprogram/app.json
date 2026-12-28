@@ -1,0 +1,12 @@
+{
+  "pages": [
+    "pages/check/check"
+  ],
+  "window": {
+    "navigationBarTitleText": "云函数连接检查",
+    "navigationBarBackgroundColor": "#FFF9F7",
+    "backgroundColor": "#FFF9F7",
+    "navigationBarTextStyle": "black"
+  },
+  "style": "v2"
+}

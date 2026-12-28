@@ -1,0 +1,13 @@
+page { background: #fff9f7; color: #40252b; }
+.check { padding: 20rpx 28rpx calc(32rpx + env(safe-area-inset-bottom)); font-size: 27rpx; line-height: 1.55; }
+.card { padding: 24rpx 28rpx; margin-bottom: 20rpx; background: white; border: 2rpx solid #f0dcdb; border-radius: 28rpx; }
+.heading { font-size: 32rpx; font-weight: 700; margin-bottom: 6rpx; }
+.env, .trace { font-size: 25rpx; word-break: break-all; }
+.note { font-size: 25rpx; color: #735a60; }
+.actions { display: flex; gap: 16rpx; margin: 24rpx 0; }
+button { line-height: 88rpx; color: white; background: #ad304c; font-size: 28rpx; font-weight: 600; border-radius: 50rpx; }
+button::after { border: none; }
+.actions button { flex: 1; padding: 0; }
+.copy { width: 100%; color: #ad304c; background: #ffe6ea; }
+.success, .error { color: #207451; font-weight: 600; margin: 6rpx 0; }
+.error { color: #ad304c; }

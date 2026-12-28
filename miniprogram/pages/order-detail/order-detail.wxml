@@ -1,20 +1,84 @@
-<view class="page">
-  <view wx:if="{{loading}}" class="state">正在加载…</view><view wx:elif="{{error}}" class="state error" bindtap="loadDetail">{{error}}，点击重试</view>
+<wxs module="productImage" src="../../utils/product-image.wxs" />
+<view class="shop-page detail-page">
+  <view wx:if="{{loading}}" class="state">正在加载订单…</view>
+  <view wx:elif="{{error}}" class="state retry" bindtap="loadDetail">{{error}}，点击重试</view>
   <block wx:elif="{{order}}">
-    <view wx:if="{{order.paymentMode === 'test'}}" class="banner">测试支付，不会真实扣款 · 测试通知</view>
-    <view wx:if="{{order.routeSnapshot.testMode}}" class="banner warning">该订单使用测试距离</view>
-    <view class="card"><view class="status">{{order.statusText}}</view><view>{{order.fulfillmentType === 'DELIVERY' ? '同城配送' : '到店自提'}}</view><view>{{order.scheduleSlot.label || '历史订单未记录时段'}}</view><view>{{order.storeSnapshot.address}}</view><view wx:if="{{order.addressSnapshot}}">{{order.addressSnapshot.name}} {{order.addressSnapshot.phone}} {{order.addressSnapshot.province}}{{order.addressSnapshot.city}}{{order.addressSnapshot.district}}{{order.addressSnapshot.street}}{{order.addressSnapshot.detail}}</view></view>
-    <view class="card"><view wx:for="{{order.items}}" wx:key="goodsId" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.unitPriceCents / 100}}</text></view><view class="row total"><text>合计</text><text>¥{{order.totalText}}</text></view></view>
-    <view class="card"><view class="title">状态时间线</view><view wx:for="{{order.statusHistory}}" wx:key="eventId" class="timeline">{{item.statusText}} · {{item.timeText}}</view></view>
-    <view wx:if="{{refund}}" class="card refund-card">
-      <view class="title">退款进度</view>
-      <view class="refund-status refund-{{refund.status}}">{{refund.statusText}}</view>
-      <view wx:if="{{refund.status !== 'NONE'}}" class="refund-detail">退款金额 ¥{{refund.amountText}}</view>
-      <view wx:if="{{refund.requestedText}}" class="refund-detail">申请时间 {{refund.requestedText}}</view>
-      <view wx:if="{{refund.status === 'REJECTED' && refund.safeRejectReason}}" class="refund-detail">原因：{{refund.safeRejectReason}}</view>
-      <view wx:if="{{refund.status === 'SUCCEEDED' && refund.succeededText}}" class="refund-detail">完成时间 {{refund.succeededText}}</view>
-      <view wx:if="{{refund.status === 'NONE'}}" class="refund-note">仅支持整单退款；退款后优惠券不退回。</view>
+    <view class="hero">
+      <view class="hero-copy">
+        <text class="status">{{order.statusText}}</text>
+        <text class="mode">{{order.fulfillmentText}}</text>
+        <text class="slot">{{order.scheduleSlot.label || '历史订单未记录时段'}}</text>
+      </view>
+      <image class="hero-art" src="{{order.fulfillmentType === 'DELIVERY' ? '/image/icon/scooter.png' : '/image/icon/bakery.png'}}" mode="aspectFit" />
     </view>
-    <view class="actions"><button wx:if="{{order.canPay}}" loading="{{operating}}" bindtap="pay">立即支付</button><button wx:if="{{order.canCancel}}" loading="{{operating}}" data-action="cancel" bindtap="operate">取消订单</button><button wx:if="{{order.canRefund}}" loading="{{refundSubmitting}}" disabled="{{operating || refundSubmitting}}" bindtap="requestRefund">申请整单退款</button></view>
+    <view wx:if="{{order.paymentMode === 'test' || order.routeSnapshot.testMode}}" class="banner">
+      <text wx:if="{{order.paymentMode === 'test'}}">测试支付，不会真实扣款</text>
+      <text wx:if="{{order.routeSnapshot.testMode}}">配送距离为模拟数据</text>
+    </view>
+
+    <view class="card destination">
+      <image class="pin" src="/image/icon/member-3.png" mode="aspectFit" />
+      <view class="fill" wx:if="{{order.fulfillmentType === 'DELIVERY'}}">
+        <text class="title">收货地址</text>
+        <block wx:if="{{order.addressSnapshot}}">
+          <view class="person">{{order.addressSnapshot.name}}　{{order.addressSnapshot.phone}}</view>
+          <text class="hint">{{order.addressSnapshot.province}}{{order.addressSnapshot.city}}{{order.addressSnapshot.district}}{{order.addressSnapshot.street}} {{order.addressSnapshot.detail}}</text>
+        </block>
+        <text wx:else class="hint">历史订单未记录收货地址</text>
+      </view>
+      <view class="fill" wx:else>
+        <text class="title">{{order.storeSnapshot.name || '自提门店'}}</text>
+        <text class="hint">{{order.storeSnapshot.address || '历史订单未记录门店地址'}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="row">
+        <text class="title">商品明细</text>
+        <text class="hint">{{order.countText}}</text>
+      </view>
+      <view class="item" wx:for="{{order.items}}" wx:key="lineKey">
+        <image class="photo" src="{{productImage.display(item.imageUrl || '/image/icon/cake.png')}}" mode="aspectFill" lazy-load />
+        <view class="fill">
+          <view class="row">
+            <text class="product">{{item.name}}</text>
+            <text class="amount">{{item.lineText === '--' ? '金额未记录' : '¥' + item.lineText}}</text>
+          </view>
+          <text class="spec" wx:if="{{item.specLabel}}">{{item.specLabel}}</text>
+          <text class="hint" wx:if="{{item.quantity && item.unitText !== '--'}}">¥{{item.unitText}} × {{item.quantity}}</text>
+        </view>
+      </view>
+      <view class="hint" wx:if="{{!order.items.length}}">历史订单未记录商品明细</view>
+      <block wx:if="{{order.fulfillmentType === 'DELIVERY'}}">
+        <view class="fee row" wx:if="{{order.subtotalText !== '--'}}"><text>商品小计</text><text>¥{{order.subtotalText}}</text></view>
+        <view class="fee row"><text>配送费</text><text>{{order.deliveryFeeText === '--' ? '未记录' : '¥' + order.deliveryFeeText}}</text></view>
+      </block>
+      <view class="total row"><text>合计</text><text class="money">{{order.totalText === '--' ? '待确认' : '¥' + order.totalText}}</text></view>
+    </view>
+
+    <view wx:if="{{refund && (refund.status !== 'NONE' || order.canRefund)}}" class="card refund-card">
+      <text class="title">退款进度</text>
+      <text class="refund-status">{{refund.statusText}}</text>
+      <view wx:if="{{refund.status !== 'NONE' && refund.amountText !== '--'}}" class="refund-detail">退款金额 ¥{{refund.amountText}}</view>
+      <view wx:if="{{refund.requestedText}}" class="refund-detail">申请时间 {{refund.requestedText}}</view>
+      <view wx:if="{{refund.status === 'REJECTED' && refund.safeRejectReason}}" class="refund-detail">未通过原因 {{refund.safeRejectReason}}</view>
+      <view wx:if="{{refund.status === 'SUCCEEDED' && refund.succeededText}}" class="refund-detail">完成时间 {{refund.succeededText}}</view>
+      <view wx:if="{{refund.status === 'NONE'}}" class="hint">仅支持整单退款，退款后优惠券不退回。</view>
+    </view>
+    <view class="card">
+      <text class="title">订单信息</text>
+      <view class="info"><text>订单号</text><text class="value" user-select>{{order._id}}</text></view>
+      <view class="info"><text>下单时间</text><text class="value">{{order.createdText}}</text></view>
+      <view wx:if="{{order.statusHistory.length}}" class="history">
+        <view wx:for="{{order.statusHistory}}" wx:key="eventId" class="timeline row">
+          <text>{{item.statusText}}</text><text class="hint">{{item.timeText}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="actions" wx:if="{{order.canPay || order.canCancel || order.canRefund}}">
+      <button wx:if="{{order.canCancel}}" class="secondary" disabled="{{operating || refundSubmitting}}" data-action="cancel" bindtap="operate">取消订单</button>
+      <button wx:if="{{order.canPay}}" class="primary" disabled="{{operating || refundSubmitting}}" loading="{{operating}}" bindtap="pay">立即支付</button>
+      <button wx:if="{{order.canRefund}}" class="refund-button secondary" loading="{{refundSubmitting}}" disabled="{{operating || refundSubmitting}}" bindtap="requestRefund">申请整单退款</button>
+    </view>
   </block>
 </view>

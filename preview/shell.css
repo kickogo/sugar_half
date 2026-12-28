@@ -120,3 +120,4 @@ dialog button{padding:8px 16px;border:1px solid var(--border);border-radius:8px}
   #phone{transform:none!important;padding:0;border-radius:0;width:100%!important;height:100%!important}
   .screen{border-radius:0}.os,.handle{display:none}
 }
+#modal-input{width:100%;font:inherit;font-size:14px;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:16px}

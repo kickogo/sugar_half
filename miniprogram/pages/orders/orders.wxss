@@ -1,1 +1,27 @@
-.page{padding:24rpx;background:#fff7f8;min-height:100vh}.card{background:#fff;padding:24rpx;border-radius:18rpx;margin-bottom:18rpx}.row{display:flex;justify-content:space-between;color:#8c7a80}.status{font-weight:600;color:#d36385}.items{padding:20rpx 0}.state{text-align:center;padding:120rpx 20rpx;color:#8c7a80}.error{color:#b94b65}.tag{display:inline-block;background:#eee;color:#777;padding:4rpx 10rpx;border-radius:8rpx;margin-top:10rpx}.refund-tag{background:#fde5ec;color:#a14f69;margin-left:10rpx}
+.orders-page { padding: 0 28rpx calc(32rpx + env(safe-area-inset-bottom)); }
+.tabs { display: flex; position: sticky; top: 0; background: var(--shop-bg); z-index: 1; padding-bottom: 24rpx; }
+.tab { flex: 1; line-height: 94rpx; font-size: 29rpx; font-weight: 600; color: var(--shop-muted); border-radius: 0; }
+.tab.active { position: relative; color: var(--shop-accent); font-weight: 700; }
+.tab.active::before { content: ''; position: absolute; left: 32%; right: 32%; bottom: 0; height: 6rpx; background: var(--shop-accent); border-radius: 6rpx; }
+.card { background: white; border: 2rpx solid var(--shop-line); border-radius: var(--shop-radius); padding: 28rpx; margin-bottom: 26rpx; box-shadow: 0 5rpx var(--shop-blush); }
+.card:active { background: #fff2f4; }
+.row, .order-body, .status-row, .total { display: flex; align-items: center; }
+.row { justify-content: space-between; gap: 12rpx; flex-wrap: wrap; }
+.status-row { gap: 14rpx; }
+.status { font-size: 32rpx; color: var(--shop-accent); font-weight: 700; }
+.refund-tag { font-size: 22rpx; padding: 5rpx 14rpx; color: var(--shop-accent); background: var(--shop-blush); border-radius: 30rpx; }
+.date, .count, .slot { font-size: 24rpx; color: var(--shop-muted); }
+.order-body { margin: 24rpx 0; padding-bottom: 24rpx; border-bottom: 2rpx dashed var(--shop-line); }
+.photo { flex: none; width: 154rpx; height: 154rpx; margin-right: 24rpx; border-radius: 22rpx; background: var(--shop-bg); }
+.order-info { min-width: 0; }
+.product { display: block; font-weight: 600; font-size: 32rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.order-mode { font-size: 26rpx; margin: 10rpx 0 4rpx; }
+.total { flex-wrap: wrap; gap: 10rpx; font-size: 24rpx; }
+.count { margin-right: 10rpx; }
+.money { font-size: 34rpx; font-weight: 700; }
+.link { padding: 14rpx 24rpx; font-size: 26rpx; font-weight: 600; color: var(--shop-accent); background: var(--shop-blush); border-radius: 42rpx; }
+.state, .tail, .retry, .more { text-align: center; font-size: 26rpx; color: var(--shop-muted); padding: 26rpx 0; line-height: 1.5; }
+.state { padding-top: 104rpx; }
+.retry, .more { color: var(--shop-accent); }
+.empty-art { width: 196rpx; height: 162rpx; margin: 0 auto 24rpx; }
+.browse { width: 265rpx; font-size: 28rpx; line-height: 86rpx; margin: 28rpx auto; border-radius: 44rpx; background: var(--shop-accent); color: white; }

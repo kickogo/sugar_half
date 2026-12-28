@@ -1,51 +1,108 @@
-const orderService = require('../../services/orders');
-const STATUS_TEXT = {
-  PENDING_PAY: '待支付', PAID: '已支付', BAKING: '制作中', READY_FOR_PICKUP: '待自提',
-  SHIPPING: '配送中', FINISHED: '已完成', CANCELLED: '已取消', REFUND_REQUESTED: '退款申请中'
-};
-const REFUND_TEXT = { REQUESTED: '退款待审核', PROCESSING: '退款处理中', SUCCEEDED: '已退款', FAILED: '退款待处理', REJECTED: '退款未通过' };
+'use strict';
 
-function formatOrder(order) {
-  const items = Array.isArray(order.items) ? order.items : [];
+const orderService = require('../../services/orders');
+const { formatOrder } = require('../../utils/order-view');
+
+const REFUND_TEXT = {
+  REQUESTED: '退款待审核', PROCESSING: '退款处理中', SUCCEEDED: '已退款',
+  FAILED: '退款待处理', REJECTED: '退款未通过'
+};
+
+const filters = [
+  { key: 'all', name: '全部' },
+  { key: 'active', name: '进行中' },
+  { key: 'done', name: '已完成' },
+  { key: 'refund', name: '售后' }
+];
+
+function card(order) {
+  const view = formatOrder(order);
   return {
-    ...order,
-    items,
-    itemSummary: items.length ? `${items[0].name || '商品'}${items.length > 1 ? '等商品' : ''}` : '历史订单商品',
-    statusText: STATUS_TEXT[order.status] || order.status,
-    refundText: REFUND_TEXT[order.refundStatus] || '',
-    fulfillmentText: order.fulfillmentType === 'DELIVERY' ? '配送' : '自提',
-    totalText: (Number(order.totalPriceCents || 0) / 100).toFixed(2),
-    createdText: order.createdAt ? new Date(order.createdAt).toLocaleString('zh-CN') : '时间未记录'
+    _id: order._id, status: order.status, legacy: Boolean(order.legacy),
+    statusText: view.statusText, fulfillmentText: view.fulfillmentText,
+    itemSummary: view.itemSummary, cover: view.cover, countText: view.countText,
+    totalText: view.totalText, createdText: view.createdText,
+    slot: order.scheduleSlot && order.scheduleSlot.label || '',
+    refundStatus: order.refundStatus || (order.status === 'REFUND_REQUESTED' ? 'REQUESTED' : 'NONE'),
+    refundText: REFUND_TEXT[order.refundStatus] || (order.status === 'REFUND_REQUESTED' ? '退款待审核' : '')
   };
 }
 
+function visible(orders, filter) {
+  if (filter === 'done') return orders.filter(order => order.status === 'FINISHED');
+  if (filter === 'refund') return orders.filter(order => order.refundStatus !== 'NONE');
+  if (filter === 'active') return orders.filter(order =>
+    ['PENDING_PAY', 'PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING'].includes(order.status) &&
+    order.refundStatus !== 'SUCCEEDED');
+  return orders;
+}
+
 Page({
-  data: { loading: true, loadingMore: false, error: '', orders: [], cursor: null, hasMore: true },
-  onShow() { this._pageActive = true; this.loadOrders(true); },
-  onHide() { this._pageActive = false; this._ordersLoadSequence = (this._ordersLoadSequence || 0) + 1; this.setData({ loadingMore: false }); },
+  data: {
+    filters, filter: 'all', loading: true, loadingMore: false, error: '',
+    orders: [], visibleOrders: [], cursor: null, hasMore: true
+  },
+  onShow() {
+    this._pageActive = true;
+    this._opening = false;
+    return this.loadOrders(true);
+  },
+  onHide() {
+    this._pageActive = false;
+    this._request = null;
+  },
   onUnload() { this.onHide(); },
-  onReachBottom() { if (this.data.hasMore) this.loadOrders(false); },
-  loadOrders(reset = true) {
-    if (this._pageActive === false || (!reset && (this.data.loadingMore || !this.data.hasMore))) return;
-    const loadSequence = (this._ordersLoadSequence || 0) + 1;
-    this._ordersLoadSequence = loadSequence;
-    this.setData(reset ? { loading: true, error: '', orders: [], cursor: null, hasMore: true } : { loadingMore: true });
-    orderService.list(reset ? null : this.data.cursor).then(res => {
-      if (this._pageActive === false || loadSequence !== this._ordersLoadSequence) return;
-      const result = res && res.result;
-      if (!result || !result.success) throw new Error(result && result.errMsg || '订单加载失败');
-      const page = (result.data.orders || []).map(formatOrder);
+  onReachBottom() { if (!this.data.error) return this.loadOrders(false); },
+  onLoadMore() { return this.loadOrders(false); },
+  onRetry() { return this.loadOrders(!this.data.orders.length); },
+  onFilter(event) {
+    const filter = event.currentTarget.dataset.filter;
+    if (!filters.some(item => item.key === filter) || filter === this.data.filter) return;
+    this.setData({ filter, visibleOrders: visible(this.data.orders, filter) });
+  },
+  async loadOrders(reset = true) {
+    if (!this._pageActive || this._request || (!reset && !this.data.hasMore)) return;
+    const request = this._request = {};
+    const cursor = reset ? null : this.data.cursor;
+    this.setData(reset
+      ? { loading: true, loadingMore: false, error: '', orders: [], visibleOrders: [], cursor: null, hasMore: true }
+      : { loadingMore: true, error: '' });
+    try {
+      const response = await orderService.list(cursor);
+      if (request !== this._request) return;
+      const result = response && response.result;
+      const data = result && result.success === true && result.data;
+      if (!data || !Array.isArray(data.orders) || data.orders.some(row => !row || typeof row._id !== 'string' || !row._id)) {
+        throw new Error('订单加载失败');
+      }
+      if (data.hasMore && (!data.nextCursor || data.nextCursor === cursor)) throw new Error('订单分页异常');
+      const merged = new Map(this.data.orders.map(row => [row._id, row]));
+      for (const row of data.orders) merged.set(row._id, card(row));
+      const orders = [...merged.values()];
       this.setData({
-        loading: false, loadingMore: false,
-        orders: reset ? page : this.data.orders.concat(page),
-        cursor: result.data.nextCursor || null,
-        hasMore: Boolean(result.data.hasMore)
+        orders, visibleOrders: visible(orders, this.data.filter),
+        cursor: data.nextCursor || null, hasMore: data.hasMore === true
       });
-    }).catch(error => {
-      if (this._pageActive !== false && loadSequence === this._ordersLoadSequence) {
-        this.setData({ loading: false, loadingMore: false, error: error.message || '订单加载失败' });
+    } catch (_) {
+      if (request === this._request) this.setData({ error: reset ? '订单加载失败' : '更多订单加载失败' });
+    } finally {
+      if (request === this._request) {
+        this._request = null;
+        this.setData({ loading: false, loadingMore: false });
+      }
+    }
+  },
+  openDetail(event) {
+    const id = event.currentTarget.dataset.id;
+    if (this._opening || !this.data.visibleOrders.some(order => order._id === id)) return;
+    this._opening = true;
+    wx.navigateTo({
+      url: '/pages/order-detail/order-detail?id=' + encodeURIComponent(id),
+      fail: () => {
+        this._opening = false;
+        wx.showToast({ title: '订单详情打开失败，请重试', icon: 'none' });
       }
     });
   },
-  openDetail(event) { wx.navigateTo({ url: `/pages/order-detail/order-detail?id=${encodeURIComponent(event.currentTarget.dataset.id)}` }); }
+  onBrowseGoods() { wx.switchTab({ url: '/pages/goods/goods' }); }
 });

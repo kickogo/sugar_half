@@ -70,6 +70,7 @@ function children(parent, nodes, scope, context) {
 }
 
 function textInput(el, attrs, emit) {
+  el.disabled = !!attrs.disabled;
   el.placeholder = attrs.placeholder || '';
   el.inputMode = attrs.type === 'number' ? 'numeric' : 'text';
   if (attrs.maxlength != null) el.maxLength = Number(attrs.maxlength);
@@ -194,6 +195,7 @@ function update(el, node, scope, context) {
       return textInput(el, attrs, emit);
     case 'switch':
       el.type = 'checkbox';
+      el.disabled = !!attrs.disabled;
       el.setAttribute('role', 'switch');
       el.setAttribute('aria-label', '设为默认地址');
       el.checked = !!attrs.checked;

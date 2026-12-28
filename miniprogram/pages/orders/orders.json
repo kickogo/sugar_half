@@ -1,3 +1,5 @@
 {
-  "navigationBarTitleText": "我的订单"
+  "navigationBarTitleText": "订单中心",
+  "navigationBarBackgroundColor": "#FFF9F7",
+  "backgroundColor": "#FFF9F7"
 }

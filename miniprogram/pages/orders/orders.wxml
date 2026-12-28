@@ -1,16 +1,45 @@
-<view class="page">
+<wxs module="productImage" src="../../utils/product-image.wxs" />
+<view class="shop-page orders-page">
+  <view class="tabs">
+    <button class="tab {{filter === item.key ? 'active' : ''}}" wx:for="{{filters}}" wx:key="key"
+      data-filter="{{item.key}}" bindtap="onFilter">{{item.name}}</button>
+  </view>
   <view wx:if="{{loading}}" class="state">正在加载订单…</view>
-  <view wx:elif="{{error}}" class="state error" bindtap="loadOrders">{{error}}，点击重试</view>
-  <view wx:elif="{{!orders.length}}" class="state">还没有订单</view>
   <block wx:else>
-    <view wx:for="{{orders}}" wx:key="_id" class="card" data-id="{{item._id}}" bindtap="openDetail">
-      <view class="row"><text class="status">{{item.statusText}}</text><text>{{item.fulfillmentText}}</text></view>
-      <view class="items">{{item.itemSummary}}</view>
-      <view class="row"><text>{{item.createdText}}</text><text>¥{{item.totalText}}</text></view>
-      <view wx:if="{{item.legacy}}" class="tag">历史订单</view>
-      <view wx:if="{{item.refundText}}" class="tag refund-tag">{{item.refundText}}</view>
+    <view class="card" wx:for="{{visibleOrders}}" wx:key="_id" data-id="{{item._id}}" bindtap="openDetail">
+      <view class="row">
+        <view class="status-row">
+          <text class="status">{{item.statusText}}</text>
+          <text class="refund-tag" wx:if="{{item.refundText}}">{{item.refundText}}</text>
+        </view>
+        <text class="date">{{item.createdText}}</text>
+      </view>
+      <view class="order-body">
+        <image class="photo" src="{{productImage.display(item.cover)}}" mode="aspectFill" lazy-load />
+        <view class="order-info">
+          <text class="product">{{item.itemSummary}}</text>
+          <view class="order-mode">{{item.fulfillmentText}}<text wx:if="{{item.legacy}}"> · 历史订单</text></view>
+          <text class="slot" wx:if="{{item.slot}}">{{item.slot}}</text>
+        </view>
+      </view>
+      <view class="row">
+        <view class="total"><text class="count" wx:if="{{item.countText}}">{{item.countText}}</text>合计 <text class="money">{{item.totalText === '--' ? '待确认' : '¥' + item.totalText}}</text></view>
+        <text class="link">订单详情  ›</text>
+      </view>
     </view>
+    <view class="retry" wx:if="{{error}}" bindtap="onRetry">{{error}}，点击重试</view>
+    <block wx:else>
+      <view class="state" wx:if="{{!visibleOrders.length && !loadingMore}}">
+        <image class="empty-art" src="/image/icon/bakery.png" mode="aspectFit" />
+        <text wx:if="{{hasMore}}">已加载的订单中没有匹配项</text>
+        <text wx:elif="{{filter === 'all'}}">还没有订单</text>
+        <text wx:else>暂无此类订单</text>
+        <button wx:if="{{filter === 'all' && !hasMore}}" class="browse" bindtap="onBrowseGoods">去点单</button>
+        <button wx:elif="{{!hasMore}}" class="browse" data-filter="all" bindtap="onFilter">查看全部订单</button>
+      </view>
+      <view class="tail" wx:if="{{loadingMore}}">正在加载更多订单…</view>
+      <button wx:elif="{{hasMore}}" class="more" bindtap="onLoadMore">加载更多订单</button>
+      <view class="tail" wx:elif="{{visibleOrders.length}}">已加载全部订单</view>
+    </block>
   </block>
-  <view wx:if="{{loadingMore}}" class="state">正在加载更多订单…</view>
-  <view wx:elif="{{orders.length && !hasMore}}" class="state">已加载全部订单</view>
 </view>

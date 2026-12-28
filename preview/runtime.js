@@ -108,17 +108,25 @@ function toast(title,duration=1900) {
   $('toast').hidden=!title;
   if (duration) toastTimer=setTimeout(()=>$('toast').hidden=true,duration);
 }
-function modal({title,content,success,showCancel=true,confirmText,cancelText}) {
+function modal({title,content,success,showCancel=true,confirmText,cancelText,editable=false,placeholderText}) {
   const d=$('dialog');
   d.querySelector('h3').textContent=title||'提示';
   d.querySelector('p').textContent=content||'';
+  const input=$('modal-input');
+  input.hidden=!editable;
+  input.value='';
+  input.placeholder=placeholderText||'';
   $('cancel').textContent=cancelText||'取消';
   $('cancel').hidden=!showCancel;
   $('confirm').textContent=confirmText||'确定';
   $('cancel').onclick=()=>d.close('cancel');
   $('confirm').onclick=()=>d.close('yes');
   d.returnValue='';
-  d.onclose=()=>success?.({confirm:d.returnValue==='yes',cancel:d.returnValue!=='yes'});
+  d.onclose=()=>{
+    const result={confirm:d.returnValue==='yes',cancel:d.returnValue!=='yes'};
+    if(editable) result.content=input.value;
+    success?.(result);
+  };
   d.showModal();
 }
 $('help').onclick=()=>modal({title:'使用说明',content:'在手机内体验选规格、加购、下单和积分兑换。可通过页面导航直接进入相应页面。\n\n切换数据场景会刷新当前页。空数据与加载失败不会覆盖正常场景中的订单。接口记录可展开查看操作和耗时。\n\n使用示例资料即可。重置数据或重新打开文件会清除本次修改。微信登录、客服与真实支付需在微信中验证。',showCancel:false});

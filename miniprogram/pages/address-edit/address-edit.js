@@ -13,6 +13,7 @@ Page({
     form: emptyAddress(),
     isDefault: false,
     submitting: false,
+    importing: false,
     chooseAddressAvailable: true,
     fields: [
       { key: 'name', label: '收货人', placeholder: '请输入收货人姓名', maxlength: 40, type: 'text' },
@@ -27,22 +28,32 @@ Page({
 
   onLoad(options) {
     this._pageActive = true;
-    const addressId = options && options.id ? decodeURIComponent(options.id) : '';
+    let addressId = '';
+    if (options && options.id) {
+      try {
+        addressId = decodeURIComponent(options.id);
+      } catch (_) {
+        return this.setData({ state: 'error', error: '地址信息无效，请返回地址簿重新选择' });
+      }
+    }
     const chooseAddressAvailable = typeof wx.chooseAddress === 'function'
       && (typeof wx.canIUse !== 'function' || wx.canIUse('chooseAddress'));
     this.setData({ addressId, chooseAddressAvailable });
     wx.setNavigationBarTitle({ title: addressId ? '编辑收货地址' : '新增收货地址' });
-    if (addressId) this.loadAddress();
+    if (addressId) return this.loadAddress();
   },
 
   onUnload() {
     this._pageActive = false;
+    this._addressRead = null;
   },
 
   loadAddress() {
+    if (!this._pageActive || !this.data.addressId) return;
+    const read = this._addressRead = {};
     this.setData({ state: 'loading', error: '' });
     return addressService.get(this.data.addressId).then(address => {
-      if (!this._pageActive) return;
+      if (this._addressRead !== read) return;
       this.setData({
         state: 'ready',
         form: {
@@ -53,7 +64,7 @@ Page({
         version: address.version
       });
     }).catch(error => {
-      if (!this._pageActive) return;
+      if (this._addressRead !== read) return;
       this.setData({ state: 'error', error: error.message || '地址加载失败，请重试' });
     });
   },
@@ -63,29 +74,42 @@ Page({
   },
 
   onInput(event) {
+    if (this.data.submitting || this.data.importing) return;
     const field = event.currentTarget.dataset.field;
+    if (!this.data.fields.some(item => item.key === field)) return;
     this.setData({ [`form.${field}`]: event.detail.value });
   },
 
   onDefaultChange(event) {
+    if (this.data.submitting || this.data.importing) return;
     this.setData({ isDefault: event.detail.value === true });
   },
 
   onImportAddress() {
-    if (!this.data.chooseAddressAvailable || this.data.submitting) {
+    if (!this._pageActive || this.data.importing || this.data.submitting || this.data.state !== 'ready') return;
+    if (!this.data.chooseAddressAvailable) {
       return wx.showToast({ title: '当前无法导入，请手工填写', icon: 'none' });
     }
+    this.setData({ importing: true });
     wx.chooseAddress({
-      success: value => this.setData({ form: {
-        name: value.userName || '',
-        phone: value.telNumber || '',
-        province: value.provinceName || '',
-        city: value.cityName || '',
-        district: value.countyName || '',
-        street: value.streetName || '',
-        detail: value.detailInfoNew || value.detailInfo || ''
-      } }),
+      success: value => {
+        if (!this._pageActive) return;
+        this.setData({
+          importing: false,
+          form: {
+            name: value.userName || '',
+            phone: value.telNumber || '',
+            province: value.provinceName || '',
+            city: value.cityName || '',
+            district: value.countyName || '',
+            street: value.streetName || '',
+            detail: value.detailInfoNew || value.detailInfo || ''
+          }
+        });
+      },
       fail: result => {
+        if (!this._pageActive) return;
+        this.setData({ importing: false });
         if (result && /cancel/i.test(result.errMsg || '')) return;
         wx.showToast({ title: '导入失败，可继续手工填写', icon: 'none' });
       }
@@ -105,7 +129,7 @@ Page({
   },
 
   onSubmit() {
-    if (this.data.submitting || this.data.state !== 'ready') return;
+    if (!this._pageActive || this.data.submitting || this.data.importing || this.data.state !== 'ready') return;
     let form;
     try {
       form = this.validateForm();
@@ -116,11 +140,17 @@ Page({
     const request = this.data.addressId
       ? addressService.update(this.data.addressId, this.data.version, form, this.data.isDefault)
       : addressService.create(form, this.data.isDefault);
-    request.then(() => {
+    return request.then(saved => {
       if (!this._pageActive) return;
       wx.navigateBack({
         success: () => wx.showToast({ title: '地址已保存', icon: 'success' }),
-        fail: () => this.setData({ submitting: false })
+        fail: () => {
+          if (!this._pageActive) return;
+          // 写入已成功，留在本页时后续保存应更新同一条地址。
+          this.setData({ submitting: false, addressId: saved._id, version: saved.version, isDefault: saved.isDefault });
+          wx.setNavigationBarTitle({ title: '编辑收货地址' });
+          wx.showToast({ title: '已保存，请手动返回', icon: 'none' });
+        }
       });
     }).catch(error => {
       if (!this._pageActive) return;

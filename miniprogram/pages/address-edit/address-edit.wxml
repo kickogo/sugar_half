@@ -1,16 +1,30 @@
-<view class="page">
+<view class="shop-page edit-page">
   <view wx:if="{{state === 'loading'}}" class="state">正在加载地址…</view>
-  <view wx:elif="{{state === 'error'}}" class="state error-state"><text>{{error}}</text><button size="mini" bindtap="onRetry">重新加载</button></view>
+  <view wx:elif="{{state === 'error'}}" class="state">
+    <text>{{error}}</text>
+    <button wx:if="{{addressId}}" class="retry" bindtap="onRetry">重新加载</button>
+  </view>
   <block wx:else>
-    <button class="import-button" plain bindtap="onImportAddress" disabled="{{!chooseAddressAvailable || submitting}}">导入微信地址</button>
-    <text class="import-note">导入后仍可修改，点击保存才会写入地址簿</text>
+    <view class="import-panel" wx:if="{{chooseAddressAvailable}}">
+      <image class="pin" src="/image/icon/member-3.png" mode="aspectFit" />
+      <view class="import-copy">
+        <text class="import-title">从微信填写</text>
+        <text class="import-note">导入后可修改，保存后生效</text>
+      </view>
+      <button class="import-button" bindtap="onImportAddress" disabled="{{submitting || importing}}">导入微信地址</button>
+    </view>
     <view class="form-card">
       <view wx:for="{{fields}}" wx:key="key" class="field">
         <text class="label">{{item.label}}</text>
-        <input data-field="{{item.key}}" value="{{form[item.key]}}" type="{{item.type}}" maxlength="{{item.maxlength}}" placeholder="{{item.placeholder}}" bindinput="onInput" />
+        <input class="field-input" data-field="{{item.key}}" value="{{form[item.key]}}" type="{{item.type}}"
+          maxlength="{{item.maxlength}}" placeholder="{{item.placeholder}}" aria-label="{{item.label}}"
+          cursor-spacing="24" disabled="{{submitting || importing}}" bindinput="onInput" />
       </view>
-      <view class="default-row"><text>设为默认地址</text><switch checked="{{isDefault}}" color="#e27d9a" bindchange="onDefaultChange" /></view>
     </view>
-    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">保存地址</button>
+    <view class="default-row">
+      <text>设为默认地址</text>
+      <switch checked="{{isDefault}}" color="#ad304c" disabled="{{submitting || importing}}" bindchange="onDefaultChange" />
+    </view>
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting || importing}}" bindtap="onSubmit">保存地址</button>
   </block>
 </view>

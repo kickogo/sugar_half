@@ -1,3 +1,4 @@
+<wxs module="productImage" src="../../utils/product-image.wxs" />
 <view class="detail-page safe-area-bottom">
   <view class="state" wx:if="{{loading}}">正在加载商品…</view>
   <view class="state error" wx:elif="{{loadError}}">
@@ -8,7 +9,7 @@
   <block wx:elif="{{product}}">
     <view class="gallery">
       <swiper class="product-swiper" autoplay="{{false}}" circular="{{false}}" bindchange="onSwiperChange">
-        <swiper-item wx:for="{{images}}" wx:key="*this"><image src="{{item}}" mode="aspectFill"></image></swiper-item>
+        <swiper-item wx:for="{{images}}" wx:key="*this"><image src="{{productImage.display(item)}}" mode="aspectFill"></image></swiper-item>
       </swiper>
       <view class="indicator">{{currentImage + 1}} / {{images.length}}</view>
     </view>

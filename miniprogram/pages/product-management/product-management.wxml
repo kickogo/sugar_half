@@ -1,3 +1,4 @@
+<wxs module="productImage" src="../../utils/product-image.wxs" />
 <view class="page safe-area-bottom">
   <view class="state-card" wx:if="{{capabilityState === 'loading'}}">正在校验管理员权限…</view>
   <view class="state-card error" wx:elif="{{capabilityState === 'error'}}"><text>{{capabilityError}}</text><button bindtap="onRetry">重试</button></view>
@@ -8,7 +9,7 @@
     <view class="state-card" wx:if="{{listState === 'loading'}}">商品加载中…</view>
     <view class="state-card error" wx:elif="{{listState === 'error'}}"><text>{{listError}}</text><button bindtap="onRetryList">重新加载</button></view>
     <view class="state-card" wx:elif="{{listState === 'empty'}}">暂无商品</view>
-    <view class="list" wx:else><view class="product" wx:for="{{items}}" wx:key="goodsId"><image src="{{item.imageUrl}}" mode="aspectFill"/><view class="copy"><text class="name">{{item.name}}</text><text class="meta">¥{{item.priceText}} · {{item.category}}</text><text class="status {{item.status === 1 ? 'online' : ''}}">{{item.statusText}}</text></view><view class="actions"><button size="mini" data-id="{{item.goodsId}}" bindtap="onEditProduct">编辑</button><button size="mini" loading="{{operatingId === item.goodsId}}" disabled="{{operatingId}}" data-id="{{item.goodsId}}" bindtap="onToggleStatus">{{item.status === 1 ? '下架' : '上架'}}</button></view></view></view>
+    <view class="list" wx:else><view class="product" wx:for="{{items}}" wx:key="goodsId"><image src="{{productImage.display(item.imageUrl)}}" mode="aspectFill" lazy-load/><view class="copy"><text class="name">{{item.name}}</text><text class="meta">¥{{item.priceText}} · {{item.category}}</text><text class="status {{item.status === 1 ? 'online' : ''}}">{{item.statusText}}</text></view><view class="actions"><button size="mini" data-id="{{item.goodsId}}" bindtap="onEditProduct">编辑</button><button size="mini" loading="{{operatingId === item.goodsId}}" disabled="{{operatingId}}" data-id="{{item.goodsId}}" bindtap="onToggleStatus">{{item.status === 1 ? '下架' : '上架'}}</button></view></view></view>
     <view class="more" wx:if="{{loadingMore}}">加载更多…</view><view class="more error" wx:if="{{loadMoreError}}" bindtap="onRetryMore">{{loadMoreError}}，点击重试</view>
   </block>
 </view>

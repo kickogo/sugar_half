@@ -18,7 +18,7 @@ function profileView(profile) {
 
 Page({
   data: {
-    backgroundUrl: '/image/banners/背景.png',
+    backgroundUrl: '/image/banners/背景.jpg',
     canUseStaffWorkbench: false,
     operationsRoleLabel: '',
     customerServicePhone: '',

@@ -1,0 +1,13 @@
+// 兼容旧订单和商品数据中的本地 PNG，仅替换随包发布的八张商品图。
+var legacy = [
+  '/image/goods/商品_01.png', '/image/goods/商品_02.png',
+  '/image/goods/商品_03.png', '/image/goods/商品_04.png',
+  '/image/goods/商品_05.png', '/image/goods/商品_06.png',
+  '/image/goods/商品_07.png', '/image/goods/商品_08.png'
+];
+
+function display(url) {
+  return legacy.indexOf(url) < 0 ? url : url.slice(0, -4) + '.jpg';
+}
+
+module.exports = { display: display };

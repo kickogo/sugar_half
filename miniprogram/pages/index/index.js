@@ -3,7 +3,7 @@ const { STORAGE_KEYS } = require('../../constants/storage-keys');
 Page({
   data: {
     cartCount: 0,
-    heroImage: '/image/banners/cake_01.png',
+    heroImage: '/image/banners/cake_01.jpg',
     heroImageFailed: false,
     auxiliaryEntries: [
       { id: 'orders', icon: '订单', name: '订单中心', note: '查看历史订单' },

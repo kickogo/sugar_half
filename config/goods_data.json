@@ -4,7 +4,7 @@
     {
       "name": "芭乐布蕾",
       "price": 298,
-      "imageUrl": "/image/goods/商品_01.png",
+      "imageUrl": "/image/goods/商品_01.jpg",
       "status": 1,
       "isRecommend": true,
       "buyCount": 156,
@@ -79,7 +79,7 @@
     {
       "name": "蓝莓多多",
       "price": 328,
-      "imageUrl": "/image/goods/商品_02.png",
+      "imageUrl": "/image/goods/商品_02.jpg",
       "status": 1,
       "isRecommend": true,
       "buyCount": 132,
@@ -154,7 +154,7 @@
     {
       "name": "茉莉玫瑰",
       "price": 288,
-      "imageUrl": "/image/goods/商品_03.png",
+      "imageUrl": "/image/goods/商品_03.jpg",
       "status": 1,
       "isRecommend": false,
       "buyCount": 98,
@@ -229,7 +229,7 @@
     {
       "name": "芒果奶油",
       "price": 318,
-      "imageUrl": "/image/goods/商品_04.png",
+      "imageUrl": "/image/goods/商品_04.jpg",
       "status": 1,
       "isRecommend": false,
       "buyCount": 145,
@@ -304,7 +304,7 @@
     {
       "name": "草莓甜心",
       "price": 308,
-      "imageUrl": "/image/goods/商品_05.png",
+      "imageUrl": "/image/goods/商品_05.jpg",
       "status": 1,
       "isRecommend": false,
       "buyCount": 87,
@@ -379,7 +379,7 @@
     {
       "name": "巧克力浓郁",
       "price": 338,
-      "imageUrl": "/image/goods/商品_06.png",
+      "imageUrl": "/image/goods/商品_06.jpg",
       "status": 1,
       "isRecommend": true,
       "buyCount": 119,
@@ -454,7 +454,7 @@
     {
       "name": "抹茶红豆",
       "price": 298,
-      "imageUrl": "/image/goods/商品_07.png",
+      "imageUrl": "/image/goods/商品_07.jpg",
       "status": 1,
       "isRecommend": false,
       "buyCount": 76,
@@ -529,7 +529,7 @@
     {
       "name": "柠檬清新",
       "price": 288,
-      "imageUrl": "/image/goods/商品_08.png",
+      "imageUrl": "/image/goods/商品_08.jpg",
       "status": 1,
       "isRecommend": false,
       "buyCount": 64,

@@ -1,3 +1,4 @@
+<wxs module="productImage" src="../../utils/product-image.wxs" />
 <!-- pages/cart/cart.wxml -->
 <view class="container">
   <!-- 顶部配送通知 -->
@@ -25,7 +26,7 @@
       </view>
 
       <!-- 商品图片 -->
-      <image class="item-img" src="{{item.displayUrl || item.imageUrl}}" mode="aspectFill" bindtap="onItemTap" data-id="{{item._id}}"></image>
+      <image class="item-img" src="{{productImage.display(item.displayUrl || item.imageUrl)}}" mode="aspectFill" lazy-load bindtap="onItemTap" data-id="{{item._id}}"></image>
 
       <!-- 商品信息（点击可重新选规格） -->
       <view class="item-detail" bindtap="onItemTap" data-id="{{item._id}}">
@@ -63,7 +64,7 @@
         data-goods-id="{{item.goodsId}}"
       >
         <view class="recommend-img-wrap">
-          <image class="recommend-img" src="{{item.displayUrl || item.imageUrl}}" mode="aspectFill"></image>
+          <image class="recommend-img" src="{{productImage.display(item.displayUrl || item.imageUrl)}}" mode="aspectFill" lazy-load></image>
         </view>
         <view class="recommend-info">
           <text class="recommend-name">{{item.name}}</text>

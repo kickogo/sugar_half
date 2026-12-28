@@ -1,173 +1,46 @@
-/* pages/scores/scores.wxss */
-
-/* ---------- 积分商城页面背景 ---------- */
-.scores-page {
-  background: #F8E8EE;
-  min-height: 100vh;
-}
-
-/* ---------- Rewards 装饰头部 ---------- */
+.scores-page { padding: 16rpx 28rpx calc(26rpx + env(safe-area-inset-bottom)); }
 .rewards-header {
-  position: relative;
-  padding: 60rpx 40rpx 40rpx;
-  text-align: center;
-  overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 226rpx; border-radius: var(--shop-radius);
+  background-color: var(--shop-blush);
+  background-image: linear-gradient(90deg, #ffe5e8 20%, rgba(255,229,232,.12)),
+    linear-gradient(90deg, rgba(255,255,255,.42) 50%, transparent 50%),
+    linear-gradient(rgba(255,255,255,.42) 50%, transparent 50%);
+  background-size: 100% 100%, 60rpx 60rpx, 60rpx 60rpx;
+  padding: 0 30rpx 0 40rpx;
+  border: 2rpx solid #f6c4ca; box-shadow: 0 6rpx #f5c9ce;
 }
-
-.rewards-bg-text {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 200rpx;
-  font-weight: bold;
-  color: rgba(241, 120, 182, 0.15);
-  white-space: nowrap;
-  pointer-events: none;
-  letter-spacing: 10rpx;
+.scores-copy { flex: 1; min-width: 0; color: var(--shop-accent); font-weight: 600; }
+.user-scores { font-size: 28rpx; }
+.balance-value { display: block; line-height: 1.16; font-size: 76rpx; font-weight: 700; margin-top: 6rpx; word-break: break-all; }
+.balance-message { font-size: 26rpx; }
+.gift { flex: none; width: 216rpx; height: 178rpx; }
+.score-tabs { display: flex; gap: 54rpx; padding: 22rpx 4rpx 26rpx; }
+.tab { position: relative; width: auto; margin: 0; font-weight: 600; color: var(--shop-muted); line-height: 94rpx; font-size: 30rpx; }
+.tab.active { color: var(--shop-accent); font-size: 34rpx; font-weight: 700; }
+.tab.active::before { content: ''; position: absolute; bottom: 0; height: 6rpx; left: 18%; right: 18%; background: var(--shop-accent); border-radius: 8rpx; }
+.ticket {
+  display: flex; align-items: center; gap: 22rpx;
+  margin-bottom: 22rpx; padding: 24rpx 22rpx 24rpx 0;
+  border: 2rpx solid var(--shop-line); border-radius: 26rpx; background: var(--shop-paper);
 }
-
-.rewards-title {
-  position: relative;
-  display: block;
-  font-size: 44rpx;
-  font-weight: bold;
-  color: #F178B6;
-  margin-bottom: 12rpx;
-}
-
-.rewards-subtitle {
-  position: relative;
-  display: block;
-  font-size: 26rpx;
-  color: #999999;
-  margin-bottom: 16rpx;
-}
-
-.user-scores {
-  position: relative;
-  display: inline-block;
-  font-size: 28rpx;
-  color: #F178B6;
-  font-weight: bold;
-  background: rgba(241, 120, 182, 0.1);
-  padding: 8rpx 24rpx;
-  border-radius: 20rpx;
-  border: 2rpx solid #F178B6;
-}
-
-.scores-error {
-  position: relative;
-  display: block;
-  margin-top: 14rpx;
-  color: #b85f7d;
-  font-size: 22rpx;
-}
-
-/* ---------- 代金券网格 ---------- */
-.coupon-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-gap: 24rpx;
-  padding: 0 30rpx 40rpx;
-}
-
-/* ---------- 代金券卡片 ---------- */
-.coupon-card {
-  background: #FFFFFF;
-  border-radius: 16rpx;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-/* ---------- 代金券图片 ---------- */
-.coupon-img-wrap {
-  width: 60%;
-  margin: 0 auto 16rpx;
-  padding-bottom: 60%;
-  position: relative;
-  overflow: hidden;
-}
-
-.coupon-card {
-  background: #FFFFFF;
-  border-radius: 16rpx;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20rpx 16rpx 16rpx;
-}
-
-.coupon-img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* ---------- 代金券信息 ---------- */
-.coupon-info {
-  padding: 16rpx 16rpx 12rpx;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.coupon-title {
-  font-size: 24rpx;
-  color: #666666;
-  margin-bottom: 8rpx;
-  text-align: center;
-}
-
-.coupon-points {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-}
-
-.points-num {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #F178B6;
-}
-
-.points-label {
-  font-size: 20rpx;
-  color: #999999;
-  margin-left: 4rpx;
-}
-
-/* ---------- 加号按钮 ---------- */
+.coupon-card:active { background: #fff1f3; }
+.art { width: 152rpx; align-self: stretch; flex: none; display: flex; justify-content: center; align-items: center; border-right: 2rpx dashed #edced4; }
+.coupon-img { width: 108rpx; height: 108rpx; }
+.ticket-copy { flex: 1; min-width: 0; }
+.coupon-title, .condition { display: block; word-break: break-all; }
+.coupon-title { font-size: 30rpx; font-weight: 600; }
+.condition { color: var(--shop-muted); margin-top: 6rpx; font-size: 23rpx; line-height: 1.45; }
+.cost, .benefit-status { display: block; color: var(--shop-accent); font-size: 24rpx; margin-top: 12rpx; }
+.points-num { font-size: 32rpx; font-weight: 700; }
 .exchange-btn {
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 50%;
-  background: #F178B6;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  align-self: flex-end;
-  margin: 8rpx 12rpx 12rpx;
+  width: 142rpx; flex: none; text-align: center; margin: 0;
+  color: white; font-size: 26rpx; line-height: 78rpx; font-weight: 600;
+  border-radius: 48rpx; background: var(--shop-accent);
 }
-
-.exchange-icon {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #FFFFFF;
-  line-height: 1;
-}
-.empty-state { padding: 80rpx 30rpx; text-align: center; color: #999; }
-.compact-state { padding: 20rpx 30rpx 40rpx; }
-.state-action { color: #b85f7d; }
-.benefits-section { margin: 20rpx 30rpx 50rpx; background: #fff; border-radius: 16rpx; padding: 24rpx; }
-.section-title { font-size: 30rpx; font-weight: bold; color: #555; margin-bottom: 16rpx; }
-.benefit-row { display: flex; justify-content: space-between; align-items: center; padding: 18rpx 0; border-bottom: 1rpx solid #f2e5e9; }
-.benefit-title { display: block; text-align: left; margin-bottom: 0; }
-.benefit-code { display: block; color: #999; font-size: 22rpx; margin-top: 6rpx; }
-.benefit-status { color: #e27d9a; font-size: 24rpx; }
-.benefits-state { padding: 30rpx 0; text-align: center; color: #999; font-size: 24rpx; }
+.muted { color: var(--shop-muted); background: #f6efec; }
+.empty-state, .more { color: var(--shop-muted); text-align: center; padding: 90rpx 20rpx; font-size: 27rpx; }
+.more { padding: 22rpx; }
+.retry { color: var(--shop-accent); }
+.no-coupon { width: 120rpx; height: 110rpx; margin: 0 auto 24rpx; }
+.go-redeem { margin: 26rpx auto; line-height: 84rpx; background: var(--shop-blush); color: var(--shop-accent); border-radius: 44rpx; font-size: 28rpx; width: 220rpx; }

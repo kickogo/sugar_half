@@ -1,0 +1,11 @@
+<view class="spec-section" wx:for="{{specSections}}" wx:for-item="section" wx:key="key">
+  <text class="spec-section-title">{{section.label}}</text>
+  <view class="spec-options">
+    <view class="spec-option {{selectedSpec[section.key] === option.name ? 'active' : ''}}"
+      wx:for="{{specOptions[section.key]}}" wx:for-item="option" wx:key="name"
+      data-spec="{{section.key}}" data-name="{{option.name}}" bindtap="onSpecOptionTap">
+      <text class="spec-option-name">{{option.name}}</text>
+      <text class="spec-option-price" wx:if="{{option.price > 0}}">+¥{{option.price}}</text>
+    </view>
+  </view>
+</view>

@@ -24,16 +24,20 @@ Page({
     customerServicePhone: '',
     businessHours: '',
     profile: profileView(DEFAULT_PROFILE),
+    profileLoading: true,
+    profileError: false,
 
+    quickItems: [
+      { id: 1, name: '订单中心' },
+      { id: 2, name: '购物车' },
+      { id: 3, name: '收货地址' }
+    ],
     menuItems: [
-      { id: 1, name: '订单中心', icon: '📋' },
-      { id: 2, name: '购物车', icon: '🛒' },
-      { id: 3, name: '收货地址', icon: '📍' },
-      { id: 4, name: '个人信息', icon: '👤' },
-      { id: 5, name: '账号设置', icon: '⚙️' },
-      { id: 6, name: '联系客服', icon: '💬' },
-      { id: 7, name: '下单须知', icon: '📖' },
-      { id: 8, name: '经营证照公示', icon: '📄' }
+      { id: 4, name: '个人信息' },
+      { id: 5, name: '账号设置' },
+      { id: 6, name: '联系客服' },
+      { id: 7, name: '下单须知' },
+      { id: 8, name: '经营证照公示' }
     ]
   },
 
@@ -42,6 +46,7 @@ Page({
     this._skipFirstShow = true;
     this._staffCapabilitySequence = 0;
     this._profileSequence = 0;
+    this._overviewSequence = 0;
     this.loadStaffCapabilities();
     this.loadPublicOverview();
   },
@@ -54,20 +59,22 @@ Page({
       return;
     }
     this.loadStaffCapabilities();
+    this.loadPublicOverview();
   },
 
   onHide: function() {
-    this.deactivateStaffCapability();
+    this.deactivatePage();
   },
 
   onUnload: function() {
-    this.deactivateStaffCapability();
+    this.deactivatePage();
   },
 
-  deactivateStaffCapability: function() {
+  deactivatePage: function() {
     this._pageActive = false;
     this._staffCapabilitySequence += 1;
     this._profileSequence += 1;
+    this._overviewSequence += 1;
     this.setData({ canUseStaffWorkbench: false, operationsRoleLabel: '' });
   },
 
@@ -87,34 +94,51 @@ Page({
   },
 
   loadProfileSummary: function() {
+    if (!this._pageActive) return;
     const sequence = ++this._profileSequence;
+    this.setData({ profileLoading: true, profileError: false });
     return accountService.getProfile().then(profile => {
       if (!this._pageActive || sequence !== this._profileSequence) return;
-      this.setData({ profile: profileView(profile) });
+      this.setData({ profile: profileView(profile), profileLoading: false });
     }).catch(() => {
       if (!this._pageActive || sequence !== this._profileSequence) return;
       // Do not present a stale personal profile as current after a failed refresh.
-      this.setData({ profile: profileView(DEFAULT_PROFILE) });
+      this.setData({ profile: profileView(DEFAULT_PROFILE), profileLoading: false, profileError: true });
     });
   },
 
+  onAvatarError: function(e) {
+    const { profile } = this.data;
+    const dataset = e && e.currentTarget && e.currentTarget.dataset;
+    if (!this._pageActive || !profile.avatarUrl || !dataset || dataset.url !== profile.avatarUrl) return;
+    this.setData({ profile: { ...profile, avatarUrl: '' } });
+  },
+
   loadPublicOverview: function() {
-    return publicContentService.overview().then(data => this.setData({
-      customerServicePhone: data.customerServicePhone || '', businessHours: data.businessHours || ''
-    })).catch(() => this.setData({ customerServicePhone: '', businessHours: '' }));
+    if (!this._pageActive) return;
+    const sequence = ++this._overviewSequence;
+    return publicContentService.overview().then(data => {
+      if (!this._pageActive || sequence !== this._overviewSequence) return;
+      this.setData({
+        customerServicePhone: data.customerServicePhone || '', businessHours: data.businessHours || ''
+      });
+    }).catch(() => {
+      if (!this._pageActive || sequence !== this._overviewSequence) return;
+      this.setData({ customerServicePhone: '', businessHours: '' });
+    });
   },
 
   onMenuTap: function(e) {
-    const id = e.currentTarget.dataset.id;
-    const item = this.data.menuItems.find(m => m.id === id);
-    switch (id) {
-      case 1: wx.navigateTo({ url: '/pages/orders/orders' }); break;
-      case 2: wx.switchTab({ url: '/pages/cart/cart' }); break;
-      case 3: wx.navigateTo({ url: '/pages/addresses/addresses' }); break;
-      case 4: wx.navigateTo({ url: '/pages/profile/profile' }); break;
-      case 5: wx.navigateTo({ url: '/pages/account-settings/account-settings' }); break;
-      case 7: wx.navigateTo({ url: '/pages/order-notice/order-notice' }); break;
-      case 8: wx.navigateTo({ url: '/pages/business-licenses/business-licenses' }); break;
+    const dataset = e && e.currentTarget && e.currentTarget.dataset;
+    const id = dataset && dataset.id;
+    switch (String(id)) {
+      case '1': wx.navigateTo({ url: '/pages/orders/orders' }); break;
+      case '2': wx.switchTab({ url: '/pages/cart/cart' }); break;
+      case '3': wx.navigateTo({ url: '/pages/addresses/addresses' }); break;
+      case '4': wx.navigateTo({ url: '/pages/profile/profile' }); break;
+      case '5': wx.navigateTo({ url: '/pages/account-settings/account-settings' }); break;
+      case '7': wx.navigateTo({ url: '/pages/order-notice/order-notice' }); break;
+      case '8': wx.navigateTo({ url: '/pages/business-licenses/business-licenses' }); break;
     }
   },
 

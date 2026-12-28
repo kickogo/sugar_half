@@ -1,3 +1,6 @@
 {
-  "usingComponents": {}
+  "usingComponents": {},
+  "navigationBarBackgroundColor": "#FFF9F7",
+  "backgroundColor": "#FFF9F7",
+  "navigationBarTitleText": "个人中心"
 }

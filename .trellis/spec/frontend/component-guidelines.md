@@ -25,6 +25,10 @@
 - 点击区域优先使用 `button` 或具备明确可点击样式的容器，并提供按压反馈。
 - 弹窗打开时处理遮罩点击、滚动穿透和关闭路径。
 
+## 规格选项
+
+点单、购物车和商品详情通过 `<include src="../../templates/spec-options.wxml" />` 共用无状态的选项展示。各页面负责提供 `specSections`、`specOptions`、`selectedSpec`，处理 `onSpecOptionTap` 并校验金额。离线构建仅展开 `miniprogram/templates/` 内直接引用的静态片段。
+
 ## 样式
 
 优先复用 `app.wxss` 中的颜色、圆角、边框和阴影变量。布局单位以 `rpx` 为主，底部固定区域必须考虑 `env(safe-area-inset-bottom)`。

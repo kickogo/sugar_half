@@ -1,26 +1,52 @@
 <wxs module="productImage" src="../../utils/product-image.wxs" />
-<view class="detail-page safe-area-bottom">
+<view class="shop-page detail-page">
   <view class="state" wx:if="{{loading}}">正在加载商品…</view>
-  <view class="state error" wx:elif="{{loadError}}">
+  <view class="state" wx:elif="{{loadError}}">
     <text>{{loadError}}</text>
     <button wx:if="{{!unavailable}}" bindtap="loadProduct">重新加载</button>
     <button wx:else bindtap="onBackToGoods">返回点单</button>
   </view>
   <block wx:elif="{{product}}">
     <view class="gallery">
-      <swiper class="product-swiper" autoplay="{{false}}" circular="{{false}}" bindchange="onSwiperChange">
-        <swiper-item wx:for="{{images}}" wx:key="*this"><image src="{{productImage.display(item)}}" mode="aspectFill"></image></swiper-item>
+      <swiper wx:if="{{images.length}}" class="product-swiper" autoplay="{{false}}" circular="{{false}}" bindchange="onSwiperChange">
+        <swiper-item wx:for="{{images}}" wx:key="*this">
+          <image src="{{productImage.display(item)}}" mode="aspectFill" aria-label="{{product.name}}" />
+        </swiper-item>
       </swiper>
-      <view class="indicator">{{currentImage + 1}} / {{images.length}}</view>
+      <image wx:else class="placeholder" src="/image/icon/cake.png" mode="aspectFit" />
+      <text wx:if="{{images.length > 1}}" class="indicator">{{currentImage + 1}} / {{images.length}}</text>
+      <button class="open-cart" bindtap="onOpenCart" aria-label="查看购物车" disabled="{{submittingAction}}">
+        <image src="/image/icon/购物车_active.png" mode="aspectFit" />
+      </button>
     </view>
-    <view class="card product-copy"><text class="name">{{product.name}}</text><text class="base-price">¥{{product.priceText}} 起</text><text class="desc">{{product.desc}}</text></view>
-    <view class="card">
-      <view class="spec-section" wx:for="{{specSections}}" wx:for-item="section" wx:key="key">
-        <text class="section-title">{{section.label}}</text>
-        <view class="options"><view class="option {{selectedSpec[section.key] === option.name ? 'active' : ''}}" wx:for="{{specOptions[section.key]}}" wx:for-item="option" wx:key="name" data-spec="{{section.key}}" data-name="{{option.name}}" bindtap="onSpecOptionTap">{{option.name}}<text wx:if="{{option.priceDeltaCents > 0}}"> +¥{{option.price}}</text></view></view>
+
+    <view class="product-copy">
+      <view class="product-text">
+        <text class="name">{{product.name}}</text>
+        <text class="desc" wx:if="{{product.desc}}">{{product.desc}}</text>
       </view>
-      <view class="quantity"><text>数量</text><view><button data-delta="-1" bindtap="changeQuantity">−</button><text>{{quantity}}</text><button data-delta="1" bindtap="changeQuantity">＋</button></view></view>
+      <view class="base-price" wx:if="{{canPurchase}}">¥{{product.priceText}}<text class="price-unit">起</text></view>
     </view>
-    <view class="buy-bar safe-area-bottom"><view class="summary"><text>¥{{totalPrice}}</text><text>{{currentSpecCore}}</text></view><button class="secondary" loading="{{submittingAction === 'cart'}}" bindtap="onAddCart" disabled="{{submittingAction || !canPurchase}}">加入购物车</button><button class="primary" loading="{{submittingAction === 'buy'}}" bindtap="onBuyNow" disabled="{{submittingAction || !canPurchase}}">立即购买</button></view>
+    <view class="customize" wx:if="{{canPurchase}}">
+      <include src="../../templates/spec-options.wxml" />
+      <view class="quantity">
+        <text>数量</text>
+        <view class="stepper">
+          <button data-delta="-1" aria-label="减少一件" disabled="{{quantity <= 1 || submittingAction}}" bindtap="changeQuantity">−</button>
+          <text>{{quantity}}</text>
+          <button data-delta="1" aria-label="增加一件" disabled="{{quantity >= maxQuantity || submittingAction}}" bindtap="changeQuantity">+</button>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="state">此商品暂不可购买<button bindtap="onBackToGoods">查看其他蛋糕</button></view>
+
+    <view class="buy-bar" wx:if="{{canPurchase}}">
+      <view class="summary">
+        <text class="total">¥{{totalPrice}}</text>
+        <text class="summary-note">{{quantity}} 件 · {{selectedSpec.size}}</text>
+      </view>
+      <button class="secondary" loading="{{submittingAction === 'cart'}}" bindtap="onAddCart" disabled="{{submittingAction || !canPurchase}}">加入购物车</button>
+      <button class="primary" loading="{{submittingAction === 'buy'}}" bindtap="onBuyNow" disabled="{{submittingAction || !canPurchase}}">立即购买</button>
+    </view>
   </block>
 </view>

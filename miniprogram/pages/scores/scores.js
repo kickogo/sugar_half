@@ -21,19 +21,26 @@ const POINTS_MALL_IMAGES = Object.freeze({
   '8折代金券|2000': '/image/points_mall/8折代金券_2000积分.png'
 });
 
+function points(value) {
+  if (typeof value === 'string' && /^\d+$/.test(value)) value = Number(value);
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 function normalizeStoreItem(item) {
   if (!item || typeof item !== 'object') return item;
   const title = typeof item.title === 'string' ? item.title.replace(/\s+/g, '') : '';
-  const requiredScores = Number(item.requiredScores);
+  const requiredScores = points(item.requiredScores);
   const localImage = POINTS_MALL_IMAGES[`${title}|${requiredScores}`];
   return {
     ...item,
+    requiredScores,
+    soldOut: item.stock != null && Number(item.stock) <= 0,
     imageUrl: localImage || item.imageUrl || ''
   };
 }
 
 function readListPayload(result) {
-  if (!result || !result.success) return null;
+  if (!result || result.success !== true) return null;
   const payload = result.data;
   if (Array.isArray(payload)) {
     return { items: payload, nextCursor: null, hasMore: false };
@@ -42,7 +49,7 @@ function readListPayload(result) {
   return {
     items: payload.items,
     nextCursor: typeof payload.nextCursor === 'string' && payload.nextCursor ? payload.nextCursor : null,
-    hasMore: payload.hasMore === true
+    hasMore: payload.hasMore === true && typeof payload.nextCursor === 'string' && Boolean(payload.nextCursor)
   };
 }
 
@@ -61,15 +68,24 @@ function normalizeBenefit(item) {
     ? item.itemSnapshot
     : {};
   const status = item && typeof item.status === 'string' ? item.status : '';
+  const reward = normalizeStoreItem({ ...snapshot, ...item });
+  const expiresAt = Number(item && item.expiresAt);
+  // 按门店所在的北京时间显示日期，避免接近午夜时差一天。
+  const expiry = new Date(expiresAt + 8 * 3600000);
   return {
     ...item,
-    title: (item && item.title) || snapshot.title || '积分权益',
+    title: reward.title || '积分权益',
+    desc: reward.desc || '',
+    imageUrl: reward.imageUrl,
+    expiresText: expiresAt > 0 && Number.isFinite(expiry.getTime()) ? expiry.toISOString().slice(0, 10) : '',
+    usable: status === 'ACTIVE' || status === 'active',
     statusText: STATUS_TEXT[status] || '状态未知'
   };
 }
 
 Page({
   data: {
+    activeTab: 'store',
     store: [],
     benefits: [],
     userScores: null,
@@ -89,15 +105,43 @@ Page({
   },
 
   onShow() {
+    this._hidden = false;
+    this._visit = {};
+    this.setData({ redeeming: Boolean(this._writing) });
     return this.load();
   },
 
+  onHide() {
+    this._hidden = true;
+    this._visit = null;
+    this._storeRead = this._scoreRead = this._benefitsRead = this._confirm = null;
+    if (this._loadingShown) {
+      wx.hideLoading();
+      this._loadingShown = false;
+    }
+  },
+
+  onUnload() { this.onHide(); },
+
+  onTabTap(e) {
+    const tab = e.currentTarget.dataset.tab;
+    if (tab !== 'store' && tab !== 'benefits') return;
+    this.setData({ activeTab: tab });
+  },
+
   onReachBottom() {
-    this.data.hasMore ? this.load(false) : this.loadBenefits(false);
+    if (this.data.activeTab === 'benefits') return this.loadBenefits(false);
+    return this.load(false);
+  },
+
+  onShowBenefit(e) {
+    const item = this.data.benefits.find(row => row.benefitCode === e.currentTarget.dataset.code);
+    if (item && item.usable) wx.showModal({ title: item.title, content: '权益码：' + item.benefitCode, showCancel: false });
   },
 
   async load(reset = true) {
-    if (this.data.loading || this.data.loadingMore || (!reset && !this.data.hasMore)) return;
+    if (this._hidden || (!reset && (this.data.loading || this.data.loadingMore || this.data.error || !this.data.hasMore))) return;
+    const request = this._storeRead = {};
     this.setData(reset
       ? { loading: true, loadingMore: false, error: '', store: [], nextCursor: null, hasMore: true }
       : { loadingMore: true, error: '' });
@@ -108,6 +152,7 @@ Page({
 
     try {
       const response = await benefitService.listStore(reset ? undefined : this.data.nextCursor);
+      if (request !== this._storeRead) return;
       const result = response && response.result;
       const payload = readListPayload(result);
       if (!payload) throw Object.assign(new Error(ERROR_TEXT), { code: result && result.code });
@@ -122,6 +167,7 @@ Page({
         hasMore: payload.hasMore
       });
     } catch (error) {
+      if (request !== this._storeRead) return;
       console.error('[scores] store load failed', { code: error && error.code, message: error && error.message });
       this.setData({ loading: false, loadingMore: false, error: ERROR_TEXT });
     }
@@ -130,31 +176,38 @@ Page({
   },
 
   async loadUserScores() {
+    if (this._hidden) return;
+    const request = this._scoreRead = {};
     this.setData({ scoresLoading: true, scoresError: '', userScores: null });
     try {
       const response = await benefitService.balance();
+      if (request !== this._scoreRead) return;
       const result = response && response.result;
-      if (!result || !result.success || !result.data || !Number.isFinite(Number(result.data.scores))) {
+      if (!result || result.success !== true || !result.data || points(result.data.scores) === null) {
         throw new Error('invalid getUserInfo response');
       }
       this.setData({
-        userScores: Math.max(0, Math.trunc(Number(result.data.scores))),
+        userScores: points(result.data.scores),
         scoresLoading: false,
         scoresError: ''
       });
     } catch (error) {
+      if (request !== this._scoreRead) return;
       console.error('[scores] score balance load failed', { message: error && error.message });
       this.setData({ scoresLoading: false, scoresError: '积分余额暂时无法加载', userScores: null });
     }
   },
 
   async loadBenefits(reset = true) {
-    if (this.data.benefitsLoading || this.data.benefitsLoadingMore || (!reset && !this.data.benefitsHasMore)) return;
+    if (this._hidden || (!reset && (this.data.benefitsLoading || this.data.benefitsLoadingMore ||
+        this.data.benefitsError || !this.data.benefitsHasMore))) return;
+    const request = this._benefitsRead = {};
     this.setData(reset
       ? { benefitsLoading: true, benefitsLoadingMore: false, benefitsError: '', benefits: [], benefitsCursor: null, benefitsHasMore: true }
       : { benefitsLoadingMore: true, benefitsError: '' });
     try {
       const response = await benefitService.listBenefits(reset ? undefined : this.data.benefitsCursor);
+      if (request !== this._benefitsRead) return;
       const result = response && response.result;
       const payload = readListPayload(result);
       if (!payload) throw Object.assign(new Error(ERROR_TEXT), { code: result && result.code });
@@ -169,54 +222,90 @@ Page({
         benefitsLoadingMore: false
       });
     } catch (error) {
+      if (request !== this._benefitsRead) return;
       console.error('[scores] benefits load failed', { code: error && error.code, message: error && error.message });
       this.setData({ benefitsLoading: false, benefitsLoadingMore: false, benefitsError: ERROR_TEXT });
     }
   },
 
+  checkReward(id) {
+    const { store, userScores, scoresLoading, scoresError } = this.data;
+    const item = store.find(row => row._id === id);
+    let title;
+    if (scoresLoading) title = '积分余额加载中，请稍后';
+    else if (scoresError || points(userScores) === null) title = '积分余额暂不可用，请重试';
+    else if (!item || !item.requiredScores) title = '兑换信息异常，请刷新';
+    else if (item.soldOut) title = '该券已兑完';
+    else if (userScores < item.requiredScores) title = '积分不足';
+    if (!title) return item;
+    wx.showToast({ title, icon: 'none' });
+  },
+
   redeem(e) {
-    const item = e.currentTarget.dataset.item;
-    if (!item || this.data.redeeming) return;
-    if (this.data.scoresLoading) {
-      wx.showToast({ title: '积分余额加载中，请稍后', icon: 'none' });
-      return;
-    }
-    if (this.data.scoresError) {
-      wx.showToast({ title: '积分余额加载失败，请稍后重试', icon: 'none' });
-      return;
-    }
-    if (this.data.userScores < item.requiredScores) {
-      wx.showToast({ title: '积分不足', icon: 'none' });
-      return;
-    }
+    if (this._hidden || this._confirm || this._writing || this.data.redeeming || this.data.activeTab !== 'store') return;
+    const selected = e.currentTarget.dataset.item;
+    const item = selected && this.checkReward(selected._id);
+    if (!item) return;
+    const prompt = this._confirm = {};
     wx.showModal({
       title: '确认兑换',
-      content: `兑换“${item.title}”需要 ${item.requiredScores} 积分`,
-      success: async modalResult => {
-        if (!modalResult.confirm || this.data.redeeming) return;
-        const requestId = `wx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-        this.setData({ redeeming: true });
-        wx.showLoading({ title: '兑换中' });
-        try {
-          const response = await benefitService.redeem(item._id, requestId);
-          const result = response && response.result;
-          const data = result && result.data;
-          if (!result || !result.success || !data || typeof data.benefitCode !== 'string') {
-            throw new Error((result && result.errMsg) || '兑换失败');
-          }
-          if (Number.isFinite(Number(data.remainingScores))) {
-            this.setData({ userScores: Math.max(0, Math.trunc(Number(data.remainingScores))) });
-          }
-          wx.showModal({ title: '兑换成功', content: `权益码：${data.benefitCode}`, showCancel: false });
-          this.load();
-        } catch (error) {
-          wx.showToast({ title: (error && error.message) || '兑换失败', icon: 'none' });
-        } finally {
-          wx.hideLoading();
-          this.setData({ redeeming: false });
+      content: '兑换“' + item.title + '”需要 ' + item.requiredScores + ' 积分',
+      confirmText: '兑换',
+      fail: () => { if (this._confirm === prompt) this._confirm = null; },
+      success: result => {
+        if (this._confirm !== prompt) return;
+        this._confirm = null;
+        if (!result.confirm || this.data.activeTab !== 'store') return;
+        const current = this.checkReward(item._id);
+        if (!current) return;
+        if (current.requiredScores !== item.requiredScores || current.title !== item.title) {
+          return wx.showToast({ title: '兑换信息已更新，请重新选择', icon: 'none' });
         }
+        return this.submitReward(item._id);
       }
     });
+  },
+
+  async submitReward(id) {
+    if (this._hidden || this._writing) return;
+    const requestId = 'wx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    const visit = this._visit;
+    this._writing = true;
+    this.setData({ redeeming: true });
+    this._loadingShown = true;
+    wx.showLoading({ title: '兑换中' });
+    let code;
+    let message = '结果未确认，请先查看我的券';
+    try {
+      const response = await benefitService.redeem(id, requestId);
+      const result = response && response.result;
+      if (result && result.success === true && result.data && typeof result.data.benefitCode === 'string') {
+        code = result.data.benefitCode.trim();
+      } else if (result && result.errMsg) {
+        message = result.errMsg;
+      }
+    } catch (_) {
+      // 网络异常时兑换可能已经到账，仅重新读取，不重放写入。
+    } finally {
+      this._writing = false;
+      if (this._loadingShown) {
+        wx.hideLoading();
+        this._loadingShown = false;
+      }
+    }
+    if (this._hidden) return;
+    this.setData({ redeeming: false });
+    const refresh = this.load();
+    if (visit !== this._visit) return refresh;
+    if (code) {
+      wx.showModal({
+        title: '兑换成功', content: '权益码：' + code, confirmText: '我的券', cancelText: '继续兑换',
+        success: result => { if (result.confirm && visit === this._visit) this.setData({ activeTab: 'benefits' }); }
+      });
+    } else {
+      wx.showToast({ title: message, icon: 'none' });
+    }
+    return refresh;
   },
 
   retry() {

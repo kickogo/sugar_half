@@ -15,7 +15,7 @@ Page({
     goodsId: '', loading: true, loadError: '', unavailable: false, product: null, images: [], currentImage: 0,
     specOptions: {}, selectedSpec: {}, quantity: 1, totalPriceCents: 0, totalPrice: '0.00', canPurchase: false,
     currentSpecCore: '', currentSpecExtra: '', submittingAction: '',
-    specSections: SPEC_SECTIONS
+    specSections: SPEC_SECTIONS, maxQuantity: cart.MAX_QUANTITY
   },
 
   onLoad(options) {
@@ -48,13 +48,15 @@ Page({
         error.code = result && result.code;
         throw error;
       }
+      const gallery = Array.isArray(product.detailImageUrls) ? product.detailImageUrls : [];
+      const images = [...new Set([product.imageUrl, ...gallery].filter(url => typeof url === 'string' && url.trim()))];
       const specOptions = normalizeSpecOptions(product.specConfig);
       const selectedSpec = defaultSpec(specOptions);
       const lines = formatSpecLines(selectedSpec);
       const canPurchase = isSelectableSpec(selectedSpec, specOptions);
       const priceCents = canPurchase ? calculatePriceCents(product.priceCents, selectedSpec, specOptions) : NaN;
       this.setData({
-        loading: false, product, images: [product.imageUrl, ...(product.detailImageUrls || [])], currentImage: 0,
+        loading: false, product, images, currentImage: 0,
         specOptions, selectedSpec, quantity: 1, canPurchase: Number.isSafeInteger(priceCents), currentSpecCore: lines.core, currentSpecExtra: lines.extra,
         totalPriceCents: Number.isSafeInteger(priceCents) ? priceCents : 0,
         totalPrice: formatMoney(priceCents)
@@ -86,6 +88,7 @@ Page({
   changeQuantity(e) {
     if (this.data.submittingAction) return;
     const delta = Number(e.currentTarget.dataset.delta);
+    if (delta !== 1 && delta !== -1) return;
     const quantity = Math.max(1, Math.min(cart.MAX_QUANTITY, this.data.quantity + delta));
     this.setData({ quantity });
     this.recalculate();
@@ -117,6 +120,9 @@ Page({
         wx.showToast({ title: error.message || '提交失败', icon: 'none' });
         return false;
       }).finally(() => { if (this._active && sequence === this._submitSequence) this.setData({ submittingAction: '' }); });
+  },
+  onOpenCart() {
+    if (!this.data.submittingAction) wx.switchTab({ url: '/pages/cart/cart' });
   },
   onAddCart() { return this.submit('cart'); },
   onBuyNow() { return this.submit('buy'); },

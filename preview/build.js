@@ -20,6 +20,15 @@ function css(content) {
     .replace(/(?<![\w.-])page(?=[\s:{,])/g, 'body');
 }
 
+// 仅展开小程序 templates 目录里的静态共享片段。其他标签继续由编译器校验。
+function compilePage(name) {
+  if (!customerPages.includes(name)) throw new Error('页面未登记 ' + name);
+  const source = read('miniprogram/pages/' + name + '/' + name + '.wxml');
+  const expanded = source.replace(/<include\s+src="\.\.\/\.\.\/templates\/([\w-]+\.wxml)"\s*\/>/g,
+    (_, file) => read('miniprogram/templates/' + file));
+  return compile(expanded);
+}
+
 function build() {
   const modules = new Map();
   // 仅打包已登记顾客页面的相对导入。微信启动脚本、云端 SDK 和后端均不进入预览。
@@ -48,7 +57,7 @@ function build() {
     const title = page.navigationBarTitleText || app.window.navigationBarTitleText;
     const barColor = page.navigationBarBackgroundColor || app.window.navigationBarBackgroundColor;
     const meta = JSON.stringify({ route, title, barColor, id: include(file), css: css(read(file + '.wxss')) });
-    return JSON.stringify(name) + ':Object.assign(' + meta + ',{template:(' + compile(read(file + '.wxml')) + ')})';
+    return JSON.stringify(name) + ':Object.assign(' + meta + ',{template:(' + compilePage(name) + ')})';
   });
   for (const id of ['preview/render.js', 'preview/mock/index.js', 'miniprogram/utils/product-image.wxs']) include(id);
   const images = {};
@@ -82,4 +91,4 @@ if (require.main === module) {
   fs.writeFileSync(file, result, 'utf8');
   console.log('双击打开 ' + file);
 }
-module.exports = { build, customerPages };
+module.exports = { build, customerPages, compilePage };

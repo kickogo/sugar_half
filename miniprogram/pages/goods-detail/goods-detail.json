@@ -1,4 +1,5 @@
 {
   "navigationBarTitleText": "商品详情",
-  "backgroundColor": "#FFF7F8"
+  "backgroundColor": "#FFF9F7",
+  "navigationBarBackgroundColor": "#FFF9F7"
 }

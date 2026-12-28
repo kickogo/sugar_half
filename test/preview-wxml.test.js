@@ -1,11 +1,9 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
-const { customerPages } = require('../preview/build');
+const { customerPages, compilePage } = require('../preview/build');
 const { compile } = require('../preview/compile-wxml');
 const { render } = require('../preview/render');
 const productImage = require('../miniprogram/utils/product-image.wxs');
@@ -46,8 +44,7 @@ const document = {
 };
 
 function mount(name, data = {}, handlers = {}) {
-  const file = path.resolve(__dirname, '../miniprogram/pages', name, name + '.wxml');
-  const template = vm.runInNewContext(compile(fs.readFileSync(file, 'utf8')));
+  const template = vm.runInNewContext(compilePage(name));
   const root = new Element('body');
   const wx = { showToast({ title }) { this.title = title; } };
   const page = { data, ...handlers };
@@ -200,4 +197,35 @@ test('配送不可用时明确提示确认自提，运费重算中也不能点�
   data.quoting = true;
   draw();
   assert.equal(find('submit').disabled, true);
+});
+
+test('点单、购物车、商品详情均呈现同一组规格选项、加价与事件', () => {
+  for (const name of ['goods', 'cart', 'goods-detail']) {
+    let selection;
+    const { find } = mount(name, {
+      product: { name: '蛋糕' }, images: [], canPurchase: true, quantity: 1,
+      showSpecPopup: true, currentItem: {}, currentEditItem: {},
+      specSections: [{ key: 'cream', label: '奶油加量' }],
+      specOptions: { cream: [{ name: '加奶油', price: 8 }] }, selectedSpec: { cream: '加奶油' }
+    }, { onSpecOptionTap(event) { selection = event.currentTarget.dataset; } });
+    const option = find('spec-option');
+    assert.match(option.className, /active/);
+    assert.equal(option.text, '加奶油+¥8');
+    option.onclick();
+    assert.deepEqual(selection, { spec: 'cream', name: '加奶油' });
+  }
+});
+
+test('我的券只为可使用的券提供查看码按钮，列表不直接显示券码', () => {
+  const entry = { title: '蛋糕券', usable: true, statusText: '可使用', benefitCode: 'DEMO-42' };
+  const { root, find, draw } = mount('scores', {
+    activeTab: 'benefits', benefits: [entry]
+  }, { onShowBenefit(event) { assert.equal(event.currentTarget.dataset.code, entry.benefitCode); } });
+  assert.doesNotMatch(root.text, /DEMO-42/);
+  find('exchange-btn').onclick();
+  entry.usable = false;
+  entry.statusText = '已使用';
+  draw();
+  assert.equal(find('exchange-btn'), undefined);
+  assert.match(root.text, /已使用/);
 });

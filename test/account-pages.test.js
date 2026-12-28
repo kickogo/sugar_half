@@ -145,6 +145,7 @@ test('account settings ignores native callbacks after the page unloads', () => {
   }, runtime);
   const page = pageInstance(definition);
   page._active = true;
+  page.data.deactivationState = 'empty';
   page.loadSettings = () => { settingsLoads += 1; };
   page.submitDeactivation = () => { deactivationSubmits += 1; };
 

@@ -1,25 +1,38 @@
-<view class="page">
+<view class="shop-page profile-page">
   <view wx:if="{{state === 'loading'}}" class="state-card">正在加载个人资料…</view>
-  <view wx:elif="{{state === 'error'}}" class="state-card error-state">
-    <text>{{error}}</text>
-    <button size="mini" bindtap="onRetry">重新加载</button>
+  <view wx:elif="{{state === 'error' || state === 'empty'}}" class="state-card">
+    <image class="state-image" src="/image/icon/member-4.png" mode="aspectFit" />
+    <text>{{state === 'error' ? error : '暂未找到个人资料'}}</text>
+    <button class="retry" bindtap="onRetry">重新加载</button>
   </view>
-  <view wx:elif="{{state === 'empty'}}" class="state-card">
-    <text>暂未找到个人资料</text>
-    <button size="mini" bindtap="onRetry">重新加载</button>
-  </view>
-  <view wx:else class="form-card">
-    <button class="avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{submitting}}">
-      <image wx:if="{{avatarPreview}}" class="avatar" src="{{avatarPreview}}" mode="aspectFill"></image>
-      <view wx:else class="avatar avatar-placeholder">甜</view>
-      <text class="avatar-hint">点击更换头像</text>
-    </button>
-    <view class="field-row">
-      <text class="label">昵称</text>
-      <input class="input" type="nickname" maxlength="24" value="{{profile.nickName}}" bindinput="onNickNameInput" placeholder="请输入昵称" />
+  <block wx:else>
+    <view class="form-card">
+      <image class="cover" src="/image/banners/背景.jpg" mode="aspectFill" />
+      <button class="avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{submitting}}">
+        <image wx:if="{{avatarPreview}}" class="avatar" src="{{avatarPreview}}" mode="aspectFill"
+          data-url="{{avatarPreview}}" binderror="onAvatarError" />
+        <view wx:else class="avatar initial">{{initial}}</view>
+        <text class="avatar-hint">{{pendingAvatarPath ? '重新选择头像' : '更换头像'}}</text>
+      </button>
+      <button wx:if="{{pendingAvatarPath}}" class="undo" disabled="{{submitting}}" bindtap="onResetAvatar">撤销头像更改</button>
+      <view class="field">
+        <view class="label"><text>昵称</text><text class="counter">{{nickNameLength}} / 24</text></view>
+        <input class="input" type="nickname" maxlength="24" value="{{profile.nickName}}" bindinput="onNickNameInput"
+          disabled="{{submitting}}" placeholder="请输入昵称" aria-label="昵称" />
+      </view>
     </view>
-    <view class="summary-row"><text>会员状态</text><text>{{profile.memberStatus}}</text></view>
-    <view class="summary-row"><text>积分余额</text><text>{{profile.scores}}</text></view>
-    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">保存</button>
-  </view>
+    <view class="summary">
+      <view class="detail">
+        <image class="icon" src="/image/icon/member-4.png" mode="aspectFit" />
+        <text>会员状态</text>
+        <text class="status">{{memberStatusText}}</text>
+      </view>
+      <view class="detail">
+        <image class="icon" src="/image/icon/cake.png" mode="aspectFit" />
+        <text>积分余额</text>
+        <text class="balance">{{profile.scores}}</text>
+      </view>
+    </view>
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">{{submitting ? '正在保存' : '保存修改'}}</button>
+  </block>
 </view>

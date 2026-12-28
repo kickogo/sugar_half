@@ -3,6 +3,34 @@
 const accountService = require('../../services/account');
 const { clearProjectStorage } = require('../../constants/storage-keys');
 
+const AUTHORIZATION_LABELS = {
+  'scope.userInfo': '用户信息',
+  'scope.userLocation': '精确位置',
+  'scope.userFuzzyLocation': '模糊位置',
+  'scope.userLocationBackground': '后台定位',
+  'scope.address': '收货地址',
+  'scope.invoiceTitle': '发票抬头',
+  'scope.invoice': '发票',
+  'scope.werun': '微信运动',
+  'scope.record': '麦克风',
+  'scope.writePhotosAlbum': '保存到相册',
+  'scope.camera': '摄像头',
+  'scope.bluetooth': '蓝牙',
+  'scope.addPhoneContact': '添加联系人',
+  'scope.addPhoneCalendar': '添加日历事项'
+};
+const DEACTIVATION_LABELS = { PENDING: '待审核', PROCESSING: '处理中', COMPLETED: '已完成', REJECTED: '未通过' };
+
+function deactivationView(deactivation) {
+  const status = deactivation && deactivation.status;
+  return {
+    deactivation,
+    deactivationState: deactivation ? 'ready' : 'empty',
+    deactivationStatusText: DEACTIVATION_LABELS[status] || '',
+    deactivationPending: status === 'PENDING' || status === 'PROCESSING'
+  };
+}
+
 Page({
   data: {
     settingsState: 'loading',
@@ -11,6 +39,7 @@ Page({
     deactivationState: 'loading',
     deactivationError: '',
     deactivation: null,
+    deactivationStatusText: '',
     deactivationPending: false,
     submittingDeactivation: false,
     clearingStorage: false
@@ -20,17 +49,18 @@ Page({
     this._active = true;
     this._settingsSequence = 0;
     this._deactivationSequence = 0;
-    this.loadSettings();
-    this.loadDeactivation();
+    return Promise.all([this.loadSettings(), this.loadDeactivation()]);
   },
 
   onUnload: function() {
     this._active = false;
     this._settingsSequence += 1;
     this._deactivationSequence += 1;
+    this._deactivationPrompt = null;
   },
 
   loadSettings: function() {
+    if (!this._active) return;
     const sequence = ++this._settingsSequence;
     this.setData({ settingsState: 'loading', settingsError: '' });
     return new Promise((resolve, reject) => {
@@ -43,6 +73,7 @@ Page({
         : {};
       const authorizationItems = Object.keys(authSetting).sort().map(scope => ({
         scope,
+        label: AUTHORIZATION_LABELS[scope] || scope,
         authorized: authSetting[scope] === true
       }));
       this.setData({
@@ -56,15 +87,13 @@ Page({
   },
 
   loadDeactivation: function() {
+    if (!this._active || this.data.submittingDeactivation) return;
+    this._deactivationPrompt = null;
     const sequence = ++this._deactivationSequence;
     this.setData({ deactivationState: 'loading', deactivationError: '' });
     return accountService.getDeactivation().then(deactivation => {
       if (!this._active || sequence !== this._deactivationSequence) return;
-      this.setData({
-        deactivationState: deactivation ? 'ready' : 'empty',
-        deactivation,
-        deactivationPending: Boolean(deactivation && deactivation.status === 'PENDING')
-      });
+      this.setData(deactivationView(deactivation));
     }).catch(error => {
       if (!this._active || sequence !== this._deactivationSequence) return;
       this.setData({ deactivationState: 'error', deactivationError: error.message || '注销状态加载失败' });
@@ -76,7 +105,9 @@ Page({
       wx.showToast({ title: '当前微信版本不支持查看隐私协议', icon: 'none' });
       return;
     }
-    wx.openPrivacyContract({ fail: () => wx.showToast({ title: '隐私协议打开失败', icon: 'none' }) });
+    wx.openPrivacyContract({
+      fail: () => { if (this._active) wx.showToast({ title: '隐私协议打开失败', icon: 'none' }); }
+    });
   },
 
   onOpenSetting: function() {
@@ -91,7 +122,7 @@ Page({
   },
 
   onClearStorage: function() {
-    if (this.data.clearingStorage) return;
+    if (!this._active || this.data.clearingStorage) return;
     this.setData({ clearingStorage: true });
     return clearProjectStorage(wx).then(result => {
       if (!this._active) return;
@@ -107,33 +138,45 @@ Page({
     });
   },
 
+  canRequestDeactivation: function() {
+    return this._active && this.data.deactivationState === 'empty' && !this.data.submittingDeactivation;
+  },
+
   onRequestDeactivation: function() {
-    if (this.data.submittingDeactivation || this.data.deactivationPending) return;
+    if (!this.canRequestDeactivation() || this._deactivationPrompt) return;
+    const prompt = {};
+    this._deactivationPrompt = prompt;
     wx.showModal({
       title: '申请注销账号',
-      content: '提交后将进入人工处理流程。V1 不会立即删除账号、订单或积分数据。',
+      content: '提交后将由工作人员审核。账号、订单和积分不会立即删除。确定提交申请吗？',
       confirmText: '确认申请',
       confirmColor: '#d9485f',
-      success: result => { if (this._active && result.confirm) this.submitDeactivation(); }
+      success: result => {
+        if (this._deactivationPrompt !== prompt) return;
+        this._deactivationPrompt = null;
+        if (result.confirm && this.canRequestDeactivation()) return this.submitDeactivation();
+      },
+      fail: () => {
+        if (this._deactivationPrompt !== prompt) return;
+        this._deactivationPrompt = null;
+        if (this._active) wx.showToast({ title: '确认框打开失败，请重试', icon: 'none' });
+      }
     });
   },
 
   submitDeactivation: function() {
-    if (!this._active || this.data.submittingDeactivation) return;
+    if (!this.canRequestDeactivation()) return;
     this.setData({ submittingDeactivation: true });
     return accountService.requestDeactivation().then(deactivation => {
       if (!this._active) return;
-      this.setData({
-        submittingDeactivation: false,
-        deactivationState: 'ready',
-        deactivation,
-        deactivationPending: deactivation.status === 'PENDING'
-      });
-      wx.showToast({ title: '注销申请已提交', icon: 'success' });
-    }).catch(error => {
+      if (!deactivation) throw new Error('未能确认申请状态');
+      this.setData({ submittingDeactivation: false, ...deactivationView(deactivation) });
+      if (deactivation.status === 'PENDING') wx.showToast({ title: '注销申请已提交', icon: 'success' });
+    }).catch(() => {
       if (!this._active) return;
       this.setData({ submittingDeactivation: false });
-      wx.showToast({ title: error.message || '注销申请提交失败', icon: 'none' });
+      wx.showToast({ title: '暂未确认提交结果，正在查询', icon: 'none' });
+      return this.loadDeactivation();
     });
   }
 });

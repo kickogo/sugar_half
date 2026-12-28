@@ -1,11 +1,29 @@
-<view class="page-shell">
-  <view class="state" wx:if="{{state === 'loading'}}">正在加载经营证照…</view>
-  <view class="state" wx:elif="{{state === 'empty'}}">暂无已发布的经营证照</view>
-  <view class="state error" wx:elif="{{state === 'error'}}"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
-  <view wx:else class="license-card" wx:for="{{licenses}}" wx:key="licenseId">
-    <text class="license-name">{{item.licenseName}}</text><text class="subject">{{item.subjectName}}</text>
-    <text class="subject" wx:if="{{item.publishedAtText}}">更新时间 {{item.publishedAtText}}</text>
-    <image class="license-image" src="{{item.imageFileId}}" mode="widthFix" lazy-load data-url="{{item.imageFileId}}" bindtap="onPreview"></image>
-    <text class="preview-hint">点击图片查看原图</text>
+<view class="shop-page licenses-page">
+  <view wx:if="{{state === 'loading'}}" class="state">正在加载经营证照…</view>
+  <view wx:elif="{{state === 'empty'}}" class="state">暂无已发布的经营证照</view>
+  <view wx:elif="{{state === 'error'}}" class="state">
+    <text>{{error}}</text>
+    <button class="retry" bindtap="onRetry">重新加载</button>
   </view>
+  <block wx:elif="{{state === 'ready'}}">
+    <view class="license-card" wx:for="{{licenses}}" wx:key="licenseId">
+      <view class="license-heading">
+        <text class="license-name">{{item.licenseName}}</text>
+        <text wx:if="{{licenses.length > 1}}" class="position">{{index + 1}} / {{licenses.length}}</text>
+      </view>
+      <text class="subject">{{item.subjectName}}</text>
+      <view wx:if="{{item.imageFailed}}" class="image-failed">
+        <text>证照图片加载失败</text>
+        <button class="retry" bindtap="onRetryImage" data-index="{{index}}"
+          data-url="{{item.imageFileId}}">重新加载图片</button>
+      </view>
+      <image wx:else class="license-image" src="{{item.imageFileId}}" mode="widthFix" lazy-load
+        data-index="{{index}}" data-url="{{item.imageFileId}}" bindtap="onPreview"
+        binderror="onImageError" aria-label="预览{{item.licenseName}}" />
+      <view class="license-footer">
+        <text wx:if="{{item.publishedAtText}}">{{item.publishedAtText}}发布</text>
+        <button class="preview-button" data-url="{{item.imageFileId}}" bindtap="onPreview">查看原图 ›</button>
+      </view>
+    </view>
+  </block>
 </view>

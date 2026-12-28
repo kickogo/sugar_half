@@ -1,1 +1,5 @@
-{ "navigationBarTitleText": "经营证照公示" }
+{
+  "navigationBarTitleText": "经营证照公示",
+  "navigationBarBackgroundColor": "#FFF9F7",
+  "backgroundColor": "#FFF9F7"
+}

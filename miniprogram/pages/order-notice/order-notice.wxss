@@ -1,1 +1,34 @@
-.page-shell{min-height:100vh;padding:32rpx;box-sizing:border-box;background:#fff7f8;color:#33282b}.notice-card{background:#fff;border-radius:24rpx;padding:36rpx;box-shadow:0 10rpx 32rpx rgba(120,70,85,.08)}.title{display:block;font-size:42rpx;font-weight:700}.version{display:block;margin-top:12rpx;color:#8c7d81;font-size:24rpx}.section{margin-top:36rpx}.section-title{display:block;font-size:32rpx;font-weight:600;margin-bottom:16rpx}.paragraph{display:block;font-size:29rpx;line-height:1.8;margin-bottom:18rpx;white-space:pre-wrap}.state{padding:180rpx 24rpx;text-align:center;color:#88777c}.state button{margin-top:28rpx;width:220rpx;background:#e27d9a;color:#fff}.error{color:#a54d64}
+.notice-page { padding: 28rpx 28rpx calc(44rpx + env(safe-area-inset-bottom)); }
+.notice-card, .state {
+  background: var(--shop-paper);
+  border: 2rpx solid var(--shop-line);
+  border-radius: var(--shop-radius);
+}
+.notice-card { padding: 34rpx 32rpx 40rpx; word-break: break-all; }
+.notice-header, .metadata, .section-heading { display: flex; align-items: center; }
+.notice-header { padding-bottom: 30rpx; border-bottom: 2rpx dashed var(--shop-line); }
+.icon-wrap {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: 96rpx; height: 96rpx; margin-right: 20rpx;
+  border-radius: 30rpx; background: var(--shop-blush);
+}
+.notice-icon { width: 66rpx; height: 56rpx; }
+.notice-heading { flex: 1; min-width: 0; }
+.title { display: block; font-size: 38rpx; font-weight: 700; }
+.metadata { flex-wrap: wrap; margin-top: 8rpx; gap: 8rpx 18rpx; font-size: 24rpx; color: var(--shop-muted); }
+.version { color: var(--shop-accent); font-weight: 600; }
+.section { margin-top: 36rpx; }
+.section-heading { align-items: flex-start; margin-bottom: 14rpx; }
+.number {
+  flex: none; min-width: 46rpx; line-height: 46rpx; margin-right: 14rpx; border-radius: 50%;
+  font-size: 25rpx; font-weight: 700; color: var(--shop-accent); background: var(--shop-blush); text-align: center;
+}
+.section-title { flex: 1; font-size: 32rpx; font-weight: 600; }
+.paragraph { display: block; font-size: 29rpx; line-height: 1.8; white-space: pre-wrap; }
+.paragraph + .paragraph { margin-top: 16rpx; }
+.state { padding: 76rpx 30rpx; color: var(--shop-muted); font-size: 27rpx; text-align: center; }
+.empty-icon { width: 178rpx; height: 148rpx; margin: 0 auto 24rpx; }
+.retry {
+  width: 240rpx; margin: 28rpx auto 0; line-height: 88rpx; border-radius: 48rpx;
+  font-size: 28rpx; font-weight: 600; background: var(--shop-blush); color: var(--shop-accent);
+}

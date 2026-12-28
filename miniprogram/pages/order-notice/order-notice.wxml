@@ -1,13 +1,33 @@
-<view class="page-shell">
-  <view class="state" wx:if="{{state === 'loading'}}">正在加载下单须知…</view>
-  <view class="state" wx:elif="{{state === 'empty'}}">暂无已发布的下单须知</view>
-  <view class="state error" wx:elif="{{state === 'error'}}"><text>{{error}}</text><button bindtap="onRetry">重试</button></view>
-  <view wx:else class="notice-card">
-    <text class="title">{{notice.title}}</text><text class="version">版本 {{notice.version}}</text>
-    <text class="version" wx:if="{{notice.publishedAtText}}">更新时间 {{notice.publishedAtText}}</text>
+<view class="shop-page notice-page">
+  <view wx:if="{{state === 'loading'}}" class="state">正在加载下单须知…</view>
+  <view wx:elif="{{state === 'empty'}}" class="state">
+    <image class="empty-icon" src="/image/icon/bakery.png" mode="aspectFit" />
+    <text>暂无已发布的下单须知</text>
+  </view>
+  <view wx:elif="{{state === 'error'}}" class="state">
+    <text>{{error}}</text>
+    <button class="retry" bindtap="onRetry">重新加载</button>
+  </view>
+  <view wx:elif="{{state === 'ready'}}" class="notice-card">
+    <view class="notice-header">
+      <view class="icon-wrap">
+        <image class="notice-icon" src="/image/icon/member-7.png" mode="aspectFit" />
+      </view>
+      <view class="notice-heading">
+        <text class="title">{{notice.title}}</text>
+        <view class="metadata">
+          <text wx:if="{{notice.version}}" class="version">{{notice.version}}</text>
+          <text wx:if="{{notice.publishedAtText}}">{{notice.publishedAtText}}发布</text>
+        </view>
+      </view>
+    </view>
     <view class="section" wx:for="{{notice.sections}}" wx:key="index">
-      <text wx:if="{{item.title}}" class="section-title">{{item.title}}</text>
-      <text class="paragraph" wx:for="{{item.paragraphs}}" wx:for-item="paragraph" wx:key="index">{{paragraph}}</text>
+      <view wx:if="{{item.title}}" class="section-heading">
+        <text class="number">{{index + 1}}</text>
+        <text class="section-title">{{item.title}}</text>
+      </view>
+      <text class="paragraph" wx:for="{{item.paragraphs}}" wx:for-item="paragraph"
+        wx:key="index">{{paragraph}}</text>
     </view>
   </view>
 </view>

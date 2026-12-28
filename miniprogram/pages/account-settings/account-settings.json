@@ -1,3 +1,5 @@
 {
-  "navigationBarTitleText": "账号设置"
+  "navigationBarTitleText": "账号设置",
+  "navigationBarBackgroundColor": "#FFF9F7",
+  "backgroundColor": "#FFF9F7"
 }

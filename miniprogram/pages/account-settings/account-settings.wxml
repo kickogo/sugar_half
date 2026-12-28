@@ -1,30 +1,41 @@
-<view class="page">
+<view class="shop-page settings-page">
   <view class="card">
-    <text class="card-title">隐私与授权</text>
-    <view class="action-row" bindtap="onOpenPrivacy"><text>隐私保护指引</text><text>›</text></view>
-    <view class="action-row" bindtap="onOpenSetting"><text>微信授权设置</text><text>›</text></view>
+    <view class="heading">
+      <image class="icon" src="/image/icon/member-5.png" mode="aspectFit" />
+      <text>隐私与授权</text>
+    </view>
+    <button class="action-row" bindtap="onOpenPrivacy"><text>隐私保护指引</text><text class="chevron">›</text></button>
+    <button class="action-row" bindtap="onOpenSetting"><text>微信授权设置</text><text class="chevron">›</text></button>
     <view wx:if="{{settingsState === 'loading'}}" class="state">正在读取授权状态…</view>
-    <view wx:elif="{{settingsState === 'error'}}" class="state error"><text>{{settingsError}}</text><button size="mini" bindtap="loadSettings">重试</button></view>
-    <view wx:elif="{{settingsState === 'empty'}}" class="state">微信尚未返回任何授权项</view>
+    <view wx:elif="{{settingsState === 'error'}}" class="state">
+      <text>{{settingsError}}</text><button class="retry" bindtap="loadSettings">重试</button>
+    </view>
+    <view wx:elif="{{settingsState === 'empty'}}" class="state">暂无微信授权记录</view>
     <view wx:else class="authorization-list">
       <view wx:for="{{authorizationItems}}" wx:key="scope" class="authorization-row">
-        <text>{{item.scope}}</text><text class="{{item.authorized ? 'allowed' : 'denied'}}">{{item.authorized ? '已授权' : '未授权'}}</text>
+        <text class="scope">{{item.label}}</text>
+        <text class="{{item.authorized ? 'allowed' : 'denied'}}">{{item.authorized ? '已授权' : '未授权'}}</text>
       </view>
     </view>
   </view>
-
   <view class="card">
-    <text class="card-title">本地数据</text>
-    <text class="description">仅清理本小程序声明的本地偏好设置，不会清除微信或其他小程序的数据。</text>
-    <button loading="{{clearingStorage}}" disabled="{{clearingStorage}}" bindtap="onClearStorage">清理本地设置</button>
+    <view class="heading">本地设置</view>
+    <text class="description">仅清除这台设备上保存的自提或配送偏好。订单和收货地址会保留。</text>
+    <button class="clear-button" loading="{{clearingStorage}}" disabled="{{clearingStorage}}" bindtap="onClearStorage">清理本地设置</button>
   </view>
-
-  <view class="card danger-card">
-    <text class="card-title">账号注销</text>
+  <view class="card">
+    <view class="heading">账号注销</view>
     <view wx:if="{{deactivationState === 'loading'}}" class="state">正在查询注销状态…</view>
-    <view wx:elif="{{deactivationState === 'error'}}" class="state error"><text>{{deactivationError}}</text><button size="mini" bindtap="loadDeactivation">重试</button></view>
-    <view wx:elif="{{deactivationState === 'ready'}}" class="state">当前申请状态：{{deactivation.status}}</view>
-    <text wx:else class="description">提交后进入人工处理流程，不会立即删除账号或业务数据。</text>
-    <button class="danger-button" loading="{{submittingDeactivation}}" disabled="{{submittingDeactivation || deactivationPending}}" bindtap="onRequestDeactivation">{{deactivationPending ? '注销申请处理中' : '申请注销账号'}}</button>
+    <view wx:elif="{{deactivationState === 'error'}}" class="state">
+      <text>{{deactivationError}}</text><button class="retry" bindtap="loadDeactivation">重试</button>
+    </view>
+    <block wx:elif="{{deactivationState === 'ready'}}">
+      <view class="state"><text>注销申请</text><text class="status">{{deactivationStatusText}}</text></view>
+      <text wx:if="{{deactivationPending}}" class="description">工作人员正在处理，无需重复提交。</text>
+    </block>
+    <block wx:elif="{{deactivationState === 'empty'}}">
+      <text class="description">申请将由工作人员审核，提交后不会立即删除账号、订单和积分。</text>
+      <button class="danger-button" loading="{{submittingDeactivation}}" disabled="{{submittingDeactivation}}" bindtap="onRequestDeactivation">{{submittingDeactivation ? '正在提交' : '申请注销账号'}}</button>
+    </block>
   </view>
 </view>

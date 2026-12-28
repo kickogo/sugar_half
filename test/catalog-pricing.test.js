@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const catalog = require('../cloudfunctions/getGoodsList/core');
-const migrate = require('../tools/goods-migration-core');
+const migrate = require('../scripts/migrations/goods-migration-core');
 const sync = require('../cloudfunctions/syncCart/core');
 const order = require('../cloudfunctions/quickOrder/core');
 

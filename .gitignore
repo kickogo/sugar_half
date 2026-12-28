@@ -2,3 +2,6 @@ cloudfunctions/*/node_modules
 
 # 生产外部配置的本机填写副本（可能包含敏感配置，禁止提交）
 /config/cloudbase.production.env.local
+
+# 微信开发者工具的个人设置会覆盖 project.config.json
+/project.private.config.json

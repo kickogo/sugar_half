@@ -2,6 +2,8 @@
 
 ## 项目入口
 
+目录、工具和旧版资料见[项目导航](docs/README.md)。
+
 在微信开发者工具中导入根目录 project.config.json。页面和底栏以 miniprogram/app.json 为准。首页、点单、积分、购物车和我的为五个常驻入口。运营工作台及其子页面需要管理员权限。
 
 - miniprogram/app.js 初始化微信云开发。环境和实际函数名以客户端配置为准。

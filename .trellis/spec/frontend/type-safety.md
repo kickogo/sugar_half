@@ -2,6 +2,13 @@
 
 项目运行时代码是 JavaScript；`config/*.interface.ts` 仅提供数据结构参考，不会保护线上输入。
 
+## 命名与接口字段
+
+- JS、JSON 对象字段和云函数入参使用小驼峰。列表使用复数或 `List` 后缀，布尔值可用 `is`、`has`、`can` 开头。常量使用大写下划线，如 `MAX_QUANTITY`。
+- WXML 属性用小写连字符。通过 `data-goods-id="{{item.goodsId}}"` 传值时，在处理函数中读取 `event.currentTarget.dataset.goodsId`。
+- 旧文档数据库使用小写下划线集合名和小驼峰业务字段，保留系统字段 `_id`。商品接口将商品主键映射到 `goodsId`，购物车记录的 `_id` 与 `goodsId` 含义不同。
+- 从 `res.result` 读取云函数结果。成功时检查 `success === true` 和相应的 `data` 结构，失败时按约定处理 `code` 和 `errMsg`。详见[错误处理约定](../backend/error-handling.md)。
+
 ## 边界校验
 
 - 云函数结果先验证 `res.result`、`success` 和期望字段类型。

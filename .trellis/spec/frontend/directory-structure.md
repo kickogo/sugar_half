@@ -17,8 +17,8 @@ miniprogram/pages/<page>/
 ## 组件与资源
 
 - 可复用组件位于 `miniprogram/components/<component>/`，同样使用 JS/JSON/WXML/WXSS 四件套。
-- 静态资源按用途放入 `miniprogram/image/icon`、`banners`、`goods`、`points_mall`、`deco`。
-- UI 参考图位于仓库根目录 `ui_design_image/`，只作为视觉基准，不在运行时加载。
+- 静态资源按用途放入 `miniprogram/image/icon`、`banners`、`goods`、`points_mall`。
+- UI 参考图位于仓库根目录 `docs/design/`，只作为视觉基准，不在运行时加载。
 - 全局 token、reset、通用交互态放在 `miniprogram/app.wxss`；页面专属样式留在页面 WXSS。
 
 ## 新功能边界
@@ -32,4 +32,4 @@ miniprogram/pages/<page>/
 
 - `app.js` 从 `services/cloud.js` 读取环境。页面通过业务服务发起调用，服务传入逻辑名，由 `callCloud` 添加一次 `mp_` 前缀。新增函数时同步更新白名单和 `test/cloud-client.test.js`。
 - 保留业务层的错误与请求 ID 处理。云调用失败时禁止自动切旧环境或重放写入。
-- 原图在 `ui_design_image/originals/`。展示历史商品图片时用 `utils/product-image.wxs` 映射已迁移的本地路径，保留线上 URL 和原始业务字段。
+- 原图在 `docs/design/originals/`。展示历史商品图片时用 `utils/product-image.wxs` 映射已迁移的本地路径，保留线上 URL 和原始业务字段。

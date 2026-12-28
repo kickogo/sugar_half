@@ -31,7 +31,7 @@ function checkRow(row, minimum) {
 }
 
 function adminView(row) {
-  return { ...checkRow(row, 0), isCurrent: row.isCurrent === true, canRevoke: row.isCurrent === false };
+  return { ...checkRow(row, 0), role: row.role, isCurrent: row.isCurrent === true, canRevoke: row.role === 'admin' && row.isCurrent === false };
 }
 
 function inviteView(row) {
@@ -102,7 +102,7 @@ Page({
     try {
       const capability = await staff.getCapabilities();
       if (!this.current(sequence)) return;
-      if (!capability || capability.canUseStaffWorkbench !== true || capability.role !== 'admin') return this.revokeAndExit();
+      if (!capability || capability.canUseStaffWorkbench !== true || capability.role !== 'super_admin') return this.revokeAndExit();
       const [members, invitations] = await Promise.all([service.listAdmins(), service.listInvites()]);
       if (!this.current(sequence)) return;
       if (!Array.isArray(members.admins) || !Array.isArray(invitations.invites)) throw new Error('管理员列表无效');

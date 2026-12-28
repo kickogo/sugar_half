@@ -24,7 +24,7 @@ function createService({ db, getOpenId, now = () => Date.now(), resolveCloudFile
     const openid = getOpenId();
     if (!openid) throw Object.assign(new Error('无法识别当前用户'), { code: 'UNAUTHORIZED' });
     const records = await db.collection('roles').where({ _openid: openid }).limit(2).get();
-    if (records.data.length !== 1 || records.data[0].role !== 'admin') {
+    if (records.data.length !== 1 || !['admin', 'super_admin'].includes(records.data[0].role)) {
       throw Object.assign(new Error('仅管理员可执行此操作'), { code: 'FORBIDDEN' });
     }
     return openid;

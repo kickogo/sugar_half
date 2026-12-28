@@ -13,7 +13,7 @@ export interface User {
   memberOpenedAt?: number;
   pointsDebt?: number;
   /** 受保护服务端字段；公开客户端不得写入，运行时权限优先读取 roles 集合。 */
-  role?: 'customer' | 'admin';
+  role?: 'customer' | 'admin' | 'super_admin';
 }
 
 export interface AccountDeactivationRequest {

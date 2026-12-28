@@ -26,8 +26,12 @@ function quoteClub(intent, client = wx) {
   return callCloud(client, 'orderService', { ...intent, action:'club.quote' });
 }
 
+function listAddons(client = wx) {
+  return callCloud(client, 'orderService', { action: 'club.addons' });
+}
+
 function create(intent, client = wx) {
   return callCloud(client, 'orderService', { ...intent, action: 'create' });
 }
 
-module.exports = { list, detail, operate, getConfig, quote, quoteClub, create };
+module.exports = { list, detail, operate, getConfig, quote, quoteClub, listAddons, create };

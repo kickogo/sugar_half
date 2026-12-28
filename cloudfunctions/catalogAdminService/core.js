@@ -4,7 +4,7 @@ const crypto = require('crypto');
 
 const SPEC_KEYS = Object.freeze(['size', 'filling', 'card', 'candle', 'mention', 'packaging', 'cream']);
 const PRICED_SPEC_KEYS = new Set(['size', 'packaging', 'cream']);
-const PRODUCT_FIELDS = Object.freeze(['name', 'priceCents', 'imageUrl', 'detailImageUrls', 'category', 'desc', 'isRecommend', 'specConfig']);
+const PRODUCT_FIELDS = Object.freeze(['name', 'priceCents', 'imageUrl', 'detailImageUrls', 'category', 'desc', 'isRecommend', 'specConfig', 'addonEnabled', 'addonPriceCents']);
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
 const MAX_PRICE_CENTS = 10000000;
@@ -94,6 +94,9 @@ function normalizeProduct(value, options = {}) {
   }
   if (typeof value.isRecommend !== 'boolean') fail('INVALID_PRODUCT', '推荐状态无效');
   if (!Array.isArray(value.detailImageUrls) || value.detailImageUrls.length > 2) fail('INVALID_IMAGE', '详情图最多两张');
+  if (typeof value.addonEnabled !== 'boolean') fail('INVALID_PRODUCT', '加价购状态无效');
+  if (value.addonPriceCents !== null && (!Number.isSafeInteger(value.addonPriceCents) || value.addonPriceCents < 0 || value.addonPriceCents >= value.priceCents)) fail('INVALID_PRICE', '加价购价格无效');
+  if (value.addonEnabled && value.addonPriceCents === null) fail('INVALID_PRICE', '启用加价购后必须设置价格');
   const imageUrl = parseCloudFileId(value.imageUrl, options.envId);
   const detailImageUrls = value.detailImageUrls.map(item => parseCloudFileId(item, options.envId));
   if (new Set([imageUrl, ...detailImageUrls]).size !== 1 + detailImageUrls.length) fail('INVALID_IMAGE', '商品图片不能重复');
@@ -110,6 +113,8 @@ function normalizeProduct(value, options = {}) {
     category,
     desc,
     isRecommend: value.isRecommend,
+    addonEnabled: value.addonEnabled,
+    addonPriceCents: value.addonPriceCents,
     searchText: `${name} ${desc}`.toLowerCase(),
     specConfig: normalizeSpecConfig(value.specConfig)
   };
@@ -130,6 +135,8 @@ function normalizeStoredProduct(row) {
     category: row.category || '',
     desc: row.desc || '',
     isRecommend: row.isRecommend === true,
+    addonEnabled: row.addonEnabled === true,
+    addonPriceCents: Number.isSafeInteger(row.addonPriceCents) ? row.addonPriceCents : null,
     specConfig: row.specConfig,
     status: row.status === 1 ? 1 : 0,
     buyCount: Number.isSafeInteger(row.buyCount) && row.buyCount >= 0 ? row.buyCount : 0,

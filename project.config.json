@@ -46,7 +46,7 @@
   },
   "appid": "wxb837d64ee9008b93",
   "projectname": "tosweet-miniapp",
-  "libVersion": "2.20.1",
+  "libVersion": "3.15.2",
   "condition": {
     "search": {
       "list": []

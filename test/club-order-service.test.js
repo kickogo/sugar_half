@@ -419,3 +419,23 @@ test('旧订单错误关联他人退款时拒绝返回退款详情', async () =>
   assert.equal((await request('refund.detail', {orderId})).code, 'REFUND_STATE_CONFLICT');
   assert.equal((await request('detail', {orderId})).code, 'REFUND_STATE_CONFLICT');
 });
+test('加价购由服务端读取活动商品并纳入试算，拒绝客户端改价', async () => {
+  const {db, row, ok, request, cart} = fixture();
+  db.rows('goods').push({
+    _id:'cookie', name:'加价购曲奇', status:1, priceCents:3000, addonEnabled:true, addonPriceCents:1000,
+    specConfig:row('goods').specConfig
+  });
+  const addons = await ok('club.addons');
+  assert.equal(addons.maxPerOrder, 1);
+  assert.equal(addons.items[0].goodsId, 'cookie');
+  const quote = await ok('club.quote', {
+    ...cart,
+    addon:{goodsId:'cookie', spec:row('cart').spec, quantity:1}
+  });
+  assert.equal(quote.subtotalCents, 11000);
+  assert.equal(quote.totalPriceCents, 8960);
+  assert.equal((await request('club.quote', {
+    ...cart,
+    addon:{goodsId:'cookie', spec:row('cart').spec, quantity:1, addonPriceCents:1}
+  })).code, 'ADDON_SELECTION_INVALID');
+});

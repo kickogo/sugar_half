@@ -64,7 +64,7 @@ function settingsPage({ initial, getCapabilities, read }) {
       try {
         const access = await getCapabilities();
         if (!this.current(sequence)) return;
-        if (!access || access.canUseStaffWorkbench !== true || access.role !== 'admin') return this.revoke();
+        if (!access || access.canUseStaffWorkbench !== true || !['admin', 'super_admin'].includes(access.role)) return this.revoke();
         const data = await read();
         if (!this.current(sequence)) return;
         this.setData({ ...data, state: 'ready', authorized: true, capabilityState: 'ready' });

@@ -16,6 +16,7 @@
     "pages/orders/orders",
     "pages/order-detail/order-detail",
     "pages/staff-workbench/staff-workbench",
+    "pages/marketing-management/marketing-management",
     "pages/product-management/product-management",
     "pages/product-edit/product-edit",
     "pages/collection/collection",

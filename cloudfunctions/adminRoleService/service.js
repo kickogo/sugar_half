@@ -27,11 +27,16 @@ function createService({ db, getOpenId, now = () => Date.now(), randomBytes = si
     if (!openid) throw core.error('UNAUTHORIZED', '请先登录微信');
     return openid;
   }
-  async function admin(source = db) {
+  async function staffRole(source = db) {
     const openid = await currentOpenid();
     const result = await source.collection('roles').where({ _openid: openid }).limit(2).get();
-    if (result.data.length !== 1 || result.data[0].role !== 'admin') throw core.error('FORBIDDEN', '仅管理员可执行此操作');
+    if (result.data.length !== 1 || !['admin', 'super_admin'].includes(result.data[0].role)) throw core.error('FORBIDDEN', '仅管理员可执行此操作');
     return { openid, role: result.data[0] };
+  }
+  async function superAdmin(source = db) {
+    const actor = await staffRole(source);
+    if (actor.role.role !== 'super_admin') throw core.error('FORBIDDEN', '仅超级管理员可执行此操作');
+    return actor;
   }
   async function transaction(work) {
     const tx = await db.startTransaction();
@@ -43,21 +48,21 @@ function createService({ db, getOpenId, now = () => Date.now(), randomBytes = si
       resultCode: 'SUCCESS', ...(reason ? { reason } : {}), createdAt: timestamp } });
   }
   async function listAdmins() {
-    const actor = await admin();
-    const result = await db.collection('roles').where({ role: 'admin' }).limit(100).get();
-    return { admins: result.data.map(role => ({ id: role._id, displayName: core.roleName(role), isCurrent: role._openid === actor.openid,
+    const actor = await superAdmin();
+    const result = await db.collection('roles').where({}).limit(100).get();
+    return { admins: result.data.filter(role => ['admin', 'super_admin'].includes(role.role)).map(role => ({ id: role._id, displayName: core.roleName(role), role: role.role, isCurrent: role._openid === actor.openid,
       createdAt: role.createdAt || null, updatedAt: role.updatedAt || null,
       version: Number.isSafeInteger(role.version) ? role.version : 0 })) };
   }
   async function listInvites() {
-    await admin(); const timestamp = now();
+    await superAdmin(); const timestamp = now();
     const result = await db.collection('admin_invites').orderBy('createdAt', 'desc').limit(100).get();
     return { invites: result.data.map(invite => ({ id: invite._id, displayName: invite.displayName,
       status: invite.status === 'active' && invite.expiresAt <= timestamp ? 'expired' : invite.status,
       codeHint: invite.codeHint, expiresAt: invite.expiresAt, createdAt: invite.createdAt, version: invite.version })) };
   }
   async function createInvite(event) {
-    const actor = await admin(); const displayName = core.text(event.displayName, '管理员名称', 40); const timestamp = now();
+    const actor = await superAdmin(); const displayName = core.text(event.displayName, '管理员名称', 40); const timestamp = now();
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const bytes = randomBytes(20); let code = '';
     for (let i = 0; i < 20; i += 1) code += alphabet[bytes[i] % alphabet.length];
@@ -71,7 +76,7 @@ function createService({ db, getOpenId, now = () => Date.now(), randomBytes = si
     const inviteId = core.text(event.inviteId, '邀请ID', 64); const expectedVersion = event.expectedVersion;
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw core.error('INVALID_ARGUMENT', '邀请版本无效');
     return transaction(async tx => {
-      const actor = await admin(tx); let invite;
+      const actor = await superAdmin(tx); let invite;
       try { invite = (await tx.collection('admin_invites').doc(inviteId).get()).data; } catch (_) { throw core.error('NOT_FOUND', '邀请不存在'); }
       if (invite.status !== 'active' || invite.expiresAt <= now() || invite.version !== expectedVersion) throw core.error('INVITE_STATE_CONFLICT', '邀请状态已变化，请刷新后重试');
       const timestamp = now();
@@ -92,7 +97,7 @@ function createService({ db, getOpenId, now = () => Date.now(), randomBytes = si
       const roles = await tx.collection('roles').where({ _openid: openid }).limit(2).get();
       if (roles.data.length > 1) throw core.error('ROLE_STATE_CONFLICT', '账号权限数据异常，请联系管理员');
       const existing = roles.data[0];
-      if (existing && existing.role === 'admin') throw core.error('ALREADY_ADMIN', '当前账号已是管理员');
+      if (existing && ['admin', 'super_admin'].includes(existing.role)) throw core.error('ALREADY_ADMIN', '当前账号已是管理员');
       const roleId = existing ? existing._id : `role_${hash(openid).slice(0, 24)}`;
       const roleData = { _openid: openid, role: 'admin', displayName: invite.displayName, source: 'admin_invite',
         version: (existing && existing.version || 0) + 1, createdAt: existing ? existing.createdAt : timestamp, updatedAt: timestamp };
@@ -108,14 +113,12 @@ function createService({ db, getOpenId, now = () => Date.now(), randomBytes = si
     const expectedVersion = event.expectedVersion;
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) throw core.error('INVALID_ARGUMENT', '管理员版本无效');
     return transaction(async tx => {
-      const actor = await admin(tx); let target;
+      const actor = await superAdmin(tx); let target;
       try { target = (await tx.collection('roles').doc(adminId).get()).data; } catch (_) { throw core.error('NOT_FOUND', '管理员不存在'); }
       if (target._openid === actor.openid) throw core.error('CANNOT_REVOKE_SELF', '不能撤销自己的管理员权限');
       if (target.role !== 'admin') throw core.error('ADMIN_STATE_CONFLICT', '该账号已不是管理员');
       const targetVersion = Number.isSafeInteger(target.version) ? target.version : 0;
       if (targetVersion !== expectedVersion) throw core.error('ADMIN_STATE_CONFLICT', '管理员状态已变化，请刷新后重试');
-      const admins = await tx.collection('roles').where({ role: 'admin' }).limit(2).get();
-      if (admins.data.length <= 1) throw core.error('LAST_ADMIN_PROTECTED', '必须至少保留一名管理员');
       const timestamp = now();
       await tx.collection('roles').doc(adminId).update({ data: { role: 'customer', source: 'admin_revoked', version: targetVersion + 1, updatedAt: timestamp } });
       await audit(tx, actor.openid, 'ADMIN_REVOKE', 'role', adminId, timestamp, reason);

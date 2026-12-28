@@ -111,8 +111,8 @@ function createRequestId(prefix = 'staff') {
 async function getCapabilities(options = {}) {
   const data = assertObject(await call(options.client, { action: 'staff.capabilities' }));
   if (typeof data.staffEnabled !== 'boolean' || typeof data.canUseStaffWorkbench !== 'boolean'
-    || ![null, 'admin'].includes(data.role)
-    || (data.canUseStaffWorkbench && (!data.staffEnabled || data.role !== 'admin'))
+    || ![null, 'admin', 'super_admin'].includes(data.role)
+    || (data.canUseStaffWorkbench && (!data.staffEnabled || !['admin', 'super_admin'].includes(data.role)))
     || (data.role === null && data.staffEnabled)) {
     throw serviceError('STAFF_RESPONSE_INVALID');
   }

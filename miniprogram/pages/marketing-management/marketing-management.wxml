@@ -1,0 +1,14 @@
+<view class="shop-page ops-page marketing-page">
+  <view class="ops-state" wx:if="{{capabilityState === 'loading'}}">正在校验营销管理权限…</view>
+  <view class="ops-state" wx:elif="{{capabilityState === 'error'}}"><text>{{capabilityError}}</text><button class="ops-secondary retry" bindtap="load">重新校验</button></view>
+  <block wx:elif="{{authorized}}">
+    <view class="ops-card">
+      <view class="heading"><text class="ops-title">会员积分</text><text class="count">管理员操作</text></view>
+      <text class="ops-note">仅填写会员 OpenID，不要把 OpenID 写死到业务代码中。</text>
+      <input class="ops-input" placeholder="会员 OpenID" value="{{targetOpenid}}" data-field="targetOpenid" bindinput="onInput" disabled="{{submitting}}" />
+      <view class="form-row"><input class="ops-input" type="number" placeholder="积分变动，扣减请填负数" value="{{delta}}" data-field="delta" bindinput="onInput" disabled="{{submitting}}" /><button class="ops-primary compact" loading="{{submitting}}" disabled="{{submitting}}" bindtap="adjustScores">调整积分</button></view>
+      <textarea class="ops-input reason" placeholder="调整原因（必填）" value="{{reason}}" maxlength="200" data-field="reason" bindinput="onInput" disabled="{{submitting}}" />
+    </view>
+    <view class="ops-card"><view class="heading"><text class="ops-title">权益核销</text><text class="count">一次性使用</text></view><text class="ops-note">核销会员在积分商城兑换的权益码。优惠券和礼品卡仍按各自业务流程核销。</text><input class="ops-input" placeholder="输入或粘贴权益码" value="{{benefitCode}}" data-field="benefitCode" bindinput="onInput" disabled="{{submitting}}" /><button class="ops-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="redeemBenefit">确认核销</button></view>
+  </block>
+</view>

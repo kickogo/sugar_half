@@ -1,0 +1,10 @@
+.heading, .form-row { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; }
+.heading { margin-bottom: 12rpx; }
+.count { font-size: 24rpx; color: var(--shop-accent); }
+.ops-input { box-sizing: border-box; width: 100%; margin-top: 20rpx; padding: 22rpx; border: 1rpx solid var(--shop-line); border-radius: 16rpx; background: #fff; }
+.form-row { align-items: stretch; }
+.form-row .ops-input { flex: 1; min-width: 0; }
+.compact { width: 220rpx; flex: none; }
+.reason { min-height: 120rpx; }
+.ops-card + .ops-card { margin-top: 24rpx; }
+.retry { margin-top: 24rpx; }

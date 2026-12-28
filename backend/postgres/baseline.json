@@ -109,14 +109,14 @@
         "mini-runtime.js": "4b7043e27928101ea3a1eada976e50d1ca0e62268d62902125a67dcd467cffb8",
         "mini-sdk.js": "754e3b85982271313b5e2389393c4609ec496e35b956074321f0b4bd4acecb71",
         "package.json": "a7ee979ef44e6070eda06e9293b45e81608a352293e1f0c5db8a143a7094c05a",
-        "service.js": "ddac7d34c4e8555277271ce194a910ba6b15afe2bf3e4f1160ce1baec4830fc3"
+        "service.js": "c1ede2b32239aeb4385776aba4ab76980eeaf10ca4f19e1455a938561bc6ea0c"
       }
     },
     "mp_benefitService": {
       "archiveSha256": "b0730518979af02fc5d8796f68b40dd8b193256a71ee915844e42aef1dea01d9",
       "files": {
         "core.js": "de83df1a5a498ef6926bf1edb862bedaf583af4ba716c2fb6d9aade995c9ee55",
-        "index.js": "62c0d5eff1ae4e9568e83853b10a8958d68d6bc9ffb570b421c1f71126887d5d",
+        "index.js": "fd25198c3c7fd205d948f285bcdbf7f202a6dcfddd2e729f163b1991616ec1b6",
         "mini-cloud.js": "ca0355a82491d56bc0827575fe4bbaa43b637bcd8b87aa065faa5ff1370b552d",
         "mini-pg.js": "1440a6744b1ff4c044c69c7b0fc6c10ac97176c591505be47581d0883c3a4c1f",
         "mini-runtime.js": "4b7043e27928101ea3a1eada976e50d1ca0e62268d62902125a67dcd467cffb8",
@@ -129,7 +129,7 @@
       "archiveSha256": "72542228af5c3bc4a7704ec3d09e3224b12d2c0b4e44260e49271a6081caa8a6",
       "files": {
         "core.js": "483f7d17dd97ef35bdd8973f2791c5902bdc09ee6f0fa4f30bf4fc4e87cd2f19",
-        "index.js": "59b57881f50ace70a0c86210bbfd7a6664510bdc9970942fd83ae11705cb96e8",
+        "index.js": "1ba5e05b745d31150274feba4d795abc16f0a198c0ea43c565b322d27eff3a54",
         "mini-cloud.js": "ca0355a82491d56bc0827575fe4bbaa43b637bcd8b87aa065faa5ff1370b552d",
         "mini-pg.js": "1440a6744b1ff4c044c69c7b0fc6c10ac97176c591505be47581d0883c3a4c1f",
         "mini-runtime.js": "4b7043e27928101ea3a1eada976e50d1ca0e62268d62902125a67dcd467cffb8",
@@ -147,7 +147,7 @@
         "mini-runtime.js": "4b7043e27928101ea3a1eada976e50d1ca0e62268d62902125a67dcd467cffb8",
         "mini-sdk.js": "54ee097b96713a33ad8e3753197a95d1a26ae1c0f7d535e379987067cb52ae8e",
         "package.json": "26c410b78d0d1d36054b9e9b8ce8509a4a49a8187e8cd2cce85894dd6a2702db",
-        "service.js": "d31b3e6d42b0b840d94ab683bfb14592ff6bb701a373ddd596b1b0d175cf8593"
+        "service.js": "5c5f32c2ed396404da34812f7db6070aaa0d98b26bfee5135f088d241c2438cb"
       }
     },
     "mp_storeConfigService": {
@@ -160,7 +160,7 @@
         "mini-runtime.js": "4b7043e27928101ea3a1eada976e50d1ca0e62268d62902125a67dcd467cffb8",
         "mini-sdk.js": "754e3b85982271313b5e2389393c4609ec496e35b956074321f0b4bd4acecb71",
         "package.json": "27437da53392925b7f9dda383afda40ef251db11e3e404d31b5e5592f48e494b",
-        "service.js": "3f8387cc4f5876d9c297570bdc8f92b2166769c5e516c0a6a03bb466d2f44dde"
+        "service.js": "bd31238283d15c36f10ee0cdc95bcb0a4f6e453fabd8ec6591fbc7809b285078"
       }
     },
     "mp_orderService": {
@@ -184,10 +184,10 @@
         "refund/config.js": "f5acfb2e91aaa301c346085b1ea5a831729708ab273edc199a8b4c12eaefd837",
         "refund/notify.js": "e0921d6bc88bcbbdcad36707bf6b1ca0fd5ddf18c64114b2d2795577c1f273b2",
         "refund/public-dto.js": "64645da99d31de33b83018e814d26c82835d1ab623c0e8e681fbb9fd997d59d1",
-        "refund/service.js": "762b1c32b3b5e0c3c3905a98b3b08c2ce1c72d99252fe6ec140d0b6b4285fe42",
+        "refund/service.js": "98b014e70b96370597ef0c388167c8ccc8810bc6084629614de6e378918a6b85",
         "refund/test-adapter.js": "0fc8cf1d099ec19a0272314446c3df39b4c31c5aa71ee682dfb623594408887b",
         "refund/wechat-v3-adapter.js": "39204435eb0531702b447b6d616611a2a1d0476bfe52c18fdfae8fc368ba948f",
-        "staff/core.js": "09f6c2c4e6f90fdca7a9fe7056db9ea560a54584711ced1177d6b5ab10e22794",
+        "staff/core.js": "4a13b869347054a155c5ea6ed41dd379b6ece6777b1104b8e64e9eed29461e9c",
         "staff/service.js": "f33ce2d7b3b3aad5bd364b261fff133148a5032c0257194d775b345bd7a5de6b",
         "store-config.js": "3ad6e0e451b61aaf57d18a713958632634ef18a9d81985bf22a43168a3d1fbb8"
       }

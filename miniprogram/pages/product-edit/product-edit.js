@@ -14,7 +14,7 @@ const SECTIONS = Object.freeze([
 function defaultForm() {
   return {
     name: '', priceYuan: '', imageUrl: '', detailImageUrls: [], category: 'birthday',
-    desc: '', isRecommend: false,
+    desc: '', isRecommend: false, addonEnabled: false, addonPriceYuan: '',
     specConfig: {
       size: [{ name: '标准', priceYuan: '0' }],
       filling: [{ name: '无夹心', priceYuan: '' }],
@@ -48,7 +48,9 @@ function toForm(product) {
   Object.assign(form, {
     name: product.name || '', priceYuan, imageUrl: product.imageUrl || '',
     detailImageUrls: Array.isArray(product.detailImageUrls) ? product.detailImageUrls : [],
-    category: product.category || '', desc: product.desc || '', isRecommend: product.isRecommend === true
+    category: product.category || '', desc: product.desc || '', isRecommend: product.isRecommend === true,
+    addonEnabled: product.addonEnabled === true,
+    addonPriceYuan: Number.isSafeInteger(product.addonPriceCents) ? (product.addonPriceCents / 100).toFixed(2) : ''
   });
   const storedSpecConfig = product.specConfig && typeof product.specConfig === 'object' ? product.specConfig : {};
   SECTIONS.forEach(section => {
@@ -70,6 +72,8 @@ function toProduct(form) {
   if (priceCents === null) throw new Error('请输入有效的基础价格（最多两位小数）');
   if (priceCents > 10000000) throw new Error('基础价格不能超过 10 万元');
   if (!form.imageUrl) throw new Error('请上传一张商品主图');
+  const addonPriceCents = form.addonEnabled ? yuanToCents(form.addonPriceYuan) : null;
+  if (form.addonEnabled && (addonPriceCents === null || addonPriceCents >= priceCents)) throw new Error('加价购价格必须低于基础价格');
   const specConfig = {};
   SECTIONS.forEach(section => {
     const options = form.specConfig[section.key] || [];
@@ -86,7 +90,8 @@ function toProduct(form) {
       return { name, priceDeltaCents };
     });
   });
-  return { name, priceCents, imageUrl: form.imageUrl, detailImageUrls: form.detailImageUrls, category, desc, isRecommend: form.isRecommend, specConfig };
+  return { name, priceCents, imageUrl: form.imageUrl, detailImageUrls: form.detailImageUrls, category, desc, isRecommend: form.isRecommend,
+    addonEnabled: form.addonEnabled === true, addonPriceCents, specConfig };
 }
 
 function emptyEditor() {
@@ -145,7 +150,7 @@ Page({
     try {
       const capability = await staffService.getCapabilities();
       if (!this._active || sequence !== this._capabilitySequence) return;
-      if (!capability.canUseStaffWorkbench || capability.role !== 'admin') return this.revokeAndExit('运营工作台已不可用');
+      if (!capability.canUseStaffWorkbench || !['admin', 'super_admin'].includes(capability.role)) return this.revokeAndExit('运营工作台已不可用');
       this.setData({ capabilityState: 'success', authorized: true });
       if (this.data.goodsId) return this.loadProduct();
       this.setData({ loadState: 'success' });
@@ -213,10 +218,12 @@ Page({
 
   onFieldInput(e) {
     const field = e.currentTarget.dataset.field;
-    if (['name', 'priceYuan', 'category', 'desc'].includes(field)) this.markDirty({ ['form.' + field]: e.detail.value });
+    if (['name', 'priceYuan', 'category', 'desc', 'addonPriceYuan'].includes(field)) this.markDirty({ ['form.' + field]: e.detail.value });
   },
 
   onRecommendChange(e) { this.markDirty({ 'form.isRecommend': e.detail.value }); },
+
+  onAddonChange(e) { this.markDirty({ 'form.addonEnabled': e.detail.value }); },
 
   onSpecInput(e) {
     const { key, index, field } = e.currentTarget.dataset;
@@ -276,7 +283,7 @@ Page({
       // 选图期间权限可能发生变化，上传前再次确认。
       const capability = await staffService.getCapabilities();
       if (!this.canEdit() || sequence !== this._sequence) return;
-      if (!capability.canUseStaffWorkbench || capability.role !== 'admin') return this.revokeAndExit('运营工作台已不可用');
+      if (!capability.canUseStaffWorkbench || !['admin', 'super_admin'].includes(capability.role)) return this.revokeAndExit('运营工作台已不可用');
       const fileID = await storage.uploadImage(wx, 'product-images', filePath);
       if (!this.canEdit() || sequence !== this._sequence) return;
       if (slot === 'main') this.markDirty({ 'form.imageUrl': fileID });

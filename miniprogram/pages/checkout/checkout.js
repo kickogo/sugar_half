@@ -93,8 +93,9 @@ Page({
         items: selected, config, slots: Array.isArray(config.slots) ? config.slots : [], slotIndex: -1, loading: false,
         fulfillmentType: wantsDelivery && deliveryAvailable ? 'DELIVERY' : 'STORE_PICKUP',
         pickupConfirmationRequired: wantsDelivery && !deliveryAvailable,
-        route: null, quoting: false, subtotalText, totalText: subtotalText
+        route: null, quoting: false, subtotalText, totalText: subtotalText, addons: [], addonIndex: 0, selectedAddon: null
       });
+      this._baseSubtotalCents = subtotalCents;
       if (this.data.clubEnabled) return this.loadClub();
     }).catch(error => {
       if (!this._pageActive || loadSequence !== this._checkoutLoadSequence) return;
@@ -304,6 +305,7 @@ Page({
       fulfillmentType: this.data.fulfillmentType, scheduleSlot: { id: this.data.slots[this.data.slotIndex].id },
       storeConfigVersion: this.data.config.storeConfigVersion,
       ...(this.data.clubEnabled ? { club: { ...intent(this.data).club, expectedTotalCents:this.data.clubQuote.totalPriceCents } } : {}),
+      ...(this.data.selectedAddon ? { addon: this.data.selectedAddon } : {}),
       ...deliveryIntent
     }).then(async res => {
       if (!this._pageActive || submitSequence !== this._submitSequence) return;

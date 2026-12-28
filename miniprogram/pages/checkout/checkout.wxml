@@ -75,6 +75,9 @@
       <view class="title">商品</view>
       <view wx:for="{{items}}" wx:key="_id" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.price}}</text></view>
       <view class="row" wx:if="{{fulfillmentType === 'DELIVERY'}}"><text>配送费</text><text>{{route ? '¥' + route.deliveryFeeCents / 100 : '待计算'}}</text></view>
+      <picker wx:if="{{clubEnabled && addons.length}}" range="{{addons}}" range-key="name" value="{{addonIndex}}" disabled="{{submitting || clubLoading}}" bindchange="selectAddon">
+        <view class="row coupon-picker"><text>加价购</text><text class="coupon-choice">{{addons[addonIndex].name}}</text></view>
+      </picker>
       <block wx:if="{{clubEnabled}}">
         <view class="club-loading" wx:if="{{clubLoading}}">正在读取会员权益…</view>
         <block wx:else>

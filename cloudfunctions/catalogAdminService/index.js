@@ -22,7 +22,7 @@ function createHandler(database, options = {}) {
     if (!openid) throw new CatalogAdminError('UNAUTHENTICATED', '无法获取用户身份');
     const result = await database.collection('roles').where({ _openid: openid }).limit(2).get();
     const roles = result.data || [];
-    if (roles.length !== 1 || roles[0].role !== 'admin') {
+    if (roles.length !== 1 || !['admin', 'super_admin'].includes(roles[0].role)) {
       throw new CatalogAdminError('STAFF_FORBIDDEN', '此操作需要唯一管理员角色');
     }
   }

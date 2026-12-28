@@ -153,8 +153,8 @@ Page({
     return staffService.getCapabilities().then(capability => {
       if (!this._pageActive || sequence !== this._staffCapabilitySequence) return;
       this.setData({
-        canUseStaffWorkbench: capability.canUseStaffWorkbench === true && capability.role === 'admin',
-        operationsRoleLabel: capability.canUseStaffWorkbench && capability.role === 'admin' ? '管理员' : ''
+        canUseStaffWorkbench: capability.canUseStaffWorkbench === true && ['admin', 'super_admin'].includes(capability.role),
+        operationsRoleLabel: capability.canUseStaffWorkbench && capability.role === 'super_admin' ? '超级管理员' : (capability.canUseStaffWorkbench && capability.role === 'admin' ? '管理员' : '')
       });
     }).catch(() => {
       if (!this._pageActive || sequence !== this._staffCapabilitySequence) return;

@@ -9,10 +9,24 @@ const yuan = cents => (cents / 100).toFixed(2);
 const valid = n => Number.isSafeInteger(n) && n >= 0;
 
 function intent(data) {
-  const { cartItemIds, fulfillmentType, config, selectedAddressId, addressSource, address, benefitId, useBalance } = data;
+  const { cartItemIds, fulfillmentType, config, selectedAddressId, addressSource, address, benefitId, useBalance, selectedAddon } = data;
   return { cartItemIds, fulfillmentType,storeConfigVersion:config.storeConfigVersion,
     ...(fulfillmentType !== 'DELIVERY' ? {} : addressSource === 'saved' ? {addressId:selectedAddressId} : {address}),
-    club:{benefitId,useBalance} };
+    ...(selectedAddon ? { addon: selectedAddon } : {}), club:{benefitId,useBalance} };
+}
+
+const ADDON_KEYS = ['size', 'filling', 'card', 'candle', 'mention', 'packaging', 'cream'];
+function defaultSpec(specConfig) {
+  return Object.fromEntries(ADDON_KEYS.map(key => {
+    const option = Array.isArray(specConfig && specConfig[key]) ? specConfig[key][0] : null;
+    return [key, typeof option === 'string' ? option : option && option.name || ''];
+  }));
+}
+function addonPrice(addon) {
+  return addon.addonPriceCents + ['size', 'packaging', 'cream'].reduce((sum, key) => {
+    const option = addon.specConfig && addon.specConfig[key] && addon.specConfig[key][0];
+    return sum + (option && Number.isSafeInteger(option.priceDeltaCents) ? option.priceDeltaCents : 0);
+  }, 0);
 }
 
 async function availableCoupons(active) {
@@ -45,23 +59,36 @@ const methods = {
     const active = () => this._pageActive && visit === this._clubVisit;
     this._clubPrice = null;
     this.setData({clubLoading:true,clubPricing:false,clubError:'',clubQuote:null,
-      coupons:[],couponIndex:0,canUseBalance:false,balanceText:'0.00'});
+      coupons:[],couponIndex:0,canUseBalance:false,balanceText:'0.00',addons:[],addonIndex:0,selectedAddon:null});
     try {
-      const [member, coupons] = await Promise.all([club.summary(),availableCoupons(active)]);
+      const addonRequest = orders.listAddons().catch(() => null);
+      const [member, coupons, addonResult] = await Promise.all([club.summary(), availableCoupons(active), addonRequest]);
       if (!active()) return;
       if (!member.enabled || !valid(member.balanceCents)) throw new Error('会员信息暂不可用，请刷新');
       if (isInactive(member.memberStatus)) {
         coupons.splice(1);
         this.setData({useBalance:false});
       }
+      const serverAddons = addonResult && addonResult.result && addonResult.result.success && addonResult.result.data && Array.isArray(addonResult.result.data.items)
+        ? addonResult.result.data.items : [];
+      const addons = [{ goodsId:'', name:'不参加' }, ...serverAddons];
       const index = Math.max(0,coupons.findIndex(row => row.id === this.data.benefitId));
-      this.setData({clubLoading:false,coupons,couponIndex:index,benefitId:coupons[index].id,
+      this.setData({clubLoading:false,coupons,couponIndex:index,benefitId:coupons[index].id,addons,addonIndex:0,
         balanceText:yuan(member.balanceCents),canUseBalance:!isInactive(member.memberStatus) && member.balanceCents > 0,
         useBalance:this.data.useBalance && member.balanceCents > 0});
       return this.refreshPrice();
     } catch (error) {
       if (active()) this.setData({clubLoading:false,clubError:'未能读取会员权益，请重试'});
     }
+  },
+  selectAddon(e) {
+    if (this.data.submitting || this.data.clubLoading) return;
+    const index = Number(e.detail.value);
+    const addon = this.data.addons[index];
+    const selectedAddon = addon && addon.goodsId ? { goodsId:addon.goodsId, spec:defaultSpec(addon.specConfig), quantity:1 } : null;
+    const subtotalCents = (this._baseSubtotalCents || 0) + (selectedAddon ? addonPrice(addon) : 0);
+    this.setData({ addonIndex:index, selectedAddon, subtotalText:(subtotalCents / 100).toFixed(2) });
+    return this.refreshPrice();
   },
   selectCoupon(e) {
     if (this.data.submitting || this.data.clubLoading) return;

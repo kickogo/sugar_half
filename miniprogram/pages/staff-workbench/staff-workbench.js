@@ -8,6 +8,7 @@ const { listState, loadList, applyListChange } = require('./lists');
 
 const MODULE_ROUTES = Object.freeze({
   products: '/pages/product-management/product-management',
+  marketing: '/pages/marketing-management/marketing-management',
   content: '/pages/public-content-admin/public-content-admin',
   store: '/pages/store-settings/store-settings',
   admins: '/pages/admin-management/admin-management'
@@ -22,6 +23,7 @@ Page({
     modules: [
       { key: 'orders', name: '订单履约', icon: 'member-1' },
       { key: 'products', name: '商品管理', icon: 'cake' },
+      { key: 'marketing', name: '会员营销', icon: 'member-6' },
       { key: 'content', name: '内容管理', icon: 'member-7' },
       { key: 'store', name: '门店设置', icon: 'bakery' },
       { key: 'admins', name: '管理员', icon: 'member-4' }
@@ -95,7 +97,7 @@ Page({
     this.clearProtectedData({ capabilityState: 'loading', capabilityError: '' });
     return staffService.getCapabilities().then(capability => {
       if (!this._pageActive || sequence !== this._capabilitySequence) return;
-      if (!capability.canUseStaffWorkbench || capability.role !== 'admin') {
+      if (!capability.canUseStaffWorkbench || !['admin', 'super_admin'].includes(capability.role)) {
         this.revokeAndExit('运营工作台已不可用');
         return;
       }

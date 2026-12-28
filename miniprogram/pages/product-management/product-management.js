@@ -69,7 +69,7 @@ Page({
     try {
       const capability = await staffService.getCapabilities();
       if (!this._active || sequence !== this._capabilitySequence) return;
-      if (!capability.canUseStaffWorkbench || capability.role !== 'admin') return this.revokeAndExit('运营工作台已不可用');
+      if (!capability.canUseStaffWorkbench || !['admin', 'super_admin'].includes(capability.role)) return this.revokeAndExit('运营工作台已不可用');
       this.setData({ capabilityState: 'success', authorized: true });
       return this.loadProducts(true);
     } catch (error) {

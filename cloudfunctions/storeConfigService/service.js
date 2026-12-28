@@ -22,7 +22,7 @@ function createService({ db, getOpenId, now = () => Date.now() }) {
     const openid = getOpenId();
     if (!openid) throw core.businessError('UNAUTHORIZED', '无法识别当前用户');
     const result = await source.collection('roles').where({ _openid: openid }).limit(2).get();
-    if (result.data.length !== 1 || result.data[0].role !== 'admin') throw core.businessError('FORBIDDEN', '仅管理员可执行此操作');
+    if (result.data.length !== 1 || !['admin', 'super_admin'].includes(result.data[0].role)) throw core.businessError('FORBIDDEN', '仅管理员可执行此操作');
     return openid;
   }
   async function read(source = db) {

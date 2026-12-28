@@ -13,6 +13,16 @@
   <block wx:elif="{{authorized && loadState === 'success'}}">
     <view class="notice">{{goodsId ? '保存后，商品将保持当前的上下架状态。' : '新商品默认下架。保存后可在商品列表中上架。'}}</view>
     <view class="ops-card">
+      <view class="switch-row">
+        <text>启用加价购</text><switch checked="{{form.addonEnabled}}" disabled="{{submitting}}" bindchange="onAddonChange" color="#ad304c" />
+      </view>
+      <view wx:if="{{form.addonEnabled}}" class="column">
+        <text class="label">加价购价格（元）</text>
+        <input class="ops-input" value="{{form.addonPriceYuan}}" disabled="{{submitting}}" type="digit" data-field="addonPriceYuan"
+          bindinput="onFieldInput" placeholder="低于基础价格" aria-label="加价购价格" />
+      </view>
+    </view>
+    <view class="ops-card">
       <text class="ops-title">基本信息</text>
       <text class="label">商品名称</text>
       <input class="ops-input" value="{{form.name}}" maxlength="60" disabled="{{submitting}}" data-field="name"

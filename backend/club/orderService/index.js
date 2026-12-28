@@ -27,6 +27,7 @@ const {
   validStoreCoordinates
 } = require('./core');
 const { pricedOrderItem } = require('./pricing');
+const { isAddonProduct, pricedAddonItem, publicAddon, validateAddonSelection } = require('./addon');
 const { hash, log } = require('./observability');
 const { createPaymentService } = require('./payment/service');
 const { createRefundService } = require('./refund/service');
@@ -178,7 +179,7 @@ async function ownedSavedAddress(addressId, openid, source = db) {
   return { id, version: saved.version, address: normalizeAddress(saved) };
 }
 
-async function buildItems(source, openid, cartItemIds) {
+async function buildItems(source, openid, cartItemIds, addonSelection = null) {
   // PostgreSQL 每次事务操作都会重放前序请求。批量读取后按用户选取顺序还原明细。
   const rows = await source.collection('cart').where({ _openid: openid, _id: command.in(cartItemIds) })
     .limit(cartItemIds.length).get();
@@ -188,12 +189,24 @@ async function buildItems(source, openid, cartItemIds) {
   const products = await source.collection('goods').where({ _id: command.in(goodsIds), status: 1 })
     .limit(goodsIds.length).get();
   const catalog = new Map(products.data.map(goods => [goods._id, goods]));
-  return cartItemIds.map(cartItemId => {
+  const items = cartItemIds.map(cartItemId => {
     const cart = carts.get(cartItemId);
     const goods = catalog.get(cart.goodsId);
     if (!goods) throw new BusinessError('GOODS_OFF_SHELF', '商品已下架或不存在');
     return { cartItemId, ...pricedOrderItem(goods, cart.spec || cart.specText, cart.quantity) };
   });
+  const addon = validateAddonSelection(addonSelection);
+  if (addon) {
+    const goods = await document('goods', addon.goodsId, source);
+    if (!isAddonProduct(goods)) throw new BusinessError('ADDON_UNAVAILABLE', '加价购商品不可用');
+    items.push({ cartItemId: null, ...pricedAddonItem(goods, addon.spec, addon.quantity) });
+  }
+  return items;
+}
+
+async function listAddons() {
+  const result = await db.collection('goods').where({ status: 1, addonEnabled: true }).limit(20).get();
+  return { items: result.data.filter(isAddonProduct).map(publicAddon), maxPerOrder: 1 };
 }
 
 function validateCartIds(value) {
@@ -263,7 +276,7 @@ async function createOrder(event, openid) {
       }
       finalAddress = currentAddress.address;
     }
-    const items = await buildItems(transaction, openid, cartItemIds);
+    const items = await buildItems(transaction, openid, cartItemIds, event.addon);
     const subtotalCents = items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
     const deliveryFeeCents = route ? route.deliveryFeeCents : 0;
     const club = enabled ? await checkout(transaction, {
@@ -486,7 +499,11 @@ exports.main = async event => {
       const address = normalizeAddress(event.address);
       const config = await loadStoreConfig(db);
       data = { route: await quoteRoute(address, config), storeConfigVersion: config.version, capabilities: publicCapabilities(process.env, config) };
-    } else if (action === 'create' || action === 'club.quote') data = await createOrder(event, openid);
+    } else if (action === 'club.addons') {
+      if (process.env.MP_CLUB_ENABLED !== 'true') throw new BusinessError('CLUB_DISABLED', '会员营销暂未开放');
+      data = await listAddons();
+    }
+    else if (action === 'create' || action === 'club.quote') data = await createOrder(event, openid);
     else if (action === 'payment.create') data = await startPayment(event, openid);
     else if (action === 'payment.query') data = await paymentService.queryPayment(event, openid);
     else if (action === 'refund.request') data = await refundService.requestRefund(event, openid);

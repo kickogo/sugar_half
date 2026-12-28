@@ -1,6 +1,6 @@
 'use strict';
 
-const STAFF_ROLES = Object.freeze(['admin']);
+const STAFF_ROLES = Object.freeze(['admin', 'super_admin']);
 const STAFF_ORDER_STATUSES = Object.freeze([
   'PENDING_PAY', 'PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING', 'FINISHED', 'CANCELLED'
 ]);

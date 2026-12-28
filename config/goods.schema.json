@@ -3,6 +3,8 @@
   "collectionName": "goods",
   "description": "商品表；商品内容由管理员服务维护",
   "fields": [
+    { "fieldPath": "addonEnabled", "type": "boolean", "description": "addon campaign enabled", "required": true },
+    { "fieldPath": "addonPriceCents", "type": "number", "description": "addon price in cents", "required": false },
     { "fieldPath": "_id", "type": "string", "description": "商品 ID", "required": true },
     { "fieldPath": "name", "type": "string", "description": "商品名称", "required": true },
     { "fieldPath": "price", "type": "number", "description": "基础价格（元，兼容投影）", "required": true },

@@ -12,7 +12,7 @@ function product(overrides = {}) {
     name: 'Berry cake', priceCents: 12800,
     imageUrl: 'cloud://test-env.bucket-id/product-images/2026-09-06/main.jpg',
     detailImageUrls: ['cloud://test-env.bucket-id/product-images/2026-09-06/detail.png'],
-    category: 'birthday', desc: 'Fresh cake', isRecommend: false,
+    category: 'birthday', desc: 'Fresh cake', isRecommend: false, addonEnabled: false, addonPriceCents: null,
     specConfig: {
       size: [{ name: 'small', priceDeltaCents: 0 }], filling: ['berry'], card: ['none'], candle: ['none'],
       mention: ['none'], packaging: [{ name: 'standard', priceDeltaCents: 0 }], cream: [{ name: 'standard', priceDeltaCents: 0 }]

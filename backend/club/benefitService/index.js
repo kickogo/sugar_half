@@ -19,7 +19,7 @@ async function currentUser(openid, source = db) {
 async function isAdmin(openid, source = db) {
   const result = await source.collection('roles').where({ _openid: openid }).limit(2).get();
   const rows = result.data || [];
-  return rows.length === 1 && rows[0].role === 'admin';
+  return rows.length === 1 && ['admin', 'super_admin'].includes(rows[0].role);
 }
 
 async function listStore(event = {}) {

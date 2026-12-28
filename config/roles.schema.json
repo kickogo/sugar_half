@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0", "collectionName": "roles", "description": "受保护角色集合；禁止客户端直接写入",
   "fields": [
     { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "_openid", "type": "string", "required": true },
-    { "fieldPath": "role", "type": "string", "required": true, "enum": ["customer", "admin"] }, { "fieldPath": "displayName", "type": "string", "required": false }, { "fieldPath": "source", "type": "string", "required": true },
+    { "fieldPath": "role", "type": "string", "required": true, "enum": ["customer", "admin", "super_admin"] }, { "fieldPath": "displayName", "type": "string", "required": false }, { "fieldPath": "source", "type": "string", "required": true },
     { "fieldPath": "version", "type": "number", "required": true }, { "fieldPath": "createdAt", "type": "number", "required": true },
     { "fieldPath": "updatedAt", "type": "number", "required": true }
   ],

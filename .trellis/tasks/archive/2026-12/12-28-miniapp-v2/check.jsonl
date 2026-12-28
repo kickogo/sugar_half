@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/frontend/directory-structure.md", "reason": "目录和服务边界"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "页面状态与异步刷新"}
+{"file": ".trellis/spec/frontend/order-page-guidelines.md", "reason": "结算与订单约束"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "回归验证"}

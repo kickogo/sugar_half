@@ -6,7 +6,7 @@
 
 ```text
 miniprogram/pages/<page>/
-├── <page>.js    # 状态、生命周期、事件、云函数调用
+├── <page>.js    # 状态、生命周期、事件
 ├── <page>.json  # 页面组件和窗口配置
 ├── <page>.wxml  # 结构和数据绑定
 └── <page>.wxss  # 页面样式
@@ -23,7 +23,13 @@ miniprogram/pages/<page>/
 
 ## 新功能边界
 
-- 独立用户流程使用新页面，不继续扩大 `cart.js` 这类已超过 400 行的页面。
+- 独立用户流程使用新页面。单页专属的格式化与分页逻辑可以拆入同目录模块。
 - 同一结构在两个以上页面重复时评估抽成组件。
 - 数据访问通过明确的页面方法或服务封装完成，不在 WXML 表达式中实现业务规则。
-- 路径使用以 `/` 开头的小程序绝对路径，如 `/pages/cart/cart`、`/image/goods/商品_01.png`。
+- 路径使用以 `/` 开头的小程序绝对路径，如 `/pages/cart/cart`、`/image/goods/商品_01.jpg`。
+
+## 云调用与图片兼容
+
+- `app.js` 从 `services/cloud.js` 读取环境。页面通过业务服务发起调用，服务传入逻辑名，由 `callCloud` 添加一次 `mp_` 前缀。新增函数时同步更新白名单和 `test/cloud-client.test.js`。
+- 保留业务层的错误与请求 ID 处理。云调用失败时禁止自动切旧环境或重放写入。
+- 原图在 `ui_design_image/originals/`。展示历史商品图片时用 `utils/product-image.wxs` 映射已迁移的本地路径，保留线上 URL 和原始业务字段。

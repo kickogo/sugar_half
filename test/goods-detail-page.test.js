@@ -70,7 +70,7 @@ test('detail buy now reuses syncCart and checkout cart item id', async () => {
     quantity: 2, canPurchase: true
   });
   assert.equal(await page.onBuyNow(), true);
-  assert.deepEqual(calls, [{ name: 'syncCart', data: { items: [{ goodsId: 'goods-1', spec: page.data.selectedSpec, quantity: 2 }] } }]);
+  assert.deepEqual(calls, [{ name: 'mp_syncCart', data: { items: [{ goodsId: 'goods-1', spec: page.data.selectedSpec, quantity: 2 }] } }]);
   assert.equal(navigations[0].url, '/pages/checkout/checkout?ids=cart%2F1');
   assert.equal(page.data.submittingAction, '');
 });
@@ -82,7 +82,7 @@ test('detail freezes the submitted selection while resolving a legacy cart id', 
   const page = loadPage({
     cloud: { callFunction(options) {
       calls.push(options);
-      if (options.name === 'syncCart') return sync.promise;
+      if (options.name === 'mp_syncCart') return sync.promise;
       return Promise.resolve({ result: { success: true, data: [{ _id: 'legacy-1', goodsId: 'goods-1', specData: calls[0].data.items[0].spec }] } });
     } },
     navigateTo: options => navigations.push(options), showToast() {}
@@ -104,7 +104,7 @@ test('detail freezes the submitted selection while resolving a legacy cart id', 
   sync.resolve({ result: { success: true } });
 
   assert.equal(await pending, true);
-  assert.deepEqual(calls.map(call => call.name), ['syncCart', 'getCartList']);
+  assert.deepEqual(calls.map(call => call.name), ['mp_syncCart', 'mp_getCartList']);
   assert.equal(navigations[0].url, '/pages/checkout/checkout?ids=legacy-1');
 });
 

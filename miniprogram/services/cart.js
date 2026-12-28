@@ -1,4 +1,5 @@
 'use strict';
+const { callCloud } = require('./cloud');
 
 const { isSameSpec, SPEC_KEYS, formatSpecLines } = require('../utils/goods-spec');
 
@@ -35,7 +36,7 @@ function subtotalCents(items) {
 }
 
 function list(client = wx) {
-  return client.cloud.callFunction({ name: 'getCartList', data: {} });
+  return callCloud(client, 'getCartList', {});
 }
 
 function rows(response) {
@@ -80,12 +81,12 @@ function loadItems(client = wx) {
 }
 
 function loadRecommendations(client = wx) {
-  return client.cloud.callFunction({ name: 'getRecommendGoods' })
+  return callCloud(client, 'getRecommendGoods')
     .then(response => withImages(rows(response), client));
 }
 
 async function sync(data, client = wx) {
-  const response = await client.cloud.callFunction({ name: 'syncCart', data });
+  const response = await callCloud(client, 'syncCart', data);
   const result = response && response.result;
   if (!result || result.success !== true) {
     const error = new Error(result && result.errMsg || '购物车更新失败');

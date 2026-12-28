@@ -32,7 +32,7 @@ test('cart refreshes onShow and keeps a valid cart visible when recommendations 
     cloud: {
       callFunction({ name }) {
         calls.push(name);
-        if (name === 'getCartList') {
+        if (name === 'mp_getCartList') {
           return Promise.resolve({
             result: {
               success: true,
@@ -60,7 +60,7 @@ test('cart refreshes onShow and keeps a valid cart visible when recommendations 
   delete global.wx;
 
   assert.equal(page.onLoad, undefined, 'first entry must not issue an onLoad/onShow duplicate refresh');
-  assert.deepEqual(calls, ['getCartList', 'getRecommendGoods']);
+  assert.deepEqual(calls, ['mp_getCartList', 'mp_getRecommendGoods']);
   assert.equal(page.data.cartItems.length, 1);
   assert.equal(page.data.cartItems[0].coreSpec, '6寸 · 草莓');
   assert.equal(page.data.cartItems[0].displayUrl, '/images/cake.png');
@@ -73,7 +73,7 @@ test('cart rejects a malformed getCartList envelope instead of presenting it as 
   const wxMock = {
     cloud: {
       callFunction({ name }) {
-        if (name === 'getCartList') return Promise.resolve({ result: { success: true, data: null } });
+        if (name === 'mp_getCartList') return Promise.resolve({ result: { success: true, data: null } });
         return Promise.resolve({ result: { success: true, data: [] } });
       }
     }
@@ -94,7 +94,7 @@ test('cart resolves cloud images and discards an older refresh that finishes las
   const wxMock = {
     cloud: {
       callFunction({ name }) {
-        if (name === 'getCartList') {
+        if (name === 'mp_getCartList') {
           return new Promise(resolve => cartResponses.push(resolve));
         }
         return Promise.resolve({ result: { success: true, data: [] } });
@@ -145,7 +145,7 @@ test('scores store and redeemed benefits remain visible when only score balance 
   const wxMock = {
     cloud: {
       callFunction({ name, data }) {
-        if (name === 'getUserInfo') return Promise.reject(new Error('getUserInfo unavailable'));
+        if (name === 'mp_getUserInfo') return Promise.reject(new Error('getUserInfo unavailable'));
         if (data.action === 'listStore') {
           return Promise.resolve({
             result: {
@@ -188,7 +188,7 @@ test('scores reports a listBenefits contract failure without hiding the store', 
   const wxMock = {
     cloud: {
       callFunction({ name, data }) {
-        if (name === 'getUserInfo') return Promise.resolve({ result: { success: true, data: { scores: 80 } } });
+        if (name === 'mp_getUserInfo') return Promise.resolve({ result: { success: true, data: { scores: 80 } } });
         if (data.action === 'listStore') {
           return Promise.resolve({ result: { success: true, data: { items: [{ _id: 'store-1', title: '券', requiredScores: 50 }], hasMore: false } } });
         }
@@ -218,7 +218,7 @@ test('scores maps known rewards to the packaged points mall artwork', async () =
   const wxMock = {
     cloud: {
       callFunction({ name, data }) {
-        if (name === 'getUserInfo') return Promise.resolve({ result: { success: true, data: { scores: 9999 } } });
+        if (name === 'mp_getUserInfo') return Promise.resolve({ result: { success: true, data: { scores: 9999 } } });
         if (data.action === 'listStore') {
           return Promise.resolve({
             result: {

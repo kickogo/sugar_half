@@ -14,13 +14,11 @@
 ### 2. Signatures
 
 ```js
-wx.cloud.callFunction({
-  name: 'syncCart',
-  data: { items: [{ goodsId, spec, quantity: 1 }] }
-})
-// => { result: { success: true, data: { cartItemId: string } } }
+const cart = require('../../services/cart')
+await cart.sync({ items: [{ goodsId, spec, quantity: 1 }] })
+// => { success: true, data: { cartItemId: string } }
 
-wx.cloud.callFunction({ name: 'getCartList', data: {} })
+await cart.list()
 // => { result: { success: true, data: Array<CartItem> } }
 ```
 
@@ -36,10 +34,9 @@ wx.cloud.callFunction({ name: 'getCartList', data: {} })
 - 为兼容尚未部署返回 ID 的旧版 `syncCart`，写入成功但缺少 ID 时只读调用 `getCartList`，按 `goodsId + specData` 精确匹配唯一记录；不得再次调用 `syncCart` 创建重复项。
 - `orderMode` 仅允许 `pickup` 或 `delivery`，切换时同步本地存储。
 
-运行环境契约：
+购物车的数量范围为 1 到 99。写入未完成或结果未确认时禁止结算。单独刷新推荐列表需保留购物车选择。旧规格字符串只有在七项齐全时才用于精确匹配。
 
-- `cloudfunctions/syncCart/package.json` 必须声明 `wx-server-sdk`。
-- 部署必须选择“上传并部署：云端安装依赖”；页面不得把函数启动错误伪装成加购成功。
+本地旧后端的 `cloudfunctions/syncCart/package.json` 仍须声明 `wx-server-sdk`。新环境的 `mp_syncCart` 使用相同客户端请求，远端响应与数据模型需单独验收。
 
 ### 4. Validation & Error Matrix
 

@@ -1,4 +1,5 @@
 'use strict';
+const { callCloud } = require('./cloud');
 
 const MESSAGES = {
   UNAUTHENTICATED: '登录状态已失效，请重新进入',
@@ -11,7 +12,7 @@ const MESSAGES = {
 
 function serviceError(code, fallback) { const error = new Error(MESSAGES[code] || fallback || '商品管理服务暂时不可用'); error.code = code; return error; }
 function call(data) {
-  return wx.cloud.callFunction({ name: 'catalogAdminService', data }).then(response => {
+  return callCloud(wx, 'catalogAdminService', data).then(response => {
     const result = response && response.result;
     if (!result || result.success !== true) throw serviceError(result && result.code, result && result.errMsg);
     return result.data;

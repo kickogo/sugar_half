@@ -127,7 +127,7 @@ test('goods page refreshes its store header from the public store configuration'
   const page = loadPage('miniprogram/pages/goods/goods.js', {
     getStorageSync() { return ''; },
     cloud: { callFunction({ name }) {
-      if (name === 'storeConfigService') return Promise.resolve({ result: { success: true, data: { config: {
+      if (name === 'mp_storeConfigService') return Promise.resolve({ result: { success: true, data: { config: {
         version: 2, name: '甜序测试店', businessHours: { open: '10:00', close: '20:30' }
       } } } });
       return Promise.resolve(goodsResult('goods'));
@@ -199,7 +199,7 @@ test('homepage refreshes its cart quantity hint from the existing cart query', a
 
   await page.onShow();
 
-  assert.deepEqual(calls, [{ name: 'getCartList', data: {} }]);
+  assert.deepEqual(calls, [{ name: 'mp_getCartList', data: {} }]);
   assert.equal(page.data.cartCount, 5);
   delete global.wx;
 });
@@ -222,7 +222,7 @@ test('adding a selected specification syncs the trusted cart payload', async () 
 
   assert.equal(submitted, true);
   assert.deepEqual(calls, [{
-    name: 'syncCart',
+    name: 'mp_syncCart',
     data: { items: [{ goodsId: 'goods-1', spec: selectedSpec, quantity: 1 }] }
   }]);
   assert.equal(toasts[0].title, '已加入购物车');
@@ -261,7 +261,7 @@ test('buy now resolves the cart id from a legacy successful sync response withou
     cloud: {
       callFunction(options) {
         calls.push(options);
-        if (options.name === 'syncCart') {
+        if (options.name === 'mp_syncCart') {
           return Promise.resolve({ result: { success: true } });
         }
         return Promise.resolve({
@@ -285,8 +285,8 @@ test('buy now resolves the cart id from a legacy successful sync response withou
   const submitted = await page.onBuyNow();
 
   assert.equal(submitted, true);
-  assert.deepEqual(calls.map(call => call.name), ['syncCart', 'getCartList']);
-  assert.equal(calls.filter(call => call.name === 'syncCart').length, 1);
+  assert.deepEqual(calls.map(call => call.name), ['mp_syncCart', 'mp_getCartList']);
+  assert.equal(calls.filter(call => call.name === 'mp_syncCart').length, 1);
   assert.equal(navigations[0].url, '/pages/checkout/checkout?ids=legacy-cart-1');
   assert.equal(page.data.showSpecPopup, false);
   assert.equal(page.data.submittingAction, '');
@@ -313,7 +313,7 @@ test('a cloud function deployment failure is surfaced without a legacy read fall
   const submitted = await page.onBuyNow();
 
   assert.equal(submitted, false);
-  assert.deepEqual(calls.map(call => call.name), ['syncCart']);
+  assert.deepEqual(calls.map(call => call.name), ['mp_syncCart']);
   assert.equal(navigations.length, 0);
   assert.equal(toasts[0].title, deploymentError.message);
   assert.equal(page.data.submittingAction, '');

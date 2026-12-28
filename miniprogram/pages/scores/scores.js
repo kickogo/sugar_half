@@ -1,4 +1,5 @@
 'use strict';
+const benefitService = require('../../services/benefits');
 
 const ERROR_TEXT = '加载失败，请稍后重试';
 const STATUS_TEXT = {
@@ -106,14 +107,7 @@ Page({
       : Promise.resolve();
 
     try {
-      const response = await wx.cloud.callFunction({
-        name: 'benefitService',
-        data: {
-          action: 'listStore',
-          cursor: reset ? undefined : this.data.nextCursor,
-          pageSize: 20
-        }
-      });
+      const response = await benefitService.listStore(reset ? undefined : this.data.nextCursor);
       const result = response && response.result;
       const payload = readListPayload(result);
       if (!payload) throw Object.assign(new Error(ERROR_TEXT), { code: result && result.code });
@@ -138,7 +132,7 @@ Page({
   async loadUserScores() {
     this.setData({ scoresLoading: true, scoresError: '', userScores: null });
     try {
-      const response = await wx.cloud.callFunction({ name: 'getUserInfo', data: {} });
+      const response = await benefitService.balance();
       const result = response && response.result;
       if (!result || !result.success || !result.data || !Number.isFinite(Number(result.data.scores))) {
         throw new Error('invalid getUserInfo response');
@@ -160,14 +154,7 @@ Page({
       ? { benefitsLoading: true, benefitsLoadingMore: false, benefitsError: '', benefits: [], benefitsCursor: null, benefitsHasMore: true }
       : { benefitsLoadingMore: true, benefitsError: '' });
     try {
-      const response = await wx.cloud.callFunction({
-        name: 'benefitService',
-        data: {
-          action: 'listBenefits',
-          cursor: reset ? undefined : this.data.benefitsCursor,
-          pageSize: 20
-        }
-      });
+      const response = await benefitService.listBenefits(reset ? undefined : this.data.benefitsCursor);
       const result = response && response.result;
       const payload = readListPayload(result);
       if (!payload) throw Object.assign(new Error(ERROR_TEXT), { code: result && result.code });
@@ -211,10 +198,7 @@ Page({
         this.setData({ redeeming: true });
         wx.showLoading({ title: '兑换中' });
         try {
-          const response = await wx.cloud.callFunction({
-            name: 'benefitService',
-            data: { action: 'redeem', scoreItemId: item._id, requestId }
-          });
+          const response = await benefitService.redeem(item._id, requestId);
           const result = response && response.result;
           const data = result && result.data;
           if (!result || !result.success || !data || typeof data.benefitCode !== 'string') {

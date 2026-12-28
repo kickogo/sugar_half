@@ -1,3 +1,4 @@
+const orderService = require('../../services/orders');
 const payment = require('../../services/payment');
 const refundService = require('../../services/refund');
 
@@ -35,7 +36,7 @@ Page({
     const loadSequence = (this._detailLoadSequence || 0) + 1;
     this._detailLoadSequence = loadSequence;
     this.setData({ loading: true, error: '' });
-    wx.cloud.callFunction({ name: 'orderService', data: { action: 'detail', orderId: this.data.orderId } }).then(res => {
+    orderService.detail(this.data.orderId).then(res => {
       if (!this._pageActive || loadSequence !== this._detailLoadSequence) return;
       this._detailLoadPending = false;
       const result = res && res.result;
@@ -119,7 +120,7 @@ Page({
     const operationSequence = (this._operationSequence || 0) + 1;
     this._operationSequence = operationSequence;
     this.setData({ operating: true });
-    wx.cloud.callFunction({ name: 'orderService', data: { action: 'operate', orderId: this.data.orderId, orderAction, eventId: events[key] } }).then(res => {
+    orderService.operate(this.data.orderId, orderAction, events[key]).then(res => {
       if (!this._pageActive || operationSequence !== this._operationSequence) return;
       const result = res && res.result;
       if (!result || !result.success) throw new Error(result && result.errMsg || '订单操作失败');

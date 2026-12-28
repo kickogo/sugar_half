@@ -1,4 +1,5 @@
 'use strict';
+const { callCloud } = require('./cloud');
 
 const ERROR_MESSAGES = Object.freeze({
   STAFF_FORBIDDEN: '你没有运营工作台权限',
@@ -41,7 +42,7 @@ function call(client, data) {
   if (!runtime || !runtime.cloud || typeof runtime.cloud.callFunction !== 'function') {
     return Promise.reject(serviceError('STAFF_SERVICE_ERROR'));
   }
-  return runtime.cloud.callFunction({ name: 'orderService', data }).then(response => {
+  return callCloud(runtime, 'orderService', data).then(response => {
     const result = response && response.result;
     if (!result || result.success !== true) {
       const code = result && typeof result.code === 'string' ? result.code : 'STAFF_SERVICE_ERROR';

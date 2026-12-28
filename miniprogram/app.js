@@ -1,8 +1,9 @@
 // app.js
+const { ENV_ID } = require('./services/cloud');
 App({
   onLaunch: function () {
     this.globalData = {
-      env: "cloud1-d7gxxh0mz559ebcb3",
+      env: ENV_ID,
     };
     if (!wx.cloud) {
       console.error("请使用 2.2.3 或以上的基础库以使用云能力");

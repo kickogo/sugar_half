@@ -1,4 +1,5 @@
 'use strict';
+const { callCloud } = require('./cloud');
 
 const MESSAGES = Object.freeze({
   UNAUTHORIZED: '无法识别当前用户', FORBIDDEN: '仅管理员可维护公示内容',
@@ -11,7 +12,7 @@ function object(value) { return Boolean(value) && typeof value === 'object' && !
 function call(action, data = {}, client) {
   const runtime = client || wx;
   if (!runtime || !runtime.cloud) return Promise.reject(error('SERVICE_ERROR'));
-  return runtime.cloud.callFunction({ name: 'publicContentService', data: { action, ...data } }).then(response => {
+  return callCloud(runtime, 'publicContentService', { action, ...data }).then(response => {
     const result = response && response.result;
     if (!result || result.success !== true) throw error(result && result.code || 'SERVICE_ERROR', result && result.errMsg);
     if (!object(result.data)) throw error('RESPONSE_INVALID');

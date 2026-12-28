@@ -1,4 +1,5 @@
 'use strict';
+const catalog = require('../../services/catalog');
 const cart = require('../../services/cart');
 
 const {
@@ -38,7 +39,7 @@ Page({
     const sequence = ++this._sequence;
     this._submitSequence += 1;
     this.setData({ loading: true, loadError: '', unavailable: false, submittingAction: '' });
-    return wx.cloud.callFunction({ name: 'getGoodsDetail', data: { goodsId: this.data.goodsId } }).then(response => {
+    return catalog.detail(this.data.goodsId).then(response => {
       if (!this._active || sequence !== this._sequence) return;
       const result = resultOf(response);
       const product = result && result.data && result.data.product;

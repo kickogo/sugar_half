@@ -1,3 +1,4 @@
+const catalog = require('../../services/catalog');
 const cart = require('../../services/cart');
 // pages/goods/goods.js
 
@@ -115,14 +116,10 @@ Page({
     this.setData(append
       ? { loadingMore: true, loadError: '' }
       : { loading: true, loadingMore: false, loadError: '', filteredGoods: [], nextCursor: null, hasMore: true });
-    return wx.cloud.callFunction({
-      name: 'getGoodsList',
-      data: {
-        category: this.data.activeCategory === 'all' ? undefined : this.data.activeCategory,
-        keyword: String(this.data.searchText || '').trim(),
-        cursor: append ? this.data.nextCursor : undefined,
-        pageSize: 20
-      }
+    return catalog.list({
+      category: this.data.activeCategory === 'all' ? undefined : this.data.activeCategory,
+      keyword: String(this.data.searchText || '').trim(),
+      cursor: append ? this.data.nextCursor : undefined
     })
       .then(res => {
         if (version !== this.requestVersion) return;

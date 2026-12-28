@@ -21,11 +21,11 @@ function mount(write = () => new Promise(() => {})) {
     cloud: {
       callFunction(options) {
         calls.push({ name: options.name, data: options.data });
-        if (options.name === 'syncCart') return write();
-        if (!['getCartList', 'getRecommendGoods'].includes(options.name)) {
+        if (options.name === 'mp_syncCart') return write();
+        if (!['mp_getCartList', 'mp_getRecommendGoods'].includes(options.name)) {
           throw new Error('未模拟的接口 ' + options.name);
         }
-        const data = options.name === 'getCartList' ? [{ ...item, checked: false }] : [];
+        const data = options.name === 'mp_getCartList' ? [{ ...item, checked: false }] : [];
         return Promise.resolve({ result: { success: true, data } });
       }
     },
@@ -53,7 +53,7 @@ test('单独重试推荐不清除购物车勾选和金额', async () => {
   await page.retryRecommend();
   assert.deepEqual({
     calls: calls.map(call => call.name), selected: page.data.selectedCount, total: page.data.totalPrice
-  }, { calls: ['getRecommendGoods'], selected: 1, total: '65.00' });
+  }, { calls: ['mp_getRecommendGoods'], selected: 1, total: '65.00' });
 });
 
 test('推荐商品连续点两次确认，在首次请求完成前只允许一次加购', () => {
@@ -68,7 +68,7 @@ test('推荐商品连续点两次确认，在首次请求完成前只允许一�
   });
   page.onConfirmSpecEdit();
   page.onConfirmSpecEdit();
-  assert.equal(calls.filter(call => call.name === 'syncCart').length, 1);
+  assert.equal(calls.filter(call => call.name === 'mp_syncCart').length, 1);
 });
 
 test('购物车从 98 连点两次加号不超过 99，写入未完成时不跳转结算', () => {
@@ -80,7 +80,7 @@ test('购物车从 98 连点两次加号不超过 99，写入未完成时不跳�
   page.increase(event);
   page.goToCheckout();
   assert.deepEqual({
-    writes: calls.filter(c => c.name === 'syncCart').map(c => c.data.items[0].quantity),
+    writes: calls.filter(c => c.name === 'mp_syncCart').map(c => c.data.items[0].quantity),
     displayed: page.data.cartItems[0].quantity,
     navigations: routes.length
   }, { writes: [99], displayed: 99, navigations: 0 });
@@ -140,7 +140,7 @@ test('写入期间切回页面，等写入结束再刷新一次购物车', async
   assert.equal(calls.length, 2);
   resolve({ result: { success: true } });
   await pending;
-  assert.deepEqual(calls.map(c => c.name), ['syncCart', 'getRecommendGoods', 'getCartList']);
+  assert.deepEqual(calls.map(c => c.name), ['mp_syncCart', 'mp_getRecommendGoods', 'mp_getCartList']);
   assert.equal(page.data.saving, false);
   assert.equal(page.data.selectedCount, 0);
 });
@@ -176,7 +176,7 @@ test('旧版缺少加购 ID 时仅补查一次，缺失或匹配多条不能带�
   let count = 0;
   let data = [row];
   const client = { cloud: { callFunction({ name }) {
-    assert.equal(name, 'getCartList');
+    assert.equal(name, 'mp_getCartList');
     count++;
     return Promise.resolve({ result: { success: true, data } });
   } } };

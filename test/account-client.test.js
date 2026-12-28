@@ -11,7 +11,7 @@ function clientWithResult(result) {
 
 test('account client sends only action payloads and validates profile projection', async () => {
   const client = clientWithResult(request => {
-    assert.deepEqual(request, { name: 'accountService', data: { action: 'getProfile' } });
+    assert.deepEqual(request, { name: 'mp_accountService', data: { action: 'getProfile' } });
     return { success: true, data: { profile: { nickName: '用户', avatarUrl: '', memberStatus: 'NONE', scores: 0 } } };
   });
   assert.equal((await account.getProfile({ client })).nickName, '用户');

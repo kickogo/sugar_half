@@ -1,4 +1,5 @@
 'use strict';
+const { callCloud } = require('./cloud');
 
 const MESSAGES = Object.freeze({
   UNAUTHENTICATED: '无法获取当前用户信息，请稍后重试',
@@ -54,7 +55,7 @@ function call(action, data = {}, client) {
   if (!runtime || !runtime.cloud || typeof runtime.cloud.callFunction !== 'function') {
     return Promise.reject(serviceError('INTERNAL_ERROR'));
   }
-  return runtime.cloud.callFunction({ name: 'accountService', data: { ...data, action } }).then(response => {
+  return callCloud(runtime, 'accountService', { ...data, action }).then(response => {
     const result = response && response.result;
     if (!result || result.success !== true) throw serviceError(result && result.code);
     if (!isObject(result.data)) throw serviceError('RESPONSE_INVALID');

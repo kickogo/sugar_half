@@ -1,3 +1,4 @@
+const orderService = require('../../services/orders');
 const cart = require('../../services/cart');
 const payment = require('../../services/payment');
 const addressService = require('../../services/address');
@@ -48,7 +49,7 @@ Page({
     const cartItemIds = this.data.cartItemIds;
     Promise.all([
       cart.list(),
-      wx.cloud.callFunction({ name: 'orderService', data: { action: 'getConfig' } })
+      orderService.getConfig()
     ]).then(([cartRes, configRes]) => {
       if (!this._pageActive || loadSequence !== this._checkoutLoadSequence) return;
       this._checkoutLoadPending = false;
@@ -199,7 +200,7 @@ Page({
     const quoteSequence = (this._quoteSequence || 0) + 1;
     this._quoteSequence = quoteSequence;
     this.setData({ quoting: true });
-    wx.cloud.callFunction({ name: 'orderService', data: { action: 'quote', address } }).then(res => {
+    orderService.quote(address).then(res => {
       if (!this._pageActive || quoteSequence !== this._quoteSequence) return;
       const result = res && res.result;
       if (!result || !result.success) throw new Error(result && result.errMsg || '配送报价失败');
@@ -232,12 +233,12 @@ Page({
     const deliveryIntent = this.data.fulfillmentType !== 'DELIVERY' ? {} : this.data.addressSource === 'saved'
       ? { addressId: this.data.selectedAddressId }
       : { address: this.data.address };
-    wx.cloud.callFunction({ name: 'orderService', data: {
-      action: 'create', requestId: checkoutRequestId, cartItemIds: this.data.cartItemIds,
+    orderService.create({
+      requestId: checkoutRequestId, cartItemIds: this.data.cartItemIds,
       fulfillmentType: this.data.fulfillmentType, scheduleSlot: { id: this.data.slots[this.data.slotIndex].id },
       storeConfigVersion: this.data.config.storeConfigVersion,
       ...deliveryIntent
-    } }).then(async res => {
+    }).then(async res => {
       if (!this._pageActive || submitSequence !== this._submitSequence) return;
       const result = res && res.result;
       if (!result || !result.success) throw new Error(result && result.errMsg || '创建订单失败');

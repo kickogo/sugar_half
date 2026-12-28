@@ -39,7 +39,7 @@ test('staff service sends dedicated action intents without client identity or ne
   await staff.queryRefund({ client, refundId: 'refund_1' });
   await staff.retryRefund({ client, refundId: 'refund_1', requestId: 'request_3', expectedVersion: 4 });
 
-  assert.deepEqual(calls.map(call => call.name), Array(8).fill('orderService'));
+  assert.deepEqual(calls.map(call => call.name), Array(8).fill('mp_orderService'));
   assert.deepEqual(calls.map(call => call.data.action), [
     'staff.capabilities', 'staff.orderList', 'staff.orderDetail', 'staff.orderAdvance',
     'refund.staffList', 'refund.review', 'refund.query', 'refund.retry'

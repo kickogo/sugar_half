@@ -1,9 +1,10 @@
+const { callCloud } = require('./cloud');
 function refundRequestId(prefix = 'refund') {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
 function call(client, data) {
-  return client.cloud.callFunction({ name: 'orderService', data }).then(response => {
+  return callCloud(client, 'orderService', data).then(response => {
     const result = response && response.result;
     if (!result || !result.success) {
       const error = new Error(result && result.errMsg || '退款服务暂时不可用');

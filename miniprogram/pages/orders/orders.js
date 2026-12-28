@@ -1,3 +1,4 @@
+const orderService = require('../../services/orders');
 const STATUS_TEXT = {
   PENDING_PAY: '待支付', PAID: '已支付', BAKING: '制作中', READY_FOR_PICKUP: '待自提',
   SHIPPING: '配送中', FINISHED: '已完成', CANCELLED: '已取消', REFUND_REQUESTED: '退款申请中'
@@ -29,7 +30,7 @@ Page({
     const loadSequence = (this._ordersLoadSequence || 0) + 1;
     this._ordersLoadSequence = loadSequence;
     this.setData(reset ? { loading: true, error: '', orders: [], cursor: null, hasMore: true } : { loadingMore: true });
-    wx.cloud.callFunction({ name: 'orderService', data: { action: 'list', cursor: reset ? null : this.data.cursor, pageSize: 10 } }).then(res => {
+    orderService.list(reset ? null : this.data.cursor).then(res => {
       if (this._pageActive === false || loadSequence !== this._ordersLoadSequence) return;
       const result = res && res.result;
       if (!result || !result.success) throw new Error(result && result.errMsg || '订单加载失败');

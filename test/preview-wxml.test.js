@@ -15,6 +15,8 @@ class Element {
     this.ownerDocument = document;
     this.childNodes = [];
     this.attrs = {};
+    this.style = {};
+    this.classList = { contains: name => this.className?.split(' ').includes(name) };
   }
   get children() { return this.childNodes.filter(child => child.tag); }
   get lastChild() { return this.childNodes.at(-1); }
@@ -73,6 +75,7 @@ test('goods page preserves scroll and composition, renders nested options, and s
     onSearchInput(event) { calls.push(event.detail.value); },
     onCartIconTap(event) { calls.push(event.currentTarget.dataset.id); },
     onSpecOptionTap(event) { calls.push(event.currentTarget.dataset); },
+    onGoodsScroll(event) { assert.equal(event.detail.scrollTop,201); assert.equal(event.detail.anchor,'all'); },
     onLoadMore() { calls.push('load'); }
   });
   assert.equal(find('empty-state').text, '商品加载中…');
@@ -81,7 +84,9 @@ test('goods page preserves scroll and composition, renders nested options, and s
   input.compositionstart();
   input.value = '蛋';
   input.oninput({ isComposing: true });
+  const items = data.filteredGoods;
   data.loading = false;
+  data.filteredGoods = [];
   draw();
   assert.equal(find('empty-state').text, '失败');
   assert.equal(find('input'), input);
@@ -89,12 +94,17 @@ test('goods page preserves scroll and composition, renders nested options, and s
   input.compositionend();
   input.oninput({});
   assert.deepEqual(calls, ['蛋']);
-  data.loadError = '';
+  data.filteredGoods = items;
   data.searchText = '蛋';
   draw();
   assert.equal(find('goods-name').text, '<img onerror=x>');
-  assert.equal(root.all.filter(el => el.tag === 'img').length, 1);
-  assert.equal(find('img').attrs.src, '/image/goods/商品_01.jpg');
+  assert.equal(find('end-state').text, '失败');
+  data.loadError = '';
+  draw();
+  assert.equal(find('goods-name').text, '<img onerror=x>');
+  assert.equal(root.all.filter(el => el.tag === 'img').length, 2);
+  assert.equal(find('store-mark').attrs.src, '/image/brand/mark.png');
+  assert.equal(find('goods-img').attrs.src, '/image/goods/商品_01.jpg');
   find('spec-btn').onclick({ stopPropagation() { calls.push('stop'); } });
   Object.assign(scroll, { scrollTop: 201, scrollHeight: 700, clientHeight: 400 });
   scroll.onscroll();
@@ -132,7 +142,7 @@ test('checkout offers actual slot labels and the address default switch reports 
 
 test('object datasets, camelCase, WeChat-only buttons and legacy order fallbacks', () => {
   const item = { _id: 'reward', title: '蛋糕' };
-  const scores = mount('scores', { store: [item] }, {
+  const scores = mount('scores', { store: [item], visibleItems: [item] }, {
     redeem(event) { assert.equal(event.currentTarget.dataset.item, item); }
   });
   scores.find('coupon-card').onclick();
@@ -176,7 +186,7 @@ test('carousel emits the new image index and redraws the active slide', () => {
   const { find, draw } = mount('goods-detail', data, {
     onSwiperChange(event) { this.data.currentImage = event.detail.current; }
   });
-  find('swiper').lastChild.onclick();
+  find('swiper').lastChild.onclick({ stopPropagation() {} });
   draw();
   assert.equal(find('indicator').text, '2 / 2');
   assert.equal(find('swiper').children[0].hidden, true);

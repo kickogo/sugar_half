@@ -1,0 +1,63 @@
+<view class="shop-page stories">
+  <view class="service" wx:if="{{service}}">
+    <view class="intro">
+      <text class="tag">ToSweet Atelier</text>
+      <view class="headline">企业团购与蛋糕定制</view>
+      <text>告诉我们聚会的时间、人数和口味偏好</text>
+    </view>
+    <view class="panel">
+      <view class="byline"><image class="mark" src="/image/brand/mark.png" mode="aspectFit" />甜讯 · 门店客服</view>
+      <block wx:if="{{!ticket}}">
+        <view class="label">咨询类型</view>
+        <view class="types">
+          <button wx:for="{{types}}" wx:key="*this" class="kind {{type === item ? 'selected' : ''}}" data-type="{{item}}" bindtap="chooseType">{{item}}</button>
+        </view>
+        <view class="label">预计人数</view>
+        <input class="people" placeholder="请输入人数" type="number" maxlength="4" value="{{people}}" bindinput="peopleInput" />
+        <view class="label">具体需求</view>
+        <input class="needs" placeholder="例如周五下午，草莓口味，分装" maxlength="180" value="{{needs}}" bindinput="needsInput" />
+        <button class="primary create-ticket" bindtap="createTicket">整理咨询需求</button>
+      </block>
+      <view class="ticket" wx:else>
+        <view class="label">咨询单 · 未发送</view>
+        <text>{{ticket.type}}　{{ticket.people}} 人</text>
+        <text selectable="true">{{ticket.needs}}</text>
+        <button class="primary copy-ticket" bindtap="copyTicket">复制咨询单</button>
+        <button class="contact edit" bindtap="editTicket">修改需求</button>
+      </view>
+      <button class="contact" open-type="contact">微信客服　›</button>
+      <text class="note">咨询单只在当前页面显示。请复制后发给门店确认档期与报价。</text>
+    </view>
+  </view>
+  <view class="article" wx:elif="{{story}}">
+    <view class="headline">{{story.title}}</view>
+    <view class="byline">甜讯 ToSweet　·　甜讯手记</view>
+    <button class="summary" bindtap="toggleSummary">{{summaryOpen ? '收起摘要 －' : '查看摘要 ＋'}}</button>
+    <view class="excerpt" wx:if="{{summaryOpen}}">{{story.summary}}</view>
+    <image class="hero" src="{{story.photo}}" mode="widthFix" />
+    <view class="paragraph">{{story.first}}</view>
+    <view class="paragraph">{{story.last}}</view>
+    <button class="primary view-goods" bindtap="showCakes">浏览蛋糕图鉴</button>
+    <view class="label">留言 · 仅本次浏览可见</view>
+    <view class="note" wx:if="{{!comments.length}}">还没有留言</view>
+    <view class="paragraph" wx:for="{{comments}}" wx:key="id">{{item.text}}</view>
+    <view class="bottom">
+      <image class="mark" src="/image/brand/mark.png" mode="aspectFit" />
+      <text>甜讯</text>
+      <button class="follow" bindtap="follow">{{following ? '已关注' : '＋关注'}}</button>
+      <button class="like" bindtap="like">{{liked ? '已赞 1' : '点赞'}}</button>
+      <button class="comment" bindtap="comment">留言 {{comments.length}}</button>
+    </view>
+  </view>
+  <view class="feed" wx:else>
+    <button class="story tone-{{item.id}}" wx:for="{{stories}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
+      <image class="cover" src="{{item.photo}}" mode="aspectFill" />
+      <view class="overlay">
+        <text class="kicker">甜讯手记　0{{index + 1}}</text>
+        <text class="title">{{item.title}}</text>
+        <text class="tag">{{item.tag}}</text>
+      </view>
+    </button>
+    <button class="contact" bindtap="showStores">店铺信息　›</button>
+  </view>
+</view>

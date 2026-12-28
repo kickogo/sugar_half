@@ -102,3 +102,29 @@ test('分页失败保留可见订单，重试从失败游标继续，错误响�
   await page.onShow();
   assert.match(page.data.error, /订单加载失败/);
 });
+
+test('订单搜索按商品和订单号过滤，查询保留至切换历史、清空和加载更多', async t => {
+  const orders = [
+    { _id: 'OD-01', status: 'PAID', items: [{ name: '樱桃' }, { name: '抹茶' }] },
+    { _id: 'OD-02', status: 'FINISHED', items: [{ name: '蛋糕' }] },
+    { _id: 'OD-03', status: 'REFUND_REQUESTED' }
+  ];
+  const { page, filter } = mount(t, n => n === 1
+    ? { orders, hasMore: true, nextCursor:'p2' }
+    : { orders:[{ _id:'OD-04', status:'CANCELLED', items:[{ name:'抹茶' }] }], hasMore:false });
+  const ids = () => page.data.visibleOrders.map(row => row._id);
+  await page.onShow();
+  assert.deepEqual(ids(), ['OD-01', 'OD-03']);
+  page.onSearch({ detail: { value: ' 抹茶 ' } });
+  assert.deepEqual(ids(), ['OD-01']);
+  page.onToggleFilters();
+  filter('history');
+  assert.equal(page.data.filtering, false);
+  assert.deepEqual(ids(), []);
+  await page.onLoadMore();
+  assert.deepEqual(ids(), ['OD-04']);
+  page.onSearch({ detail: { value: 'od-02' } });
+  assert.deepEqual(ids(), ['OD-02']);
+  page.onClear();
+  assert.deepEqual(ids(), ['OD-02','OD-04']);
+});

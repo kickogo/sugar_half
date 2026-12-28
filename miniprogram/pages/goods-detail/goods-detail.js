@@ -1,6 +1,7 @@
 'use strict';
 const catalog = require('../../services/catalog');
 const cart = require('../../services/cart');
+const { trackCartWrite } = require('../../utils/cart-activity');
 
 const {
   SPEC_KEYS, SPEC_SECTIONS, calculatePriceCents, defaultSpec, formatMoney, formatSpecLines,
@@ -104,7 +105,7 @@ Page({
     const selectedSpec = { ...this.data.selectedSpec };
     const quantity = this.data.quantity;
     this.setData({ submittingAction: action });
-    return cart.sync({ items: [{ goodsId, spec: selectedSpec, quantity }] })
+    return trackCartWrite(cart.sync({ items: [{ goodsId, spec: selectedSpec, quantity }] }))
       .then(result => {
         if (action === 'buy') return cart.resolveCartItemId(result, goodsId, selectedSpec).then(cartItemId => {
           if (!this._active || sequence !== this._submitSequence) return false;

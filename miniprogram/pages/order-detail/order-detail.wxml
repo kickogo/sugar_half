@@ -53,6 +53,11 @@
         <view class="fee row" wx:if="{{order.subtotalText !== '--'}}"><text>商品小计</text><text>¥{{order.subtotalText}}</text></view>
         <view class="fee row"><text>配送费</text><text>{{order.deliveryFeeText === '--' ? '未记录' : '¥' + order.deliveryFeeText}}</text></view>
       </block>
+      <block wx:if="{{order.club}}">
+        <view wx:if="{{order.club.discount !== '0.00'}}" class="fee row"><text>LV.{{order.club.level}} 会员优惠</text><text>−¥{{order.club.discount}}</text></view>
+        <view wx:if="{{order.club.coupon !== '0.00'}}" class="fee row"><text>优惠券</text><text>−¥{{order.club.coupon}}</text></view>
+        <view wx:if="{{order.club.balance !== '0.00'}}" class="fee row"><text>礼品卡余额</text><text>−¥{{order.club.balance}}</text></view>
+      </block>
       <view class="total row"><text>合计</text><text class="money">{{order.totalText === '--' ? '待确认' : '¥' + order.totalText}}</text></view>
     </view>
 
@@ -63,7 +68,7 @@
       <view wx:if="{{refund.requestedText}}" class="refund-detail">申请时间 {{refund.requestedText}}</view>
       <view wx:if="{{refund.status === 'REJECTED' && refund.safeRejectReason}}" class="refund-detail">未通过原因 {{refund.safeRejectReason}}</view>
       <view wx:if="{{refund.status === 'SUCCEEDED' && refund.succeededText}}" class="refund-detail">完成时间 {{refund.succeededText}}</view>
-      <view wx:if="{{refund.status === 'NONE'}}" class="hint">仅支持整单退款，退款后优惠券不退回。</view>
+      <view wx:if="{{refund.status === 'NONE'}}" class="hint">{{order.club ? '整单退款成功后扣回成长值与赠分，退还礼品卡余额和有效的活动券。积分兑换券不退。' : '仅支持整单退款，退款后优惠券不退回。'}}</view>
     </view>
     <view class="card">
       <text class="title">订单信息</text>

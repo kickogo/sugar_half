@@ -1,0 +1,48 @@
+<wxs module="productImage" src="../../utils/product-image.wxs" />
+<view class="shop-page collection">
+  <view class="filters">
+    <view class="toolbar">
+      <view class="search">
+        <view class="search-icon" />
+        <input class="search-input" value="{{searchText}}" placeholder="搜索商品" maxlength="40" confirm-type="search" bindinput="onSearch" bindconfirm="onSubmitSearch" />
+        <button wx:if="{{searchText}}" class="clear" aria-label="清空" bindtap="onClear">×</button>
+      </view>
+      <button class="cart-link" bindtap="onOpenCart">购物车</button>
+    </view>
+    <view class="sorts">
+      <button class="sort {{sort === 'default' ? 'active' : ''}}" data-sort="default" bindtap="onSort">综合</button>
+      <button class="sort {{sort === 'sold' ? 'active' : ''}}" data-sort="sold" bindtap="onSort">销量</button>
+      <button class="sort {{sort === 'price' ? 'active' : ''}}" data-sort="price" bindtap="onSort">价格 {{sort === 'price' ? (ascending ? '↑' : '↓') : '↕'}}</button>
+      <button class="sort {{sort === 'new' ? 'active' : ''}}" data-sort="new" bindtap="onSort">上新</button>
+    </view>
+  </view>
+
+  <view class="sort-note" wx:if="{{hasMore && !loading && !failed}}">根据已加载的商品排序</view>
+  <view class="status" wx:if="{{loading}}">正在翻开图鉴…</view>
+  <view class="status" wx:elif="{{failed}}">
+    <text>图鉴加载失败</text>
+    <button class="retry" bindtap="loadSelection">重新加载</button>
+  </view>
+  <view class="status" wx:elif="{{!cards.length}}">{{searchText ? '没有匹配的商品' : '暂无商品'}}<button class="retry" bindtap="onClear" wx:if="{{searchText}}">清空搜索</button></view>
+  <view class="grid" wx:else>
+    <view class="cake {{item.wide ? 'wide' : ''}}" wx:for="{{cards}}" wx:key="goodsId"
+      data-goods-id="{{item.goodsId}}" bindtap="onChooseCake" aria-label="{{item.name}}，{{item.price}} 元起，查看详情">
+      <view class="print">
+        <image wx:if="{{item.image}}" class="photo" mode="aspectFill" lazy-load
+          src="{{productImage.display(item.image)}}" data-goods-id="{{item.goodsId}}" binderror="onPhotoError" />
+        <image wx:else class="placeholder" src="/image/brand/mark.png" mode="aspectFit" />
+      </view>
+      <view class="description">
+        <view class="details">
+          <text class="cake-name">{{item.name}}</text>
+          <view class="amount">¥{{item.price}}<text class="unit">起</text><text class="sold">已售{{item.sold}}</text></view>
+        </view>
+        <button wx:if="{{item.canAdd}}" class="add-cart" catchtap="onAdd" disabled="{{adding}}" data-goods-id="{{item.goodsId}}" aria-label="默认规格快速加入{{item.name}}">
+          <image class="cart-icon" mode="aspectFit" src="/image/icon/购物车_active.png" />
+        </button>
+      </view>
+    </view>
+  </view>
+  <button class="retry" wx:if="{{!loading && !failed && hasMore}}" disabled="{{loadingMore}}" bindtap="loadMore">{{loadingMore ? '加载中…' : moreError ? '加载失败，点此重试' : '加载更多'}}</button>
+  <button class="catalog-link" bindtap="onAllCakes">查看全部蛋糕</button>
+</view>

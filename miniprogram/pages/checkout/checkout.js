@@ -12,8 +12,13 @@ function requestId(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
+const { methods, intent } = require('./club');
+
 Page({
+  ...methods,
   data: {
+    clubEnabled:false, clubLoading:false, clubPricing:false, clubQuote:null, clubError:'',
+    benefitId:'', useBalance:false, coupons:[], couponIndex:0, canUseBalance:false, balanceText:'0.00',
     loading: true, submitting: false, quoting: false, error: '', cartItemIds: [], items: [],
     fulfillmentType: 'STORE_PICKUP', pickupConfirmationRequired: false,
     config: null, slots: [], slotIndex: -1,
@@ -84,11 +89,13 @@ Page({
       const subtotalText = (subtotalCents / 100).toFixed(2);
       this._quoteSequence = (this._quoteSequence || 0) + 1;
       this.setData({
+        clubEnabled:Boolean(config.capabilities && config.capabilities.clubEnabled === true),
         items: selected, config, slots: Array.isArray(config.slots) ? config.slots : [], slotIndex: -1, loading: false,
         fulfillmentType: wantsDelivery && deliveryAvailable ? 'DELIVERY' : 'STORE_PICKUP',
         pickupConfirmationRequired: wantsDelivery && !deliveryAvailable,
         route: null, quoting: false, subtotalText, totalText: subtotalText
       });
+      if (this.data.clubEnabled) return this.loadClub();
     }).catch(error => {
       if (!this._pageActive || loadSequence !== this._checkoutLoadSequence) return;
       this._checkoutLoadPending = false;
@@ -102,11 +109,12 @@ Page({
     if (this.data.quoting) this.setData({ quoting: false });
     if (this.data.loading && this.data.cartItemIds.length && !this._checkoutLoadPending) this.loadCheckoutData();
     if (this._skipFirstAddressRefresh) this._skipFirstAddressRefresh = false;
-    else this.loadSavedAddresses();
+    else { this.loadSavedAddresses(); this.loadClub(); }
   },
 
   onHide() {
     this._pageActive = false;
+    this._clubVisit = this._clubPrice = null;
     this._checkoutLoadPending = false;
     this._addressLoadPending = false;
     this._checkoutLoadSequence = (this._checkoutLoadSequence || 0) + 1;
@@ -268,6 +276,7 @@ Page({
     const subtotalCents = Math.round(Number(this.data.subtotalText) * 100);
     const fee = this.data.fulfillmentType === 'DELIVERY' && this.data.route ? this.data.route.deliveryFeeCents : 0;
     this.setData({ totalText: ((subtotalCents + fee) / 100).toFixed(2) });
+    if (this.data.clubEnabled) this.refreshPrice();
   },
 
   submitOrder() {
@@ -280,6 +289,9 @@ Page({
     if (this.data.fulfillmentType === 'DELIVERY' && this.data.addressSource === 'saved' && !this.data.selectedAddressId) {
       return wx.showToast({ title: '请选择配送地址', icon: 'none' });
     }
+    if (this.data.clubEnabled && (!this.data.clubQuote || this.data.clubLoading || this.data.clubPricing)) {
+      return wx.showToast({title:'请先确认会员报价', icon:'none'});
+    }
     const checkoutRequestId = this.data.checkoutRequestId || requestId('checkout');
     const submitSequence = (this._submitSequence || 0) + 1;
     this._submitSequence = submitSequence;
@@ -291,10 +303,15 @@ Page({
       requestId: checkoutRequestId, cartItemIds: this.data.cartItemIds,
       fulfillmentType: this.data.fulfillmentType, scheduleSlot: { id: this.data.slots[this.data.slotIndex].id },
       storeConfigVersion: this.data.config.storeConfigVersion,
+      ...(this.data.clubEnabled ? { club: { ...intent(this.data).club, expectedTotalCents:this.data.clubQuote.totalPriceCents } } : {}),
       ...deliveryIntent
     }).then(async res => {
       if (!this._pageActive || submitSequence !== this._submitSequence) return;
       const result = res && res.result;
+      if (result && !result.success && this.data.clubEnabled && /^CLUB_/.test(result.code)) {
+        this.setData({submitting:false,clubQuote:null,clubError:result.errMsg || '请重新确认优惠'});
+        return;
+      }
       if (!result || !result.success) throw new Error(result && result.errMsg || '创建订单失败');
       const orderId = result.data.order._id;
       const paymentAvailable = Boolean(this.data.config && this.data.config.capabilities

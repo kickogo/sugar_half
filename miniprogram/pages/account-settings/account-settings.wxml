@@ -1,5 +1,14 @@
 <view class="shop-page settings-page">
-  <view class="card">
+  <view class="card rows" wx:for="{{sections}}" wx:for-item="group" wx:key="id">
+    <button class="action-row" wx:for="{{group.rows}}" wx:key="key" data-key="{{item.key}}" bindtap="onSection">
+      <text class="grow">{{item.title}}</text>
+      <text wx:if="{{item.key === 'mobile'}}" class="hint">暂未开放</text>
+      <text wx:if="{{item.key === 'password'}}" class="hint">微信登录</text>
+      <text wx:if="{{item.key === 'auth' && showAuth}}" class="hint">收起</text>
+      <text class="chevron">›</text>
+    </button>
+  </view>
+  <view class="card" wx:if="{{showAuth}}">
     <view class="heading">
       <image class="icon" src="/image/icon/member-5.png" mode="aspectFit" />
       <text>隐私与授权</text>
@@ -18,6 +27,7 @@
       </view>
     </view>
   </view>
+  <button class="contact" open-type="contact">联系门店客服</button>
   <view class="card">
     <view class="heading">本地设置</view>
     <text class="description">仅清除这台设备上保存的自提或配送偏好。订单和收货地址会保留。</text>

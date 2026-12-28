@@ -1,57 +1,86 @@
 <view class="shop-page my-page">
-  <view class="profile-card">
-    <view class="cover" bindtap="onMenuTap" data-id="4" aria-label="编辑个人信息">
-      <image class="flowers" src="{{backgroundUrl}}" mode="aspectFill" />
-      <view class="identity">
-        <image wx:if="{{profile.avatarUrl}}" class="avatar" src="{{profile.avatarUrl}}" mode="aspectFill"
-          data-url="{{profile.avatarUrl}}" binderror="onAvatarError" />
-        <view wx:else class="avatar initial">{{profile.initial}}</view>
-        <view class="user-copy">
-          <text class="username">{{profileLoading ? '正在加载…' : profile.nickName}}</text>
-          <text wx:if="{{!profileLoading && !profileError}}" class="member-label">{{profile.memberStatusText}}</text>
+  <view class="cover" bindtap="onMenuTap" data-id="4" aria-label="编辑个人信息">
+    <image wx:if="{{profile.avatarUrl}}" class="avatar" src="{{profile.avatarUrl}}" mode="aspectFill" data-url="{{profile.avatarUrl}}" binderror="onAvatarError" />
+    <view wx:else class="avatar initial">{{profile.initial}}</view>
+    <view class="identity">
+      <text class="username">{{profileLoading ? '正在加载…' : 'Hi，' + profile.nickName}}</text>
+      <text class="edit">{{profileError || profileLoading ? '' : (member && !member.inactive ? member.tier.name + '会员' : profile.memberStatusText) + ' · '}}编辑资料  ›</text>
+    </view>
+  </view>
+  <view wx:if="{{profileError}}" class="balance-error" bindtap="loadProfileSummary">个人信息加载失败，点击重试</view>
+  <view wx:elif="{{clubError}}" class="balance-error" bindtap="loadMembership">会员权益加载失败，点击重试</view>
+  <view wx:elif="{{clubLoading}}" class="balance-error">正在读取会员权益…</view>
+  <block wx:elif="{{!profileLoading}}">
+    <swiper class="tier-swiper" previous-margin="28rpx" next-margin="28rpx" current="{{currentImage}}" bindchange="onTier">
+      <swiper-item wx:for="{{tiers}}" wx:key="level">
+        <view class="profile-card tier-{{item.level}}" bindtap="onTierCard" data-index="{{index}}" aria-label="查看{{item.name}}等级方案">
+          <view class="card-heading">{{item.name}}<text class="flag">{{member && member.tier.level === item.level ? (member.inactive ? '权益暂停' : '当前等级') : '等级预览'}}</text></view>
+          <text class="level">LV. {{item.level}}</text>
+          <view class="medallion"><image class="emblem" src="/image/brand/mark.png" mode="aspectFit"/></view>
+          <view class="code" catchtap="onMenuTap" data-id="14" aria-label="查看会员码"><image mode="aspectFit" class="mini-qr" src="/image/brand/member-code.png" /></view>
+          <text class="tier-stars" aria-hidden="true">{{item.stars}}</text>
+          <block wx:if="{{member && item.level === member.tier.level}}">
+            <view class="progress">
+              <view wx:for="{{steps}}" wx:for-item="step" wx:key="*this" class="step {{member.steps >= step ? 'reached' : ''}}" />
+            </view>
+            <text class="growth">成长值 {{member.growth}}</text>
+            <text class="growth">{{member.progress}}</text>
+          </block>
+          <block wx:else>
+            <view class="tier-divider" />
+            <text class="growth">门槛 {{item.threshold}} 成长值{{member ? '' : ' · 暂未开放'}}</text>
+          </block>
         </view>
-        <text class="edit">编辑资料  ›</text>
-      </view>
+      </swiper-item>
+    </swiper>
+    <view class="tier-tabs">
+      <view wx:for="{{tiers}}" wx:key="level" data-index="{{index}}" class="tier-tab {{index === currentImage ? 'picked' : ''}}" bindtap="onTier">{{item.name}}</view>
     </view>
-    <view class="balance-error" wx:if="{{profileError}}" bindtap="loadProfileSummary">个人信息与积分加载失败，点击重试</view>
-    <view class="balance" wx:else bindtap="onScoresTap">
-      <image class="balance-icon" src="/image/icon/cake.png" mode="aspectFit" />
-      <text class="balance-value">{{profileLoading ? '—' : profile.scores}}</text>
-      <text class="balance-unit">积分</text>
-      <text class="vip-btn">积分商城  ›</text>
+    <view class="perks">
+      <view class="perk" bindtap="onMenuTap" data-id="22"><image mode="aspectFit" src="/image/brand/category-voucher.png" />优惠券</view>
+      <view class="perk" bindtap="onRights" data-focus="discount"><image mode="aspectFit" src="/image/brand/category-giftbox.png" />{{tier.discountText}}</view>
+      <view class="perk" bindtap="onRights" data-focus="points"><image mode="aspectFit" src="/image/brand/category-seasonal.png" />{{tier.rateText}}</view>
+      <view class="perk rights-all" bindtap="onRights"><text class="dots">•••</text>查看全部</view>
+    </view>
+  </block>
+  <view class="panel">
+    <view class="summary">
+      <view class="metric" bindtap="onMenuTap" data-id="20"><text class="amount {{member ? '' : 'pending'}}">{{member ? member.balance : (clubLoading || clubError ? '—' : '未开放')}}</text>余额</view>
+      <view class="metric" bindtap="onMenuTap" data-id="11"><text class="balance-value">{{member ? member.scores : (profileLoading || profileError || clubError || clubLoading ? '—' : profile.scores)}}</text>积分</view>
+      <view class="metric" bindtap="onMenuTap" data-id="19"><text class="amount {{member ? '' : 'pending'}}">{{member ? member.tier.name : (clubLoading || clubError ? '—' : '未开放')}}</text>权益卡</view>
+      <view class="metric" bindtap="onMenuTap" data-id="12"><text class="amount">{{available}}</text>优惠券/码</view>
+      <view class="metric" bindtap="onMenuTap" data-id="16"><text class="amount {{member ? '' : 'pending'}}">{{member ? member.giftCount : (clubLoading || clubError ? '—' : '未开放')}}</text>礼品卡</view>
+    </view>
+    <swiper class="promotions" current="{{bannerIndex}}" autoplay interval="6200" circular bindchange="onBanner">
+      <swiper-item wx:for="{{promos}}" wx:key="id">
+        <view class="banner" bindtap="onMenuTap" data-id="{{item.id}}">
+          <image class="banner-photo" mode="aspectFill" src="{{item.src}}" />
+          <view class="caption"><text class="eyebrow">{{item.caption}}</text><text class="collection">{{item.title}}  ›</text></view>
+        </view>
+      </swiper-item>
+    </swiper>
+    <view wx:if="{{canUseStaffWorkbench}}" class="staff-entry clickable" bindtap="onStaffWorkbenchTap">
+      <text>运营工作台</text><text class="staff-label">{{operationsRoleLabel}}　›</text>
+    </view>
+    <view class="services-heading">我的服务</view>
+    <view class="menu-list">
+      <block wx:for="{{menuItems}}" wx:key="id">
+        <view class="menu-item {{item.id === 10 ? 'vip-btn' : ''}}" data-id="{{item.id}}" bindtap="onMenuTap">
+          <image class="menu-icon" src="/image/{{item.icon}}.png" mode="aspectFit" />
+          <text class="menu-name">{{item.name}}</text>
+        </view>
+      </block>
     </view>
   </view>
-  <view class="quick-links">
-    <view class="quick-item clickable" wx:for="{{quickItems}}" wx:key="id" data-id="{{item.id}}" bindtap="onMenuTap">
-      <image class="quick-icon" src="/image/icon/member-{{item.id}}.png" mode="aspectFit" />
-      <text>{{item.name}}</text>
+  <view class="support">
+    <view class="links">
+      <view bindtap="onMenuTap" data-id="2">购物车</view>
+      <view bindtap="onMenuTap" data-id="7">下单须知</view>
+      <view bindtap="onMenuTap" data-id="13">兑换记录</view>
+      <button class="contact" open-type="contact">联系客服</button>
     </view>
+    <view class="call" wx:if="{{customerServicePhone}}" bindtap="onPhoneTap">电话客服　{{customerServicePhone}}</view>
+    <text class="hours" wx:if="{{businessHours}}">营业时间　{{businessHours}}</text>
+    <view class="licenses" data-id="8" bindtap="onMenuTap">经营证照公示　›</view>
   </view>
-  <view wx:if="{{canUseStaffWorkbench}}" class="staff-entry clickable" bindtap="onStaffWorkbenchTap">
-    <text>运营工作台</text>
-    <text class="staff-label">{{operationsRoleLabel}}</text>
-    <text class="chevron">›</text>
-  </view>
-  <view class="menu-list">
-    <block wx:for="{{menuItems}}" wx:key="id">
-      <button wx:if="{{item.id === 6}}" class="menu-item menu-button" open-type="contact">
-        <image class="menu-icon" src="/image/icon/member-6.png" mode="aspectFit" />
-        <text class="menu-name">{{item.name}}</text>
-        <text class="note" wx:if="{{businessHours}}">{{businessHours}}</text>
-        <text class="chevron">›</text>
-      </button>
-      <view wx:else class="menu-item" data-id="{{item.id}}" bindtap="onMenuTap">
-        <image class="menu-icon" src="/image/icon/member-{{item.id}}.png" mode="aspectFit" />
-        <text class="menu-name">{{item.name}}</text>
-        <text class="chevron">›</text>
-      </view>
-      <view wx:if="{{item.id === 6 && customerServicePhone}}" class="menu-item" bindtap="onPhoneTap">
-        <image class="menu-icon" src="/image/icon/member-9.png" mode="aspectFit" />
-        <text class="menu-name">电话客服</text>
-        <text class="note">{{customerServicePhone}}</text>
-        <text class="chevron">›</text>
-      </view>
-    </block>
-  </view>
-  <view class="copyright">© Tosweet 甜讯蛋糕</view>
 </view>

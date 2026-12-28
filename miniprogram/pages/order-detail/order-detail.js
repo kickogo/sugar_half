@@ -37,6 +37,11 @@ function detailView(payload, orderId) {
   const refund = formatRefund(payload.refund);
   const order = {
     ...formatOrder(raw),
+    club: raw.club ? {
+      level: raw.club.level,
+      discount: (raw.club.discountCents / 100).toFixed(2), coupon: (raw.club.couponCents / 100).toFixed(2),
+      balance: (raw.club.balanceUsedCents / 100).toFixed(2)
+    } : null,
     statusHistory: timeline(raw.statusHistory, 'at'),
     canPay: payable && actions.includes('startPayment') &&
       Boolean(payload.capabilities && payload.capabilities.paymentAvailable === true),

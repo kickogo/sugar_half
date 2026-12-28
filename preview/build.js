@@ -5,11 +5,12 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { Script } = require('node:vm');
 const { compile } = require('./compile-wxml');
+const { CATALOG, OFFERS } = require('../backend/club/benefitService/catalog');
 const root = path.resolve(__dirname, '..');
 const read = id => fs.readFileSync(path.join(root, id), 'utf8').replace(/\r\n/g, '\n');
 const json = id => JSON.parse(read(id));
 const customerPages = [
-  'index', 'goods', 'scores', 'cart', 'my', 'goods-detail', 'checkout', 'orders',
+  'index', 'goods', 'gifts', 'stories', 'stores', 'member-center', 'scores', 'cart', 'my', 'member-code', 'collection', 'goods-detail', 'checkout', 'orders',
   'order-detail', 'addresses', 'address-edit', 'profile', 'account-settings',
   'order-notice', 'business-licenses'
 ];
@@ -35,7 +36,7 @@ function build() {
   function include(id) {
     if (!/\.(js|wxs)$/.test(id)) id += '.js';
     if (modules.has(id)) return id;
-    if (!/^(miniprogram|preview)\//.test(id) || id.includes('..')) throw new Error('预览禁止外部依赖 ' + id);
+    if (id !== 'backend/club/club-pricing.js' && (!/^(miniprogram|preview)\//.test(id) || id.includes('..'))) throw new Error('预览禁止外部依赖 ' + id);
     modules.set(id, '');
     const source = read(id).replace(/\brequire\(['"]([^'"]+)['"]\)/g, (_, request) => {
       if (!request.startsWith('.')) throw new Error('不支持的依赖 ' + request);
@@ -56,7 +57,8 @@ function build() {
     const page = json(file + '.json');
     const title = page.navigationBarTitleText || app.window.navigationBarTitleText;
     const barColor = page.navigationBarBackgroundColor || app.window.navigationBarBackgroundColor;
-    const meta = JSON.stringify({ route, title, barColor, id: include(file), css: css(read(file + '.wxss')) });
+    const whiteNav = (page.navigationBarTextStyle || app.window.navigationBarTextStyle) === 'white';
+    const meta = JSON.stringify({ route, title, barColor, whiteNav, id: include(file), css: css(read(file + '.wxss')) });
     return JSON.stringify(name) + ':Object.assign(' + meta + ',{template:(' + compilePage(name) + ')})';
   });
   for (const id of ['preview/render.js', 'preview/mock/index.js', 'miniprogram/utils/product-image.wxs']) include(id);
@@ -71,7 +73,7 @@ function build() {
   const assets = {
     images, tabs: app.tabBar.list, tabColor: app.tabBar.color, selectedColor: app.tabBar.selectedColor,
     css: css(read('miniprogram/app.wxss')),
-    goods: json('config/goods_data.json').goods, scores: json('config/scores_store_data.json').scores_store
+    goods: json('config/goods_data.json').goods, scores: CATALOG.map(row => ({ ...row, status: 1, stock: 100 })), offers: OFFERS
   };
   const factories = [...modules].map(([id, body]) => JSON.stringify(id) + ':' + body);
   const script = ('(function(){\nconst factories={' + factories.join(',\n') + '};\nconst pages={' + pages.join(',\n')

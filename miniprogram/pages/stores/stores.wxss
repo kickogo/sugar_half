@@ -1,0 +1,19 @@
+.stores { padding: 26rpx; }
+.toolbar,.search,.heading,.buttons { display:flex; align-items:center; gap:14rpx; }
+.search { background:white; padding:0 22rpx; flex:1; border-radius:14rpx; }
+.store-search { font-size:26rpx; height:80rpx; min-width:0; flex:1; }
+.stores button { width:auto; font-size:27rpx; color:var(--shop-accent); min-height:80rpx; }
+.clear { width:52rpx; }
+.locate { padding:0 12rpx; }
+.hint,.state { color:var(--shop-muted); padding:30rpx 4rpx; font-size:25rpx; }
+.store-card { background:white; border-radius:24rpx; padding:32rpx; }
+.heading { justify-content:space-between; font-size:34rpx; font-weight:600; }
+.active { flex:none; color:var(--shop-accent); background:var(--shop-blush); font-size:22rpx; padding:6rpx 14rpx; border-radius:10rpx; }
+.address,.hours,.store-extra text { display:block; font-size:26rpx; margin-top:16rpx; color:var(--shop-muted); }
+.address { font-size:28rpx; color:var(--shop-ink); }
+.action { margin-top:14rpx; font-size:25rpx; color:var(--shop-accent); line-height:68rpx; }
+.store-extra { border-top:2rpx solid var(--shop-line); }
+.contact { text-align:left; }
+.buttons { margin-top:24rpx; }
+.buttons button { flex:1; border-radius:50rpx; background:var(--shop-blush); }
+.buttons .select-store { color:white; background:var(--shop-accent); }

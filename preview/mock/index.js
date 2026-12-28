@@ -8,6 +8,8 @@ const emptyPage = { items: [], nextCursor: null, hasMore: false };
 function empty(name, action) {
   if (name === 'getCartList' || name === 'getRecommendGoods') return [];
   if (name === 'getGoodsList') return emptyPage;
+  if (name === 'benefitService' && action === 'club.summary') return { enabled:false };
+  if (name === 'benefitService' && action === 'club.ledger') return emptyPage;
   if (name === 'getUserInfo') return { scores: 0 };
   if (name === 'orderService' && action === 'list') return { orders: [], nextCursor: null, hasMore: false };
   if (name === 'benefitService' && ['listStore', 'listBenefits'].includes(action)) return emptyPage;
@@ -23,9 +25,11 @@ function empty(name, action) {
 const customerShop = ['getCartList', 'getGoodsList', 'getGoodsDetail', 'getRecommendGoods', 'syncCart', 'orderService'];
 const customerMember = ['getUserInfo', 'accountService', 'addressService', 'benefitService', 'publicContentService', 'storeConfigService'];
 
-function createMock({ goods, scores, now = Date.now }) {
-  const shop = createShop({ goods, now });
-  const member = createMember({ scores, now });
+function createMock({ goods, scores, offers, now = Date.now }) {
+  const profile = { nickName:'小甜', avatarUrl:'', memberStatus:'ACTIVE', scores:1680 };
+  const club = offers && require('./club').createClub(profile,offers,now);
+  const shop = createShop({ goods, now, club });
+  const member = createMember({ scores, now, profile, club });
   return ({ name: api, data = {} }, scene = 'normal') => {
     if (typeof api !== 'string' || !api.startsWith('mp_')) throw new Error('未配置模拟接口');
     const name = api.slice(3);

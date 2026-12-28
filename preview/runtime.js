@@ -9,10 +9,14 @@ const baseStyle = [
   'view,scroll-view,swiper,swiper-item,img{display:block}scroll-view{overflow-y:auto}text{white-space:pre-wrap}',
   'swiper{position:relative;overflow:hidden;touch-action:pan-y}swiper-item{width:100%;height:100%}swiper-item[hidden]{display:none}',
   'img[mode=aspectFill]{object-fit:cover}img[mode=aspectFit]{object-fit:contain}img[mode=widthFix]{height:auto}',
-  'button,input,select{font:inherit;color:inherit}input{border:none;outline:none;min-width:0;background:transparent}input[role=switch]{width:22px;height:22px;accent-color:#e27d9a}',
+  'button,input,select{font:inherit;color:inherit}input{border:none;outline:none;min-width:0;background:transparent}input[role=switch]{width:22px;height:22px;accent-color:var(--shop-accent)}',
   '[role=button],button,select{cursor:pointer}button:disabled{cursor:default;opacity:.5}button{width:100%;box-sizing:border-box;line-height:2.5}button[size=mini]{width:auto;padding:0 12px;font-size:13px}',
   'select.picker{width:100%;font:inherit;color:inherit;background:#fff}img{object-fit:fill}',
   assets.css,
+  'select.coupon-picker{background:#fffaf3;color:var(--shop-accent);padding:0 7px;border:1px solid var(--shop-line);border-radius:5px}',
+  '.promotions>button{visibility:hidden}.promotions:hover>button,.promotions:focus-within>button{visibility:visible}.tier-swiper{cursor:grab;user-select:none}.tier-swiper>button{display:none}.tier-swiper swiper-item{transition:transform .28s ease;position:absolute;top:0;left:0}.tier-swiper:active{cursor:grabbing}.tier-swiper:active swiper-item{transition:none}',
+  '.posters>button{visibility:hidden}.posters:focus-within>button,.posters:hover>button{visibility:visible}.posters swiper-item:not([hidden]){animation:showHero .45s ease-out}@keyframes showHero{from{opacity:.52}to{opacity:1}}',
+  '@media(prefers-reduced-motion:reduce){.posters swiper-item:not([hidden]){animation:none}}',
   'swiper>button{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;line-height:30px;border-radius:50%;color:white;background:#0006;font-size:24px}swiper>button:first-of-type{left:10px}swiper>button:last-of-type{right:10px}'
 ].join('\n');
 const icons = {
@@ -27,6 +31,7 @@ const icons = {
  activity:'M2 12h5l3-9 4 18 3-9h5',trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
  shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8.5 12l2.5 2.5 4.5-5',
  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14m0 3h.1',
+ 'member-code':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4h-2v3m-5-1h2',
  pages:'M4 4h16v16H4zM9 4v16',index:'M3 10 12 3l9 7v10H15v-7H9v7H3z',
  goods:'M5 10h14a1 1 0 0 1 1 1v9H4v-9a1 1 0 0 1 1-1ZM2 20h20M4 14q2.7 4 5.3 0 2.7 4 5.4 0 2.6 4 5.3 0M12 10V7M12 4V3',
  scores:'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C5 9 4 3 8 3q3 0 4 6c7 0 8-6 4-6q-3 0-4 6',
@@ -54,9 +59,16 @@ function element(tag, parent, text) {
 }
 for (const item of document.querySelectorAll('[data-icon]')) addIcon(item,item.dataset.icon);
 
-const labels = { index:'首页',goods:'点单',scores:'积分商城',cart:'购物车',my:'我的',orders:'订单中心',addresses:'收货地址',profile:'个人信息','order-notice':'下单须知','business-licenses':'经营证照','account-settings':'账号设置' };
+Object.assign(icons,{gifts:icons.scores,stories:icons['order-notice'],stores:icons.index,'member-center':icons.my,collection:icons.goods});
+const labels = { index:'首页',goods:'点单','member-code':'会员码',cart:'购物车',my:'我的',orders:'订单中心',scores:'积分商城','member-center':'会员权益',gifts:'礼品卡与福利',stories:'品牌资讯',stores:'选择门店',collection:'蛋糕图鉴',addresses:'收货地址',profile:'个人信息','order-notice':'下单须知','business-licenses':'经营证照','account-settings':'账号设置' };
 $('tabs').style.setProperty('--tab-color',assets.tabColor);
 $('tabs').style.setProperty('--tab-active',assets.selectedColor);
+const logoNode=document.querySelector('.brand');
+logoNode.querySelector('svg').remove();
+const brandImg=document.createElement('img');
+brandImg.src=assets.images['/image/brand/logo.png'];
+brandImg.alt='甜讯 ToSweet';
+logoNode.querySelector('strong').replaceWith(brandImg);
 const tabNames = assets.tabs.map(t=>t.pagePath.split('/')[1]);
 const parents = { 'order-detail':'orders','address-edit':'addresses','goods-detail':'goods', checkout:'cart' };
 const panelButtons = document.querySelectorAll('[data-panel]');
@@ -83,8 +95,14 @@ for (const name of tabNames) {
   const btn=element('button',$('tabs'));
   btn.dataset.page=name;
   element('img',btn).alt='';
-  element('span',btn,labels[name]);
+  element('span',btn,assets.tabs[tabNames.indexOf(name)].text);
   btn.onclick=()=>go(name,{},'root');
+}
+function updateTabBadge(index,text) {
+  const button=$('tabs').children[index];
+  if(!button) return;
+  if(text) button.dataset.badge=text;
+  else delete button.dataset.badge;
 }
 function fit() {
   const [width,height]=$('device').value.split(',').map(Number);
@@ -129,18 +147,23 @@ function modal({title,content,success,showCancel=true,confirmText,cancelText,edi
   };
   d.showModal();
 }
-$('help').onclick=()=>modal({title:'使用说明',content:'在手机内体验选规格、加购、下单和积分兑换。可通过页面导航直接进入相应页面。\n\n切换数据场景会刷新当前页。空数据与加载失败不会覆盖正常场景中的订单。接口记录可展开查看操作和耗时。\n\n使用示例资料即可。重置数据或重新打开文件会清除本次修改。微信登录、客服与真实支付需在微信中验证。',showCancel:false});
+$('help').onclick=()=>modal({title:'使用说明',content:'从首页选自提或配送，进入点单页。点底栏「购物车」查看商品并结算。在「我的」中点「订单中心」查询订单和售后。积分商城可从首页或「我的」进入。会员码每 30 秒刷新，仅供预览。\n\n首页点「礼品卡」可试用模拟卡号 620260000001，密码 886622，余额 100 元。优惠码 SWEET5 与下午茶券共用名额，请勿填写真实卡密。\n\n切换数据场景会刷新当前页。空数据与加载失败不会覆盖正常场景中的订单。接口记录可展开查看操作和耗时。\n\n使用示例资料即可。重置数据或重新打开文件会清除本次修改。微信登录、客服与真实支付需在微信中验证。',showCancel:false});
 
-const license = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380"><rect width="640" height="380" fill="#f2eeff"/><text x="320" y="198" font-size="34" text-anchor="middle" fill="#644acc">经营证照 · 模拟示例</text></svg>');
+const license = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380"><rect width="640" height="380" fill="#f3e5d4"/><text x="320" y="198" font-size="34" text-anchor="middle" fill="#761f26">经营证照 · 模拟示例</text></svg>');
 function imageUrl(value) {
+  if (typeof value === 'string' && /^data:image\/gif;base64,R0lGOD[0-9A-Za-z+/=]+$/.test(value)) return value;
   if (value==='cloud://preview/license') return license;
   return typeof value==='string' ? assets.images[value.startsWith('/') ? value : '/'+value]||'' : '';
 }
 let scene='normal', historyStack=[], storage=new Map(), session=0, mock;
 const current=()=>historyStack.at(-1);
+// 只共享不依赖 wx 的跨页状态，重置时丢弃。其他模块仍使用当前页面的微信模拟层。
+const sessionPaths = new Set(['miniprogram/pages/stories/journal.js', 'miniprogram/pages/goods/catalog-intent.js', 'miniprogram/utils/cart-activity.js']);
+let sessionModules = new Map();
 function modules(wx, Page) {
-  const cache=new Map();
+  const pageModules=new Map();
   function load(id) {
+    const cache = sessionPaths.has(id) ? sessionModules : pageModules;
     if(cache.has(id)) return cache.get(id).exports;
     const module={exports:{}};
     cache.set(id,module);
@@ -194,7 +217,7 @@ function simulatedWx(entry) {
     if(!active()) return;
     const [route,params]=opts.url.replace(/^\//,'').split('?');
     const name=route.split('/')[1];
-    if(!pages[name] || pages[name].route!==route) {opts.fail?.();return;}
+    if(!pages[name] || pages[name].route!==route || tabNames.includes(name)!==(kind==='root')) {opts.fail?.();return;}
     const options=Object.fromEntries(new URLSearchParams(params));
     const dest=go(name,options,kind);
     done(opts,{eventChannel:dest.channel});
@@ -218,8 +241,11 @@ function simulatedWx(entry) {
       uploadFile(opts){opts.fail?.({errMsg:'仅支持本地预览'});}
     },
     navigateTo:navigate('push'),redirectTo:navigate('replace'),switchTab:navigate('root'),
+    setTabBarBadge({index,text}){if(active()) updateTabBadge(index,text);},
+    removeTabBarBadge({index}){if(active()) updateTabBadge(index,'');},
+    pageScrollTo({scrollTop}){if(active()) frame.contentWindow.scrollTo(0,scrollTop);},
     navigateBack(opts){if(active()){back(); done(opts);}},
-    setNavigationBarTitle({title}){if(active()) $('title').textContent=title;},
+    setNavigationBarTitle({title}){if(active()){entry.title=title;$('title').textContent=title;}},
     showToast({title,duration}){if(active()) toast(title,duration);},
     showModal(options){if(active())modal(options);},
     showLoading({title}){if(active())toast(title,0);},
@@ -269,10 +295,12 @@ function mount(name,options,channel=createChannel()) {
   return entry;
 }
 function show(entry,first) {
-  if(loading) toast('');
+  toast('');
   const {name,page}=entry,tab=tabNames.includes(name);
   $('back').hidden=tab;
-  $('title').textContent=pages[name].title;
+  $('return-home').hidden=tab;
+  $('title').textContent=entry.title||pages[name].title;
+  $('phone').classList.toggle('light-nav',pages[name].whiteNav);
   $('phone').style.setProperty('--bar-color',pages[name].barColor);
   $('tabs').hidden=!tab;
   document.querySelectorAll('[data-page]').forEach(button=>{
@@ -315,7 +343,9 @@ function reload(){
 function reset(){
   session++;
   storage=new Map();
-  mock=createMock({goods:structuredClone(assets.goods),scores:structuredClone(assets.scores)});
+  sessionModules=new Map();
+  updateTabBadge(tabNames.indexOf('cart'),'');
+  mock=createMock({goods:structuredClone(assets.goods),scores:structuredClone(assets.scores),offers:structuredClone(assets.offers)});
   scene='normal';
   clearLog();
   markScene();
@@ -335,6 +365,7 @@ function markScene(){
 for(const btn of scenarios)btn.onclick=()=>{
   const next=btn.dataset.scene;panel(null);
   if(scene===next)return;
+  updateTabBadge(tabNames.indexOf('cart'),'');
   session++; scene=next; markScene(); toast('');
   const name=current().name;
   // 详情与确认页依赖上级已选记录。切换场景后从相应列表重新进入。
@@ -342,6 +373,7 @@ for(const btn of scenarios)btn.onclick=()=>{
   if(name==='index' && scene!=='normal')toast(scene==='empty'?'购物车已模拟为空':'已模拟购物车加载失败');
 };
 $('back').onclick=back;
+$('return-home').onclick=()=>go('index',{},'root');
 $('reset').onclick=()=>modal({title:'重置模拟数据？',content:'本次预览的购物车、订单、地址和积分将恢复初始状态。',confirmText:'重置',success:r=>{if(r.confirm){reset();panel(null);toast('已重置模拟数据');}}});
 $('reload').onclick=$('mobile-reload').onclick=reload;
 $('latency').oninput=updateLatency;

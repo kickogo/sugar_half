@@ -90,7 +90,7 @@ function makeOrder(id, rows, scheduleSlot, addressSnapshot, createdAt) {
   return order;
 }
 
-function createShop({ goods, now = Date.now }) {
+function createShop({ goods, now = Date.now, club }) {
   const catalog = goods.map(productOf).filter(row => row.status === 1);
   const products = new Map(catalog.map(item => [item.goodsId, item]));
   const cart = new Map();
@@ -133,14 +133,15 @@ function createShop({ goods, now = Date.now }) {
 
   function checkout(data) {
     const { requestId, cartItemIds, fulfillmentType, scheduleSlot } = data;
-    if (!requestId) return fail('INVALID_REQUEST_ID', '结算请求标识无效');
+    const quoting = club && data.action === 'club.quote';
+    if (!quoting && !requestId) return fail('INVALID_REQUEST_ID', '结算请求标识无效');
     if (checkoutRequests.has(requestId)) return ok({ order: checkoutRequests.get(requestId), idempotentReplay: true });
     if (!Array.isArray(cartItemIds) || !cartItemIds.length || new Set(cartItemIds).size !== cartItemIds.length ||
         !cartItemIds.every(id => cart.has(id))) return fail('INVALID_CART', '购物车商品已变更，请返回刷新');
     if (!['STORE_PICKUP', 'DELIVERY'].includes(fulfillmentType)) return fail('INVALID_ARGUMENT', '请选择履约方式');
     const createdAt = now();
     const slot = scheduleSlot && slotsAt(createdAt).find(item => item.id === scheduleSlot.id);
-    if (!slot) return fail('INVALID_SLOT', '请重新选择预约时段');
+    if (!quoting && !slot) return fail('INVALID_SLOT', '请重新选择预约时段');
     let address = null;
     if (fulfillmentType === 'DELIVERY') {
       // Checkout sends a saved address in full when quoting, then just its ID on submission.
@@ -150,6 +151,12 @@ function createShop({ goods, now = Date.now }) {
       address = { ...selected };
     }
     const order = makeOrder('order-' + (orders.length + 1), cartItemIds.map(id => cart.get(id)), slot, address, createdAt);
+    if (club) {
+      const result = club.price(order,data.club,quoting);
+      if (quoting || !result.success) return result;
+      order.club = result.data;
+      order.totalPriceCents = result.data.totalPriceCents;
+    }
     orders.unshift(order);
     checkoutRequests.set(requestId, order);
     cartItemIds.forEach(id => cart.delete(id));
@@ -158,14 +165,14 @@ function createShop({ goods, now = Date.now }) {
 
   function orderService(data) {
     const { action, address, orderId } = data;
-    if (action === 'getConfig') return ok({ store, storeConfigVersion, rules, capabilities, slots: slotsAt(now()) });
+    if (action === 'getConfig') return ok({ store, storeConfigVersion, rules, capabilities:club ? {...capabilities,clubEnabled:true} : capabilities, slots: slotsAt(now()) });
     if (action === 'quote') {
       const error = addressError(address);
       if (error) return error;
       if (address._id) quotedAddresses.set(address._id, { ...address });
       return ok({ route, capabilities, storeConfigVersion });
     }
-    if (action === 'create') return checkout(data);
+    if (action === 'create' || (club && action === 'club.quote')) return checkout(data);
     if (action === 'list') return page(orders, 'orders', data);
 
     const order = orders.find(item => item._id === orderId);
@@ -176,17 +183,22 @@ function createShop({ goods, now = Date.now }) {
     if (action === 'refund.detail') return ok({ refund, canRequest });
     if (action === 'refund.request' && canRequest) {
       const requested = { status: 'REQUESTED', amountCents: order.totalPriceCents, requestedAt: now(), canRequest: false };
+      if (club) club.freeze(order);
       refunds.set(orderId, requested);
       order.refundStatus = requested.status;
       order.allowedActions = [];
       return ok({ refund: requested });
     }
     if (action === 'operate' && data.orderAction === 'cancel' && order.status === 'PENDING_PAY') {
+      if (club) club.cancel(order);
       transition(order, 'CANCELLED', now());
       return ok({ order });
     }
     // A local confirmation deliberately omits requestPayment parameters.
-    if (action === 'payment.create' && order.status === 'PENDING_PAY') transition(order, 'PAID', now());
+    if (action === 'payment.create' && order.status === 'PENDING_PAY') {
+      if (club) club.pay(order);
+      transition(order, 'PAID', now());
+    }
     if ((action === 'payment.create' || action === 'payment.query') && order.status === 'PAID') {
       return ok({ orderId, attemptId: 'payment-' + orderId, state: 'CONFIRMED' });
     }

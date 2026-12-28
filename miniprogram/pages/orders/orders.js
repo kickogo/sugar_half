@@ -9,8 +9,9 @@ const REFUND_TEXT = {
 };
 
 const filters = [
-  { key: 'all', name: '全部' },
-  { key: 'active', name: '进行中' },
+  { key: 'active', name: '当前订单' },
+  { key: 'history', name: '历史订单' },
+  { key: 'all', name: '全部订单' },
   { key: 'done', name: '已完成' },
   { key: 'refund', name: '售后' }
 ];
@@ -20,6 +21,7 @@ function card(order) {
   return {
     _id: order._id, status: order.status, legacy: Boolean(order.legacy),
     statusText: view.statusText, fulfillmentText: view.fulfillmentText,
+    query: [order._id, view.statusText, view.fulfillmentText, view.createdText, ...view.items.map(item => item.name)].join(' ').toLowerCase(),
     itemSummary: view.itemSummary, cover: view.cover, countText: view.countText,
     totalText: view.totalText, createdText: view.createdText,
     slot: order.scheduleSlot && order.scheduleSlot.label || '',
@@ -28,23 +30,26 @@ function card(order) {
   };
 }
 
-function visible(orders, filter) {
+function visible(orders, filter, keyword) {
+  const term = keyword.trim().toLowerCase();
+  if (term) orders = orders.filter(order => order.query.includes(term));
   if (filter === 'done') return orders.filter(order => order.status === 'FINISHED');
   if (filter === 'refund') return orders.filter(order => order.refundStatus !== 'NONE');
-  if (filter === 'active') return orders.filter(order =>
-    ['PENDING_PAY', 'PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING'].includes(order.status) &&
-    order.refundStatus !== 'SUCCEEDED');
+  if (filter === 'active' || filter === 'history') return orders.filter(order => (
+    ['PENDING_PAY', 'PAID', 'BAKING', 'READY_FOR_PICKUP', 'SHIPPING', 'REFUND_REQUESTED'].includes(order.status) &&
+    order.refundStatus !== 'SUCCEEDED') === (filter === 'active'));
   return orders;
 }
 
 Page({
   data: {
-    filters, filter: 'all', loading: true, loadingMore: false, error: '',
+    filters, filter: 'active', keyword: '', filtering: false, loading: true, loadingMore: false, error: '',
     orders: [], visibleOrders: [], cursor: null, hasMore: true
   },
   onShow() {
     this._pageActive = true;
     this._opening = false;
+    if (this.data.filtering) this.setData({ filtering: false });
     return this.loadOrders(true);
   },
   onHide() {
@@ -55,10 +60,18 @@ Page({
   onReachBottom() { if (!this.data.error) return this.loadOrders(false); },
   onLoadMore() { return this.loadOrders(false); },
   onRetry() { return this.loadOrders(!this.data.orders.length); },
+  onSearch(event) {
+    const keyword = String(event.detail.value || '');
+    this.setData({ keyword, visibleOrders: visible(this.data.orders, this.data.filter, keyword) });
+  },
+  onClear() {
+    this.setData({ keyword: '', visibleOrders: visible(this.data.orders, this.data.filter, '') });
+  },
+  onToggleFilters() { this.setData({ filtering: !this.data.filtering }); },
   onFilter(event) {
     const filter = event.currentTarget.dataset.filter;
-    if (!filters.some(item => item.key === filter) || filter === this.data.filter) return;
-    this.setData({ filter, visibleOrders: visible(this.data.orders, filter) });
+    if (!filters.some(item => item.key === filter)) return;
+    this.setData({ filter, filtering: false, visibleOrders: visible(this.data.orders, filter, this.data.keyword) });
   },
   async loadOrders(reset = true) {
     if (!this._pageActive || this._request || (!reset && !this.data.hasMore)) return;
@@ -80,7 +93,7 @@ Page({
       for (const row of data.orders) merged.set(row._id, card(row));
       const orders = [...merged.values()];
       this.setData({
-        orders, visibleOrders: visible(orders, this.data.filter),
+        orders, visibleOrders: visible(orders, this.data.filter, this.data.keyword),
         cursor: data.nextCursor || null, hasMore: data.hasMore === true
       });
     } catch (_) {

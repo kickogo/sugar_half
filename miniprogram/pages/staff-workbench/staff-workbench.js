@@ -1,6 +1,8 @@
 'use strict';
 
 const staffService = require('../../services/staff');
+const club = require('../../services/club');
+const { TIERS } = require('../../utils/tiers');
 const { advanceLabel, formatOrder, formatOrderDetail, formatRefund, mergeUnique } = require('./format');
 const { listState, loadList, applyListChange } = require('./lists');
 
@@ -150,6 +152,45 @@ Page({
   onRetryCapabilities() {
     if (!this._pageActive || this.data.capabilityState !== 'error') return;
     this.checkCapabilities();
+  },
+
+  async onScanMember() {
+    if (!this._pageActive || !this.data.authorized || this.data.actionSubmitting || this.data.detailOpen) return;
+    const sequence = ++this._actionSequence;
+    this.setData({ actionSubmitting: true });
+    try {
+      const scan = await new Promise((resolve, reject) => {
+        wx.scanCode({ onlyFromCamera: true, scanType: ['qrCode'], success: resolve, fail: reject });
+      });
+      if (!this.isCurrentAction(sequence)) return;
+      if (!scan || typeof scan.result !== 'string' || !/^\d{12}$/.test(scan.result)) {
+        wx.showToast({ title: '请扫描顾客的动态会员码', icon: 'none' });
+        return;
+      }
+      const result = await club.verify(scan.result);
+      if (!this.isCurrentAction(sequence)) return;
+      if (!result || result.verified !== true || !Number.isInteger(result.level) || !TIERS[result.level - 1]) {
+        throw new Error('核验结果无效');
+      }
+      wx.showModal({
+        title: '会员核验通过',
+        content: 'LV. ' + result.level + '　' + TIERS[result.level - 1].name + '会员。仅确认会员身份，不涉及扣款或核销。',
+        showCancel: false
+      });
+    } catch (error) {
+      if (!this.isCurrentAction(sequence) || (error && /cancel/.test(error.errMsg))) return;
+      const code = error && error.code;
+      if (code === 'FORBIDDEN' || code === 'UNAUTHENTICATED' || (error && staffService.isAccessError(error))) {
+        return this.revokeAndExit('当前账号无会员核验权限');
+      }
+      let title = '核验未完成，请刷新会员码后重试';
+      if (code === 'CODE_INVALID') title = '会员码无效或已过期，请刷新';
+      if (code === 'TOO_MANY_ATTEMPTS') title = '尝试次数过多，请 10 分钟后重试';
+      if (['CLUB_DISABLED', 'FORBIDDEN_ACTION', 'CLUB_NOT_CONFIGURED'].includes(code)) title = '会员码暂未开放';
+      wx.showToast({ title, icon: 'none' });
+    } finally {
+      if (this.isCurrentAction(sequence)) this.setData({ actionSubmitting: false });
+    }
   },
 
   onModuleTap(event) {

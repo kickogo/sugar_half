@@ -1,4 +1,5 @@
 {
   "usingComponents": {},
-  "navigationBarBackgroundColor": "#FFF9F7"
+  "navigationBarTitleText": "甜讯 ToSweet",
+  "navigationBarBackgroundColor": "#FFFFFF"
 }

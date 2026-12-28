@@ -1,0 +1,26 @@
+.center { padding:30rpx 28rpx calc(28rpx + env(safe-area-inset-bottom)); background:linear-gradient(#f7e9df,#f9f7f5 460rpx); }
+.metrics,.options,.row,.value { display:flex; align-items:center; justify-content:space-between; }
+.metrics { align-items:flex-start; margin-bottom:48rpx; font-size:24rpx; color:var(--shop-muted); }
+.metrics>view { width:49%; }
+.metrics text { color:var(--shop-ink); font-size:29rpx; }
+.value { font-size:45rpx; overflow-wrap:anywhere; margin:6rpx 0; color:var(--shop-ink); font-weight:600; justify-content:flex-start; flex-wrap:wrap; }
+.value text { font-weight:400; font-size:24rpx; background:white; border-radius:10rpx; padding:6rpx 12rpx; margin-left:10rpx; }
+.options { margin-bottom:26rpx; }
+.tier-choice { flex:1; font-size:27rpx; color:var(--shop-muted); border-radius:12rpx; }
+.selected { background:var(--shop-accent); color:white; }
+.card { padding:29rpx; background:white; border-radius:23rpx; box-shadow:0 6rpx 23rpx #381f1809; margin-bottom:27rpx; box-sizing:border-box; }
+.heading { font-size:31rpx; font-weight:600; }
+.balance-amount { margin-top:18rpx; font-size:65rpx; color:var(--shop-accent); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.row { margin-top:25rpx; padding:20rpx 0 8rpx; border-top:1rpx solid var(--shop-line); }
+.row text { color:var(--shop-accent); }
+.row image { width:60rpx; height:60rpx; margin-right:18rpx; }
+.fill { flex:1; }
+.detail,.row .detail { display:block; margin-top:12rpx; font-size:25rpx; color:var(--shop-muted); line-height:1.65; }
+.focus { font-weight:bold; color:var(--shop-accent); }
+.primary,.pill { width:100%; background:var(--shop-accent); color:white; line-height:88rpx; font-size:29rpx; border-radius:60rpx; margin:25rpx 0 0; }
+.pill { width:135rpx; flex:none; line-height:61rpx; font-size:26rpx; margin:0; }
+
+
+.policy { font-size:25rpx; color:var(--shop-accent); line-height:1.6; margin-bottom:22rpx; }
+.contact { width:100%; color:var(--shop-accent); font-size:28rpx; line-height:90rpx; }
+.value .pending { color:var(--shop-muted); font-size:26rpx; padding:0; margin-right:10rpx; margin-left:0; background:transparent; }

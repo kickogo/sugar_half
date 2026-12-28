@@ -5,7 +5,7 @@
 
 .cart-scroll { height: 100%; }
 .cart-scroll.locked { overflow-y: hidden; }
-.cart-content { padding: 16rpx 28rpx calc(158rpx + env(safe-area-inset-bottom)); }
+.cart-content { padding: 16rpx 28rpx 158rpx; }
 .cart-heading, .delivery-notice, .item-header, .item-amount, .recommend-bottom {
   display: flex;
   align-items: center;
@@ -86,7 +86,7 @@
   width: 40rpx;
   height: 40rpx;
   border-radius: 50%;
-  border: 2rpx solid #c8afb3;
+  border: 2rpx solid #af9786;
   font-size: 26rpx;
   line-height: 1;
   font-weight: 600;
@@ -215,7 +215,7 @@
   right: 0;
   display: flex;
   align-items: center;
-  padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));
+  padding: 18rpx 28rpx;
   background: var(--shop-paper);
   border-top: 2rpx solid var(--shop-line);
   box-shadow: 0 -8rpx 30rpx rgba(64, 37, 43, .04);

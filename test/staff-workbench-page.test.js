@@ -342,6 +342,88 @@ test('old refund action denial cannot revoke a newly authorized page session', a
   assert.deepEqual(toasts, []);
 });
 
+test('仅已授权的管理员可扫码，拒绝非会员码，单次核验只展示服务端等级', async () => {
+  const scans = [], calls = [], modals = [], toasts = [];
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js', baseService(), baseWx({
+    scanCode: options => scans.push(options),
+    showModal: options => modals.push(options),
+    showToast: options => toasts.push(options.title),
+    cloud: { callFunction: async ({ name, data }) => {
+      calls.push({ name, data });
+      return { result: { success: true, data: { verified: true, level: 3, _openid: 'private' } } };
+    } }
+  }));
+  page.onLoad();
+  page.onShow();
+  const unauthorized = page.onScanMember();
+  await unauthorized;
+  await flush();
+  assert.equal(scans.length, 0);
+  const bad = page.onScanMember();
+  scans[0].success({ result: 'https://example.org/?token=123456789012' });
+  await bad;
+  assert.equal(calls.length, 0);
+  assert.equal(toasts.length, 1);
+  const pending = page.onScanMember();
+  await page.onScanMember();
+  assert.equal(scans.length, 2);
+  assert.equal(scans[1].onlyFromCamera, true);
+  assert.deepEqual(scans[1].scanType, ['qrCode']);
+  scans[1].success({ result: '001234567890' });
+  await pending;
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, 'mp_benefitService');
+  assert.equal(calls[0].data.action, 'club.verify');
+  assert.equal(calls[0].data.token, '001234567890');
+  assert.match(modals[0].content, /LV\. 3.+香缇/);
+  assert.doesNotMatch(JSON.stringify([modals, toasts, page.data]), /001234567890|private/);
+  assert.equal(page.data.actionSubmitting, false);
+});
+
+test('工作台重启后丢弃旧扫码和核验结果，权限拒绝清理当前工作台', async () => {
+  const scans = [], calls = [], exits = [], messages = [];
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js', baseService(), baseWx({
+    scanCode: options => scans.push(options),
+    showModal: options => messages.push(options.content),
+    showToast: options => messages.push(options.title),
+    navigateBack: options => exits.push(options.delta),
+    cloud: { callFunction: () => {
+      const call = deferred();
+      calls.push(call);
+      return call.promise;
+    } }
+  }));
+  page.onLoad();
+  page.onShow();
+  await flush();
+  const oldScan = page.onScanMember();
+  page.onHide();
+  page.onShow();
+  await flush();
+  scans[0].success({ result: '001234567890' });
+  await oldScan;
+  assert.equal(calls.length, 0);
+  const oldVerify = page.onScanMember();
+  scans[1].success({ result: '001234567890' });
+  await flush();
+  page.onHide();
+  page.onShow();
+  await flush();
+  calls[0].resolve({ result: { success: false, code: 'FORBIDDEN' } });
+  await oldVerify;
+  assert.equal(page.data.authorized, true);
+  assert.deepEqual(messages, []);
+  const denied = page.onScanMember();
+  scans[2].success({ result: '001234567890' });
+  await flush();
+  calls[1].resolve({ result: { success: false, code: 'FORBIDDEN', errMsg: 'sensitive' } });
+  await denied;
+  assert.equal(page.data.authorized, false);
+  assert.deepEqual(page.data.orders, []);
+  assert.deepEqual(exits, [1]);
+  assert.doesNotMatch(messages.join(), /sensitive/);
+});
+
 test('operations workbench is a hidden non-tab route with five administrator modules', () => {
   const app = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/app.json'), 'utf8'));
   const myWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/my/my.wxml'), 'utf8');

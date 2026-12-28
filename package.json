@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "preview": "node preview/build.js",
+    "check:club": "node scripts/build-club.js",
+    "build:club": "node scripts/build-club.js --write",
     "check:pg": "node scripts/build-postgres-functions.js",
     "build:pg": "node scripts/build-postgres-functions.js --write",
     "test": "node --test test/**/*.test.js",

@@ -1,16 +1,16 @@
-/* 店铺和运营页面共用配色。 */
+/* 顾客页面使用甜讯配色，运营页保留原配色。 */
 page {
-  --shop-bg: #fff9f7;
+  --shop-bg: #fffaf3;
   --shop-paper: #fff;
-  --shop-ink: #40252b;
-  --shop-muted: #80666b;
-  --shop-accent: #ad304c;
-  --shop-blush: #ffe6ea;
-  --shop-line: #f0dcdb;
-  --shop-radius: 32rpx;
+  --shop-ink: #36241f;
+  --shop-muted: #795c51;
+  --shop-accent: #761f26;
+  --shop-blush: #f7e6db;
+  --shop-line: #eaded2;
+  --shop-radius: 22rpx;
   background-color: var(--shop-bg);
   color: var(--shop-ink);
-  font-family: "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   box-sizing: border-box;
 }
 
@@ -97,7 +97,7 @@ image {
   border: 2rpx solid var(--shop-line);
   border-radius: 20rpx;
 }
-.spec-option.active { background: #fff1f3; border-color: var(--shop-accent); color: var(--shop-accent); font-weight: 600; }
+.spec-option.active { background: #fff6ed; border-color: var(--shop-accent); color: var(--shop-accent); font-weight: 600; }
 .spec-option.active::after { content: '✓'; font-size: 18rpx; line-height: 28rpx; width: 28rpx; position: absolute; top: -10rpx; right: -6rpx; text-align: center; color: white; border-radius: 50%; background: var(--shop-accent); }
 .spec-option-price { font-size: 23rpx; }
 .spec-footer { flex: none; padding: 20rpx 28rpx calc(22rpx + env(safe-area-inset-bottom)); border-top: 1rpx solid var(--shop-line); }
@@ -121,7 +121,17 @@ image {
 .spec-action-btn.disabled { opacity: .5; }
 
 /* 运营页面和表单 */
-.ops-page { padding: 20rpx 28rpx calc(32rpx + env(safe-area-inset-bottom)); }
+.ops-page {
+  --shop-bg: #fff9f7;
+  --shop-ink: #40252b;
+  --shop-muted: #80666b;
+  --shop-accent: #ad304c;
+  --shop-blush: #ffe6ea;
+  --shop-line: #f0dcdb;
+  --shop-radius: 32rpx;
+  color: var(--shop-ink);
+  padding: 20rpx 28rpx calc(32rpx + env(safe-area-inset-bottom));
+}
 .ops-card, .ops-state {
   margin-bottom: 24rpx; padding: 28rpx;
   border: 2rpx solid var(--shop-line); border-radius: var(--shop-radius);

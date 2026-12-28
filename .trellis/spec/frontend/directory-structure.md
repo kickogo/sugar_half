@@ -12,12 +12,14 @@ miniprogram/pages/<page>/
 └── <page>.wxss  # 页面样式
 ```
 
-页面必须注册在 `miniprogram/app.json`。现有五个 tab 页面为 `index`、`goods`、`scores`、`cart`、`my`。
+页面必须注册在 `miniprogram/app.json`。底栏顺序为 `index`、`goods`、`member-code`、`cart`、`my`。进入这些页面使用无查询参数的 `wx.switchTab`。「我的」内的订单中心 `orders` 和积分商城 `scores` 使用 `wx.navigateTo` 以便返回来源页。
+
+从积分页打开规则或优惠码页时，使用 `pages/scores/navigation.js`。子页通过 EventChannel 告知原页切换到商城或我的券，然后返回一层。原页在 `onShow` 刷新对应数据。从「我的」直接打开优惠码页时，保留独立跳转。反复往返不得耗尽页面栈，见 `test/club-benefits.test.js`。
 
 ## 组件与资源
 
 - 可复用组件位于 `miniprogram/components/<component>/`，同样使用 JS/JSON/WXML/WXSS 四件套。
-- 静态资源按用途放入 `miniprogram/image/icon`、`banners`、`goods`、`points_mall`。
+- 静态资源按用途放入 `miniprogram/image/icon`、`brand`、`banners`、`goods`、`points_mall`。
 - UI 参考图位于仓库根目录 `docs/design/`，只作为视觉基准，不在运行时加载。
 - 全局 token、reset、通用交互态放在 `miniprogram/app.wxss`；页面专属样式留在页面 WXSS。
 

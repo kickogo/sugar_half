@@ -1,4 +1,8 @@
-// pages/my/my.js
+'use strict';
+
+const { TIERS, membership } = require('../../utils/tiers');
+const club = require('../../services/club');
+const { availableCoupons } = require('./benefit-summary');
 const staffService = require('../../services/staff');
 const publicContentService = require('../../services/public-content');
 const accountService = require('../../services/account');
@@ -18,7 +22,20 @@ function profileView(profile) {
 
 Page({
   data: {
-    backgroundUrl: '/image/banners/背景.jpg',
+    tiers: TIERS,
+    currentImage: 0,
+    tier: TIERS[0],
+    member: null,
+    clubError: false,
+    clubLoading: true,
+    steps: [1,2,3,4,5,6,7,8,9,10],
+    available: '—',
+    bannerIndex: 0,
+    promos: [
+      { id: 15, src: '/image/goods/商品_08.jpg', caption: 'ToSweet Collection', title: '甜讯蛋糕图鉴' },
+      { id: 21, src: '/image/goods/商品_03.jpg', caption: 'ToSweet Journal', title: '甜讯品牌手记' },
+      { id: 22, src: '/image/goods/商品_04.jpg', caption: 'ToSweet Club', title: '领券中心' }
+    ],
     canUseStaffWorkbench: false,
     operationsRoleLabel: '',
     customerServicePhone: '',
@@ -27,18 +44,66 @@ Page({
     profileLoading: true,
     profileError: false,
 
-    quickItems: [
-      { id: 1, name: '订单中心' },
-      { id: 2, name: '购物车' },
-      { id: 3, name: '收货地址' }
-    ],
     menuItems: [
-      { id: 4, name: '个人信息' },
-      { id: 5, name: '账号设置' },
-      { id: 6, name: '联系客服' },
-      { id: 7, name: '下单须知' },
-      { id: 8, name: '经营证照公示' }
+      { id: 1, name: '订单中心', icon: 'brand/category-orders' },
+      { id: 23, name: '兑换礼品卡', icon: 'brand/category-giftbox' },
+      { id: 3, name: '收货地址', icon: 'icon/member-3' },
+      { id: 17, name: '任务中心', icon: 'brand/category-notice' },
+      { id: 4, name: '个人信息', icon: 'icon/member-4' },
+      { id: 18, name: '卡券兑换', icon: 'brand/category-voucher' },
+      { id: 10, name: '积分商城', icon: 'brand/category-seasonal' },
+      { id: 5, name: '账号与安全', icon: 'icon/member-5' }
     ]
+  },
+
+  async loadSummary() {
+    const request = this._summary = {};
+    const active = () => this._pageActive && this._summary === request;
+    this.setData({ available: '—' });
+    try {
+      const result = await availableCoupons(active);
+      if (active() && result) this.setData({ available: result.available });
+    } catch (_) {
+      if (active()) this.setData({ available: '查看' });
+    }
+  },
+
+  async loadMembership() {
+    if (!this._pageActive || this._clubRequest) return;
+    const request = this._clubRequest = {};
+    this.setData({ member: null, clubLoading: true, clubError: false });
+    try {
+      const member = membership(await club.summary());
+      if (this._clubRequest !== request) return;
+      const tier = member ? member.tier : TIERS[0];
+      this.setData({ member, tier, currentImage: tier.level - 1, clubLoading: false });
+    } catch (_) {
+      if (this._clubRequest === request) this.setData({ clubError: true, clubLoading: false });
+    } finally {
+      if (this._clubRequest === request) this._clubRequest = null;
+    }
+  },
+
+  onBanner(event) {
+    const index = event.detail.current;
+    if (this.data.promos[index]) this.setData({ bannerIndex: index });
+  },
+
+  onTier(event) {
+    const index = Number(event.detail && event.detail.current != null
+      ? event.detail.current : event.currentTarget.dataset.index);
+    if (TIERS[index]) this.setData({ currentImage: index, tier: TIERS[index] });
+  },
+
+  onTierCard(event) {
+    if (Number(event.currentTarget.dataset.index) === this.data.currentImage) return this.onRights(event);
+    this.onTier(event);
+  },
+
+  onRights(event) {
+    const focus = event.currentTarget.dataset.focus;
+    const section = ['discount', 'points'].includes(focus) ? focus : 'all';
+    wx.navigateTo({ url: '/pages/member-center/member-center?view=rights&level=' + this.data.tier.level + '&focus=' + section });
   },
 
   onLoad: function() {
@@ -54,6 +119,8 @@ Page({
   onShow: function() {
     this._pageActive = true;
     this.loadProfileSummary();
+    this.loadMembership();
+    this.loadSummary();
     if (this._skipFirstShow) {
       this._skipFirstShow = false;
       return;
@@ -72,6 +139,8 @@ Page({
 
   deactivatePage: function() {
     this._pageActive = false;
+    this._summary = null;
+    this._clubRequest = null;
     this._staffCapabilitySequence += 1;
     this._profileSequence += 1;
     this._overviewSequence += 1;
@@ -138,6 +207,20 @@ Page({
       case '4': wx.navigateTo({ url: '/pages/profile/profile' }); break;
       case '5': wx.navigateTo({ url: '/pages/account-settings/account-settings' }); break;
       case '7': wx.navigateTo({ url: '/pages/order-notice/order-notice' }); break;
+      case '10': this.onScoresTap(); break;
+      case '11': wx.navigateTo({ url: '/pages/scores/scores?view=ledger' }); break;
+      case '12': wx.navigateTo({ url: '/pages/scores/scores?view=benefits' }); break;
+      case '13': wx.navigateTo({ url: '/pages/scores/scores?view=records' }); break;
+      case '14': wx.switchTab({ url: '/pages/member-code/member-code' }); break;
+      case '15': wx.navigateTo({ url: '/pages/collection/collection' }); break;
+      case '16': wx.navigateTo({ url: '/pages/gifts/gifts?view=cards' }); break;
+      case '17': wx.navigateTo({ url: '/pages/member-center/member-center?view=tasks' }); break;
+      case '18': wx.navigateTo({ url: '/pages/gifts/gifts?view=promo' }); break;
+      case '19': wx.navigateTo({ url: '/pages/member-center/member-center?view=cards' }); break;
+      case '20': wx.navigateTo({ url: '/pages/member-center/member-center?view=balance' }); break;
+      case '21': wx.navigateTo({ url: '/pages/stories/stories' }); break;
+      case '22': wx.navigateTo({ url: '/pages/gifts/gifts?view=welcome' }); break;
+      case '23': wx.navigateTo({ url: '/pages/gifts/gifts?view=redeem' }); break;
       case '8': wx.navigateTo({ url: '/pages/business-licenses/business-licenses' }); break;
     }
   },
@@ -147,7 +230,7 @@ Page({
   },
 
   onScoresTap: function() {
-    wx.switchTab({ url: '/pages/scores/scores' });
+    wx.navigateTo({ url: '/pages/scores/scores' });
   },
 
   onStaffWorkbenchTap: function() {

@@ -19,9 +19,12 @@ async function mount() {
   const writes = [];
   const routes = [];
   const dialogs = [];
+  const badges = [];
   const cache = new Map([[STORAGE_KEYS.ORDER_MODE, 'delivery']]);
   const wx = {
     getStorageSync: key => cache.get(key),
+    setTabBarBadge({ index, text }) { badges.push([index, text]); },
+    removeTabBarBadge({ index }) { badges.push([index, null]); },
     showModal(opts) { dialogs.push(opts); },
     showToast() {},
     switchTab(opts) { routes.push(opts); },
@@ -41,7 +44,7 @@ async function mount() {
     }
   }, { filename: file });
   await page.onShow();
-  return { page, writes, routes, dialogs, cache };
+  return { page, writes, routes, dialogs, cache, badges };
 }
 
 test('购物车返回时刷新取货偏好，继续点单使用点单标签页', async () => {
@@ -97,4 +100,52 @@ test('修改已选商品规格后保留勾选，按新价格结算，连点仅�
   routes[0].complete();
   page.goToCheckout();
   assert.equal(routes.length, 2);
+});
+
+test('底栏角标按商品总件数更新，结算勾选不影响件数，清空购物车移除角标', async () => {
+  const { page, badges, dialogs } = await mount();
+  const id = page.data.cartItems[0]._id;
+  page.toggleAllCheck();
+  page.toggleAllCheck();
+  assert.deepEqual(badges, [[3, '1']]);
+  await page.increase(event(id));
+  assert.deepEqual(badges.at(-1), [3, '2']);
+  page.onRemove(event(id));
+  dialogs[0].success({ confirm: true });
+  await settle();
+  assert.deepEqual(badges.at(-1), [3, null]);
+});
+
+test('从结算返回只恢复一次尚存在的勾选，再切换底栏以重新查询的购物车为准', async () => {
+  const { page, routes } = await mount();
+  page.toggleAllCheck();
+  page.goToCheckout();
+  page.onHide();
+  routes[0].success();
+  routes[0].complete();
+  await page.onShow();
+  assert.equal(page.data.selectedCount, 1);
+  page.onHide();
+  await page.onShow();
+  assert.equal(page.data.selectedCount, 0);
+});
+
+test('跨页购物车查询等待在途写入，失败后读回实际数量，隐藏后不更新角标', async () => {
+  const { trackCartWrite, showCartCount } = require('../miniprogram/utils/cart-activity');
+  const { page, badges } = await mount();
+  const pending = Promise.withResolvers();
+  const failed = trackCartWrite(pending.promise);
+  const first = page.onShow();
+  await settle();
+  assert.equal(page.data.loading, true);
+  page.onHide();
+  const second = page.onShow();
+  pending.reject(new Error('timeout'));
+  await assert.rejects(failed, /timeout/);
+  await Promise.all([first, second]);
+  assert.deepEqual(badges, [[3, '1'], [3, '1']]);
+  const badge = [];
+  const sum = showCartCount({ setTabBarBadge: value => badge.push(value) }, [{ quantity: 99 }, { quantity: 5 }]);
+  assert.equal(sum, 104);
+  assert.deepEqual(badge, [{ index: 3, text: '99+' }]);
 });

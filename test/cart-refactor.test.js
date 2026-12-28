@@ -10,7 +10,7 @@ const { createRequire } = require('node:module');
 const file = path.resolve(__dirname, '../miniprogram/pages/cart/cart.js');
 const source = fs.readFileSync(file, 'utf8');
 
-function mount(write = () => new Promise(() => {})) {
+function mount(write = async () => ({ result: { success: true } })) {
   const calls = [];
   const routes = [];
   const item = {
@@ -57,8 +57,9 @@ test('单独重试推荐不清除购物车勾选和金额', async () => {
   }, { calls: ['mp_getRecommendGoods'], selected: 1, total: '65.00' });
 });
 
-test('推荐商品连续点两次确认，在首次请求完成前只允许一次加购', () => {
-  const { page, calls } = mount();
+test('推荐商品连续点两次确认，在首次请求完成前只允许一次加购', async () => {
+  const saved = Promise.withResolvers();
+  const { page, calls } = mount(() => saved.promise);
   const spec = { size: '6寸', filling: '芒果', card: '无', candle: '无', mention: '无', packaging: '礼盒', cream: '原味' };
   const specConfig = Object.fromEntries(Object.entries(spec).map(([key, value]) => [
     key, ['size', 'packaging', 'cream'].includes(key) ? [{ name: value, priceDeltaCents: 0 }] : [value]
@@ -67,17 +68,20 @@ test('推荐商品连续点两次确认，在首次请求完成前只允许一�
     currentEditItem: { goodsId: 'goods-b', priceCents: 6500, specConfig },
     specOptions: specConfig, selectedSpec: spec, isRecommendAdd: true, showSpecPopup: true
   });
-  page.onConfirmSpecEdit();
+  const pending = page.onConfirmSpecEdit();
   page.onConfirmSpecEdit();
   assert.equal(calls.filter(call => call.name === 'mp_syncCart').length, 1);
+  saved.resolve({ result: { success: true } });
+  await pending;
 });
 
-test('购物车从 98 连点两次加号不超过 99，写入未完成时不跳转结算', () => {
-  const { page, calls, routes } = mount();
+test('购物车从 98 连点两次加号不超过 99，写入未完成时不跳转结算', async () => {
+  const saved = Promise.withResolvers();
+  const { page, calls, routes } = mount(() => saved.promise);
   page.data.cartItems[0].quantity = 98;
   page.calculateTotal();
   const event = { currentTarget: { dataset: { id: 'cart-a' } } };
-  page.increase(event);
+  const pending = page.increase(event);
   page.increase(event);
   page.goToCheckout();
   assert.deepEqual({
@@ -85,6 +89,8 @@ test('购物车从 98 连点两次加号不超过 99，写入未完成时不跳�
     displayed: page.data.cartItems[0].quantity,
     navigations: routes.length
   }, { writes: [99], displayed: 99, navigations: 0 });
+  saved.resolve({ result: { success: true } });
+  await pending;
 });
 
 

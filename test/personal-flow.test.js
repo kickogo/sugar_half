@@ -29,6 +29,8 @@ function createPage(name, services = {}, runtime = {}) {
     require(request) {
       if (request === '../../services/storage') return require('../miniprogram/services/storage');
       if (request === '../../services/account') return account;
+      if (request === '../../services/club') return {summary: services.summary || (async () => ({ enabled:false }))};
+      if (request === '../../utils/tiers') return require('../miniprogram/utils/tiers');
       if (request === '../../constants/storage-keys') return require('../miniprogram/constants/storage-keys');
       throw new Error('Unexpected dependency ' + request);
     },
@@ -208,4 +210,21 @@ test('清理本地设置仅处理本小程序的点单方式，连续点击只�
   await clearing;
   assert.deepEqual(keys, ['orderMode']);
   assert.equal(page.data.clearingStorage, false);
+});
+
+test('个人资料按会员服务显示等级和可用积分，忽略重试前的旧结果', async () => {
+  const pending = [];
+  const { page } = createPage('profile', {
+    summary: () => new Promise(resolve => pending.push(resolve))
+  });
+  await page.onLoad();
+  await page.onRetry();
+  pending[1]({ enabled:true, level:2, growth:32, scores:95, balanceCents:0 });
+  await Promise.resolve();
+  pending[0]({ enabled:false });
+  await Promise.resolve();
+  assert.equal(page.data.member.tier.name,'莓果');
+  assert.equal(page.data.member.scores,95);
+  assert.equal(page.data.profile.scores,120);
+  assert.equal(page.canEdit(),true);
 });

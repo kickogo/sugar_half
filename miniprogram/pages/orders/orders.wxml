@@ -1,8 +1,21 @@
 <wxs module="productImage" src="../../utils/product-image.wxs" />
 <view class="shop-page orders-page">
-  <view class="tabs">
-    <button class="tab {{filter === item.key ? 'active' : ''}}" wx:for="{{filters}}" wx:key="key"
-      data-filter="{{item.key}}" bindtap="onFilter">{{item.name}}</button>
+  <view class="order-header">
+    <view class="search">
+      <view class="glass" />
+      <input class="search-input" value="{{keyword}}" bindinput="onSearch" confirm-type="search" maxlength="80" placeholder="搜索订单号或商品名称" />
+      <button wx:if="{{keyword}}" class="clear" bindtap="onClear" aria-label="清空搜索">×</button>
+      <button class="filter-toggle" bindtap="onToggleFilters" aria-label="筛选订单">
+        {{filter === 'all' ? '全部' : filter === 'done' ? '已完成' : filter === 'refund' ? '售后' : '筛选'}} ﹀
+      </button>
+    </view>
+    <view class="filter-panel" wx:if="{{filtering}}">
+      <button class="condition {{filter === item.key ? 'selected' : ''}}" wx:for="{{filters}}" wx:key="key" data-filter="{{item.key}}" bindtap="onFilter">{{item.name}}</button>
+    </view>
+    <view class="tabs">
+      <button class="tab {{filter === 'active' ? 'active' : ''}}" data-filter="active" bindtap="onFilter">当前订单</button>
+      <button class="tab {{filter === 'history' ? 'active' : ''}}" data-filter="history" bindtap="onFilter">历史订单</button>
+    </view>
   </view>
   <view wx:if="{{loading}}" class="state">正在加载订单…</view>
   <block wx:else>
@@ -30,13 +43,18 @@
     <view class="retry" wx:if="{{error}}" bindtap="onRetry">{{error}}，点击重试</view>
     <block wx:else>
       <view class="state" wx:if="{{!visibleOrders.length && !loadingMore}}">
-        <image class="empty-art" src="/image/icon/bakery.png" mode="aspectFit" />
-        <text wx:if="{{hasMore}}">已加载的订单中没有匹配项</text>
-        <text wx:elif="{{filter === 'all'}}">还没有订单</text>
-        <text wx:else>暂无此类订单</text>
-        <button wx:if="{{filter === 'all' && !hasMore}}" class="browse" bindtap="onBrowseGoods">去点单</button>
-        <button wx:elif="{{!hasMore}}" class="browse" data-filter="all" bindtap="onFilter">查看全部订单</button>
+        <view class="receipt" aria-hidden="true"><view class="line" /><view class="line" /></view>
+        <text class="empty-title">{{keyword ? '没有匹配的订单' : '暂无订单'}}</text>
+        <text wx:if="{{hasMore}}">可继续加载更多订单</text>
+        <text wx:elif="{{keyword}}">试试其他订单号或商品名称</text>
+        <text wx:elif="{{filter === 'active'}}">近期没有进行中的订单</text>
+        <text wx:elif="{{filter === 'history'}}">还没有历史订单</text>
+        <text wx:else>这个筛选条件下还没有订单</text>
+        <button wx:if="{{keyword}}" class="browse" bindtap="onClear">清空搜索</button>
+        <button wx:elif="{{!orders.length && !hasMore}}" class="browse" bindtap="onBrowseGoods">去点单</button>
+        <button wx:elif="{{filter !== 'all' && !hasMore}}" class="browse" data-filter="all" bindtap="onFilter">查看全部订单</button>
       </view>
+      <view wx:if="{{keyword && hasMore && visibleOrders.length}}" class="tail">仅搜索已加载订单，请继续加载查看其他结果</view>
       <view class="tail" wx:if="{{loadingMore}}">正在加载更多订单…</view>
       <button wx:elif="{{hasMore}}" class="more" bindtap="onLoadMore">加载更多订单</button>
       <view class="tail" wx:elif="{{visibleOrders.length}}">已加载全部订单</view>

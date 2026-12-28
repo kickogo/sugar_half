@@ -54,6 +54,17 @@ test('detail loads manual gallery, resets quantity and computes all priced specs
   assert.doesNotMatch(wxml, /autoplay="true"/);
 });
 
+test('商品详情可切换到购物车，提交中禁止跳转', () => {
+  const routes = [];
+  const page = loadPage({ switchTab: ({ url }) => routes.push(url) });
+  page.data.submittingAction = 'cart';
+  page.onOpenCart();
+  assert.deepEqual(routes, []);
+  page.data.submittingAction = '';
+  page.onOpenCart();
+  assert.deepEqual(routes, ['/pages/cart/cart']);
+});
+
 test('detail buy now reuses syncCart and checkout cart item id', async () => {
   const calls = [];
   const navigations = [];

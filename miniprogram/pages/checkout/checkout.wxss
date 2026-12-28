@@ -34,3 +34,8 @@
 .state-action { display: block; margin: 20rpx auto 0; }
 .error { color: #b94b65; }
 .submit { background: var(--shop-accent); color: #fff; }
+
+.club-loading,.club-tier,.saving,.club-retry {color:var(--shop-accent);}
+.club-loading,.club-retry {font-size:25rpx;line-height:1.6;padding:16rpx 0;}
+.coupon-picker,.use-balance {align-items:center;width:100%;font-size:27rpx;font-weight:400;color:var(--shop-ink);line-height:1.5;min-height:80rpx;border-top:1rpx dashed var(--shop-line);border-radius:0;}
+.coupon-choice {max-width:72%;text-align:right;color:var(--shop-accent);}

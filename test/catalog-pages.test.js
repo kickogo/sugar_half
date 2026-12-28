@@ -198,8 +198,11 @@ test('homepage refreshes its cart quantity hint from the existing cart query', a
   });
 
   await page.onShow();
-
-  assert.deepEqual(calls, [{ name: 'mp_getCartList', data: {} }]);
+  page.onUnload();
+  assert.deepEqual(calls, [
+    { name: 'mp_getCartList', data: {} },
+    { name: 'mp_storeConfigService', data: { action: 'getPublic' } }
+  ]);
   assert.equal(page.data.cartCount, 5);
   delete global.wx;
 });
@@ -224,7 +227,7 @@ test('adding a selected specification syncs the trusted cart payload', async () 
   assert.deepEqual(calls, [{
     name: 'mp_syncCart',
     data: { items: [{ goodsId: 'goods-1', spec: selectedSpec, quantity: 1 }] }
-  }]);
+  }, { name: 'mp_getCartList', data: {} }]);
   assert.equal(toasts[0].title, '已加入购物车');
   assert.equal(page.data.showSpecPopup, false);
   assert.equal(page.data.submittingAction, '');

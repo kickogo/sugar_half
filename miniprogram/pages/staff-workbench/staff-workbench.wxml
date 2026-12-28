@@ -20,6 +20,11 @@
         <text class="module-name">{{item.name}}</text>
       </view>
     </view>
+    <button class="scan-member clickable" disabled="{{actionSubmitting}}" bindtap="onScanMember">
+      <image src="/image/brand/member-code.png" mode="aspectFit" />
+      扫码核验会员
+      <text>仅核验身份　›</text>
+    </button>
     <view class="workbench-tabs">
       <button class="tab-button clickable {{activeTab === 'orders' ? 'active' : ''}}" data-tab="orders" bindtap="onTabTap">订单履约</button>
       <button class="tab-button clickable {{activeTab === 'refunds' ? 'active' : ''}}" data-tab="refunds" bindtap="onTabTap">退款处理</button>

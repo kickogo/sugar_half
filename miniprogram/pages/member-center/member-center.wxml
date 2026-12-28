@@ -1,0 +1,83 @@
+<view class="shop-page center">
+  <view wx:if="{{loading}}" class="card">正在读取会员资料…</view>
+  <button wx:elif="{{error}}" class="card" bindtap="onRetry">会员资料读取失败，点击重试</button>
+  <block wx:elif="{{view === 'tasks'}}">
+    <view class="metrics">
+      <view bindtap="onRights">
+        <text>成长值</text>
+        <view class="value"><block wx:if="{{member}}">{{member.growth}}</block><text wx:else class="pending">暂未开放</text><text>查看权益 ›</text></view>
+      </view>
+      <view bindtap="onScores">
+        <text>可用积分</text>
+        <view class="value">{{scores}}<text>去兑换 ›</text></view>
+      </view>
+    </view>
+    <view class="card">
+      <text class="heading">购物任务</text>
+      <text wx:if="{{member}}" class="detail">{{member.tier.name}} · {{member.inactive ? '会员权益已暂停' : member.progress}}</text>
+      <view class="row">
+        <image src="/image/brand/category-bag.png" mode="aspectFit" />
+        <view class="fill">购买商品<text class="detail">{{member ? '每笔订单实付每满 10 元，获得 1 成长值。' : '成长任务尚未开放，下单暂不累计成长值。'}}</text></view>
+        <button class="pill" bindtap="onShop">去逛逛</button>
+      </view>
+    </view>
+  </block>
+  <block wx:elif="{{view === 'balance'}}">
+    <view wx:if="{{member}}" class="card">
+      <text class="heading">可用余额（元）</text>
+      <view class="balance-amount">{{member.balance}}</view>
+      <text class="detail">{{member.inactive ? '会员权益已暂停，请联系门店。' : '礼品卡兑换后计入余额，可在结算时抵扣。每笔订单至少需微信支付 0.01 元。'}}</text>
+      <view class="row" bindtap="onGifts">礼品卡记录<text>查看　›</text></view>
+      <button wx:if="{{!member.inactive}}" class="primary" bindtap="onRedeem">兑换礼品卡</button>
+      <button class="contact" bindtap="onShop">去点单　›</button>
+    </view>
+    <view wx:else class="card">
+      <text class="heading">会员余额暂未开放</text>
+      <text class="detail">目前无法在线充值或用余额支付。有关支付方式的问题，可联系门店客服。</text>
+      <button class="primary" bindtap="onShop">去点单</button>
+    </view>
+  </block>
+  <block wx:elif="{{view === 'cards'}}">
+    <view wx:if="{{member}}" class="card">
+      <text class="heading">LV. {{member.tier.level}}　{{member.tier.name}}会员权益卡</text>
+      <text class="detail">{{member.inactive ? '会员权益已暂停，请联系门店。' : member.tier.discountText + ' · ' + member.tier.rateText}}</text>
+      <view class="row" bindtap="onRights">成长值 {{member.growth}}<text>{{member.progress}} ›</text></view>
+      <button class="primary" bindtap="onMyCoupons">查看我的券</button>
+    </view>
+    <view wx:else class="card">
+      <text class="heading">权益卡暂未开放</text>
+      <text class="detail">已兑换的优惠券和商品券可在「我的券」中查看。</text>
+      <button class="primary" bindtap="onMyCoupons">查看我的券</button>
+    </view>
+    <button class="contact" bindtap="onMemberCode">{{member ? '出示会员码' : '会员码说明'}}　›</button>
+    <button class="contact" bindtap="onRights">了解会员等级　›</button>
+  </block>
+  <block wx:else>
+    <view class="options">
+      <button wx:for="{{tiers}}" wx:key="level" class="tier-choice {{selected.level === item.level ? 'selected' : ''}}" bindtap="onTier" data-level="{{item.level}}">{{item.name}}</button>
+    </view>
+    <view class="card">
+      <view wx:if="{{member}}" class="policy">当前为{{member.tier.name}}会员 · {{member.growth}} 成长值<view>{{member.inactive ? '会员权益已暂停，请联系门店。' : member.progress}}</view></view>
+      <view wx:else class="policy">等级预览 · 成长值、等级折扣和积分倍率尚未开放。</view>
+      <text class="heading">LV. {{selected.level}}　{{selected.name}}</text>
+      <text class="detail">等级门槛　{{selected.threshold}} 成长值</text>
+      <view class="row" bindtap="onCoupons">会员礼券<text>去领券中心　›</text></view>
+      <view class="row {{focus === 'discount' ? 'focus' : ''}}">商品折扣<text>{{selected.discountText}}</text></view>
+      <view class="row {{focus === 'points' ? 'focus' : ''}}">消费奖励<text>{{selected.rateText}}</text></view>
+    </view>
+    <view wx:if="{{member}}" class="card">
+      <text class="heading">成长规则</text>
+      <text class="detail">每笔订单实付每满 10 元获得 1 成长值。升级后的折扣和积分倍率从下一单生效。</text>
+      <text class="detail">积分按实付金额的整元部分乘以当前等级的倍率计算，向下取整。新积分有效期为 365 天，兑换礼品不影响等级。纯积分兑换或使用积分兑换券补现金的订单不再赠分。</text>
+      <text class="detail">退款成功后扣回对应成长值和积分。实际优惠以结算页为准。</text>
+    </view>
+    <view wx:else class="card">
+      <text class="heading">成长规则预览</text>
+      <text class="detail">计划按每笔订单实付每满 10 元获得 1 成长值。成长值用于升级，兑换积分不影响等级。</text>
+      <text class="detail">实际订单价格以结算页为准，当前可兑换的权益请查看积分商城。</text>
+    </view>
+    <button class="primary" bindtap="onScores">去积分商城</button>
+    <button class="contact" bindtap="onShop">去点单　›</button>
+  </block>
+  <button class="contact" open-type="contact">联系客服</button>
+</view>

@@ -1,64 +1,145 @@
 <wxs module="productImage" src="../../utils/product-image.wxs" />
 <view class="shop-page scores-page">
-  <view class="rewards-header" aria-label="积分商城">
-    <view class="scores-copy">
-      <text wx:if="{{scoresLoading}}" class="balance-message">积分加载中…</text>
-      <text wx:elif="{{scoresError}}" class="balance-message" bindtap="retryScores">{{scoresError}}，点击重试</text>
-      <view wx:else class="user-scores">当前积分<text class="balance-value">{{userScores}}</text></view>
+  <block wx:if="{{(activeTab === 'rules' || activeTab === 'ledger') && clubEnabled === null}}">
+    <button wx:if="{{clubError}}" class="empty-state retry" bindtap="loadClubView">积分服务加载失败，点击重试</button>
+    <view wx:else class="empty-state">正在读取积分信息…</view>
+  </block>
+  <block wx:elif="{{activeTab === 'rules'}}">
+    <view class="rules">
+      <view class="rule-heading">积分怎么花？</view>
+      <view>在积分商城查看兑换条件和所需积分。选择商品，再点「兑换」确认。兑换成功后可以在「我的券」查看券码。</view>
+      <view class="earn-row">
+        <view class="earn-title">我的优惠券</view><button data-view="benefits" bindtap="openView">查看我的券</button>
+      </view>
+      <view class="rule-heading">怎么赚积分？</view>
+      <view wx:if="{{clubEnabled}}" class="plan club-rules">
+        <view>每笔订单支付成功后，按实付金额的整元部分乘以当前会员等级的积分倍率，向下取整。每日不限积分，新获得的积分有效期为 365 天。</view>
+        <view>纯积分兑换或使用积分兑换券补现金的订单不再赠分。退款不退积分兑换券及已兑换的积分。</view>
+        <view>实付每满 10 元另得 1 成长值，升级后的权益从下一单生效。兑换积分不影响等级。</view>
+        <view>申请退款时会冻结相应积分。退款驳回后解冻未到期的积分，退款成功则扣回赠分和成长值。赠分已使用且余额不足时，会从后续赠分中补扣。</view>
+      </view>
+      <view wx:else class="plan">
+        <text class="plan-tag">方案预览 · 暂未生效</text>
+        <view>计划每实付 1 元积 1 分，再按会员等级计算奖励。每日不限积分，每笔积分有效期为一年。</view>
+        <view>普通订单退款会扣回赠分。纯积分和积分加现金的订单不再赠分，积分兑换退款不返还积分。</view>
+      </view>
+      <view class="earn-row">
+        <view class="earn-title">挑选蛋糕</view><button class="go-order" bindtap="goOrder">去下单</button>
+      </view>
+      <view class="rule-heading">常见问题</view>
+      <view class="faq">可用积分与商品库存以系统确认兑换时的结果为准。积分不足或商品兑完时不能兑换。</view>
+      <view class="faq">每张券的使用条件和有效期请在「我的券」中查看。请只向门店工作人员出示券码。</view>
+      <view class="faq">若兑换后未看到结果，先查看兑换记录和积分余额，避免重复兑换。</view>
+      <view class="earn-row"><view class="earn-title">还有疑问？</view><button open-type="contact">联系门店</button></view>
     </view>
-    <image class="gift" src="/image/icon/gift-box.png" mode="aspectFit" />
-  </view>
-  <view class="score-tabs">
-    <button data-tab="store" class="tab {{activeTab !== 'benefits' ? 'active' : ''}}" bindtap="onTabTap">积分兑换</button>
-    <button data-tab="benefits" class="tab {{activeTab === 'benefits' ? 'active' : ''}}" bindtap="onTabTap">我的券</button>
-  </view>
-
-  <block wx:if="{{activeTab !== 'benefits'}}">
-    <view wx:if="{{loading}}" class="empty-state">正在加载兑换券…</view>
-    <view wx:elif="{{error}}" class="empty-state retry" bindtap="retry">{{error}}，点击重试</view>
-    <view wx:elif="{{!store.length}}" class="empty-state">暂无可兑换的券</view>
-    <view wx:else class="coupon-list">
-      <view class="ticket coupon-card" wx:for="{{store}}" wx:key="_id" data-item="{{item}}" bindtap="redeem">
-        <view class="art">
-          <image class="coupon-img" src="{{productImage.display(item.imageUrl || '/image/icon/cake.png')}}" mode="aspectFit" lazy-load />
-        </view>
-        <view class="ticket-copy">
-          <text class="coupon-title">{{item.title}}</text>
-          <text class="condition" wx:if="{{item.desc}}">{{item.desc}}</text>
-          <view class="cost" wx:if="{{item.requiredScores}}"><text class="points-num">{{item.requiredScores}}</text> 积分</view>
-        </view>
-        <view class="exchange-btn muted" wx:if="{{!item.requiredScores}}">暂不可兑</view>
-        <view class="exchange-btn muted" wx:elif="{{item.soldOut}}">已兑完</view>
-        <view class="exchange-btn muted" wx:elif="{{scoresLoading || scoresError || userScores === null || redeeming}}">兑换</view>
-        <view class="exchange-btn muted" wx:elif="{{userScores < item.requiredScores}}">积分不足</view>
-        <view class="exchange-btn" wx:else>兑换</view>
+  </block>
+  <block wx:elif="{{activeTab === 'ledger' || activeTab === 'records'}}">
+    <view wx:if="{{activeTab === 'ledger'}}" class="points-overview">
+      <view class="balance-label">可用积分</view>
+      <button wx:if="{{scoresError}}" class="retry" bindtap="retryScores">余额加载失败，点击重试</button>
+      <view wx:else class="balance-value">{{scoresLoading ? '…' : userScores}}</view>
+      <view wx:if="{{clubEnabled}}" class="meta">明细显示每次可用积分的变动</view>
+      <view wx:else class="meta">仅展示积分兑换支出，其他积分流水暂未开放</view>
+    </view>
+    <view class="filters">
+      <picker data-key="period" range="{{months}}" value="{{period}}" bindchange="onPicker"><view class="pick">{{months[period]}} ﹀</view></picker>
+      <picker data-key="filter" range="{{recordLabels}}" value="{{filter}}" bindchange="onPicker"><view class="pick">{{recordLabels[filter]}} ﹀</view></picker>
+    </view>
+    <view class="record" wx:for="{{displayRows}}" wx:key="id">
+      <view class="left">
+        <view>{{item.title}}</view>
+        <view class="meta">{{item.timeText}}</view>
+      </view>
+      <view class="right">
+        <text wx:if="{{clubEnabled && activeTab === 'ledger'}}" class="ledger-change {{item.income ? 'positive' : ''}}">{{item.changeText}} 积分</text>
+        <text wx:elif="{{item.requiredScores}}">{{activeTab === 'ledger' ? '−' : ''}}{{item.requiredScores}} 积分</text>
+        <view class="meta">{{item.statusText}}</view>
       </view>
     </view>
-    <view wx:if="{{loadingMore}}" class="more">正在加载更多…</view>
-  </block>
-
-  <view wx:else class="benefits-section">
-    <view wx:if="{{benefitsLoading}}" class="empty-state">正在加载我的券…</view>
-    <view wx:elif="{{benefitsError}}" class="empty-state retry" bindtap="retryBenefits">{{benefitsError}}，点击重试</view>
-    <view wx:elif="{{!benefits.length}}" class="empty-state">
-      <image class="no-coupon" src="/image/icon/gift-box.png" mode="aspectFit" />
-      还没有兑换过的券
-      <button class="go-redeem" data-tab="store" bindtap="onTabTap">去兑换</button>
+    <button class="empty-state retry" wx:if="{{benefitsError}}" bindtap="retryBenefits">加载失败，点击重试</button>
+    <view class="empty-state" wx:elif="{{benefitsLoading || benefitsLoadingMore}}">加载中…</view>
+    <button class="more" wx:elif="{{benefitsHasMore}}" bindtap="moreRows">加载更多</button>
+    <view class="empty-state" wx:elif="{{!displayRows.length}}">
+      <image class="nothing" mode="aspectFit" src="/image/brand/category-orders.png" />
+      {{activeTab === 'ledger' ? (clubEnabled ? '暂无对应积分明细' : '暂无积分兑换支出') : '暂无兑换记录'}}
     </view>
-    <block wx:else>
-      <view class="ticket benefit-row" wx:for="{{benefits}}" wx:key="benefitCode">
-        <view class="art">
-          <image class="coupon-img" src="{{productImage.display(item.imageUrl || '/image/icon/cake.png')}}" mode="aspectFit" />
-        </view>
-        <view class="ticket-copy">
-          <text class="coupon-title">{{item.title}}</text>
-          <text class="condition" wx:if="{{item.desc}}">{{item.desc}}</text>
-          <text class="condition" wx:if="{{item.expiresText}}">有效期至 {{item.expiresText}}</text>
-          <text class="benefit-status">{{item.statusText}}</text>
+    <button class="more" data-view="benefits" bindtap="openView">查看我的券　›</button>
+  </block>
+  <view wx:elif="{{activeTab === 'benefits'}}" class="wallet">
+    <view wx:if="{{benefitsLoading}}" class="empty-state">加载中…</view>
+    <button wx:elif="{{benefitsError}}" class="empty-state retry" bindtap="retryBenefits">加载失败，点击重试</button>
+    <view wx:elif="{{!benefits.length}}" class="empty-state">
+      <image class="nothing" src="/image/brand/category-voucher.png" mode="aspectFit" />
+      暂无优惠券码
+      <button class="more" bindtap="goOrder">进店逛逛</button>
+    </view>
+    <view wx:else class="benefit-list">
+      <view class="benefit-row" wx:for="{{benefits}}" wx:key="benefitCode">
+        <image wx:if="{{item.imageUrl}}" class="coupon-photo" src="{{productImage.display(item.imageUrl)}}" mode="aspectFit" lazy-load />
+        <view wx:elif="{{item.faceValue}}" class="wallet-face">{{item.faceValue}}<text>{{item.faceUnit}}</text></view>
+        <view wx:elif="{{item.cup}}" class="wallet-cup"><view class="cup-art">•ᴗ•</view></view>
+        <view class="left">
+          <view class="earn-title">{{item.title}}</view>
+          <view class="meta">{{item.desc}}</view>
+          <view class="meta" wx:if="{{item.expiresText}}">有效期至 {{item.expiresText}}</view>
+          <view class="meta">{{item.statusText}}</view>
         </view>
         <button wx:if="{{item.usable}}" class="exchange-btn" bindtap="onShowBenefit" data-code="{{item.benefitCode}}">查看券码</button>
       </view>
-      <view wx:if="{{benefitsLoadingMore}}" class="more">正在加载更多…</view>
-    </block>
+      <button class="more" wx:if="{{benefitsHasMore}}" bindtap="moreRows">加载更多</button>
+    </view>
+    <button class="more return-store" bindtap="onReturnStore">去积分商城兑换　›</button>
+    <button class="redeem-code" bindtap="openRedemption">兑换优惠码</button>
   </view>
+  <block wx:else>
+    <view class="store-line">
+      <image class="mark" src="/image/brand/mark.png" mode="aspectFit" />
+      <text class="store-name">{{storeName}}</text>
+      <button class="store-entry" bindtap="openStore">切换店铺 ›</button>
+    </view>
+    <view class="rewards-header" aria-label="积分商城">
+      <image class="rewards-cover" mode="aspectFill" src="/image/brand/point-cover.jpg" aria-label="甜讯有礼" />
+      <view class="scores-copy">
+        <view wx:if="{{scoresLoading}}" class="balance-value">…</view>
+        <button wx:elif="{{scoresError}}" class="retry" bindtap="retryScores">点此重试</button>
+        <view wx:else class="user-scores">当前积分<text class="balance-value">{{userScores}}</text></view>
+      </view>
+      <view class="actions">
+        <button class="tool" data-view="ledger" bindtap="openView"><image mode="aspectFit" src="/image/brand/category-orders.png" />明细</button>
+        <button class="tool" data-view="records" bindtap="openView"><image mode="aspectFit" src="/image/brand/category-voucher.png" />兑换记录</button>
+        <button class="tool" data-view="rules" bindtap="openView"><image mode="aspectFit" src="/image/brand/category-notice.png" />规则</button>
+      </view>
+    </view>
+    <view class="score-tabs">
+      <button wx:for="{{categories}}" wx:key="key" data-category="{{item.key}}" class="tab {{category === item.key ? 'active' : ''}}" bindtap="onCategory">{{item.label}}</button>
+    </view>
+    <view class="empty-state" wx:if="{{loading}}">正在加载兑换商品…</view>
+    <button wx:elif="{{error}}" class="empty-state retry" bindtap="retry">加载失败，点击重试</button>
+    <view wx:elif="{{category === 'available' && scoresLoading}}" class="empty-state">正在查询可用积分…</view>
+    <button wx:elif="{{category === 'available' && scoresError}}" class="empty-state retry" bindtap="retryScores">积分余额加载失败，点击重试</button>
+    <view wx:elif="{{!store.length || (category && category !== 'all' && !visibleItems.length)}}" class="empty-state">{{hasMore ? '当前结果中没有匹配的活动' : '暂无可兑换活动'}}</view>
+    <view wx:else class="coupon-list">
+      <button class="coupon-card" wx:for="{{!category || category === 'all' ? store : visibleItems}}" wx:key="_id" bindtap="redeem" data-item="{{item}}" disabled="{{redeeming}}">
+        <view class="art">
+          <view class="voucher" wx:if="{{item.faceValue}}">
+            <text class="voucher-type">{{item.faceLabel}}</text>
+            <view class="face">{{item.faceValue}}<text>{{item.faceUnit}}</text></view>
+            <view class="perforation" />
+          </view>
+          <view wx:elif="{{item.cup}}" class="cup-art">•ᴗ•</view>
+          <image wx:elif="{{item.random}}" src="{{productImage.display(item.imageUrl)}}" mode="aspectFill" class="cake-photo" lazy-load />
+          <image wx:else src="{{productImage.display(item.imageUrl || '/image/brand/category-voucher.png')}}" mode="aspectFit" class="object-photo" lazy-load />
+          <text wx:if="{{item.random}}" class="random-label">随机款</text>
+        </view>
+        <view class="reward-name">{{item.title}}</view>
+        <view class="condition" wx:if="{{item.desc}}">{{item.desc}}</view>
+        <view class="stock" wx:if="{{item.stock !== null}}">{{item.soldOut ? '已兑完' : '剩余' + item.stock + '件'}}</view>
+        <view class="cost" wx:if="{{item.requiredScores && item.stock !== null}}">{{item.requiredScores}}<text>积分</text></view>
+        <view class="cost" wx:else>暂不可兑</view>
+        <view class="stock" wx:if="{{!item.soldOut && userScores !== null && userScores < item.requiredScores}}">还差 {{item.requiredScores - userScores}} 分</view>
+      </button>
+    </view>
+    <button class="more" wx:if="{{hasMore && !error && !loading}}" bindtap="moreRows">{{loadingMore ? '加载中…' : '加载更多'}}</button>
+    <button class="more my-codes" data-tab="benefits" bindtap="onTabTap">查看我的券　›</button>
+  </block>
 </view>

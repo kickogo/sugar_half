@@ -1,5 +1,6 @@
 {
   "usingComponents": {},
-  "navigationBarTitleText": "首页",
-  "navigationBarBackgroundColor": "#FFF9F7"
+  "navigationBarTitleText": "甜讯 ToSweet",
+  "navigationBarBackgroundColor": "#761F26",
+  "navigationBarTextStyle": "white"
 }

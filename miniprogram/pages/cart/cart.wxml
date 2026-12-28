@@ -3,7 +3,7 @@
   <scroll-view class="cart-scroll {{showSpecPopup ? 'locked' : ''}}" scroll-y="{{!showSpecPopup}}">
     <view class="cart-content">
       <view class="cart-heading">
-        <text class="cart-title">购物车</text>
+        <text class="cart-title">购物清单</text>
         <button class="browse-link" bindtap="onBrowseGoods">继续点单<text class="arrow">›</text></button>
       </view>
       <view class="delivery-notice">

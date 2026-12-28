@@ -12,7 +12,7 @@ const { scores_store: scores } = require('../config/scores_store_data.json');
 
 test('浏览器预览只打包顾客页面，不含真实环境、启动脚本和管理页面', () => {
   const html = build();
-  assert.equal(new Set(customerPages).size, 15);
+  assert.equal(new Set(customerPages).size, 21);
   for (const route of pages) {
     const included = html.includes('"miniprogram/' + route + '.js":function');
     assert.equal(included, customerPages.includes(route.split('/')[1]), route);

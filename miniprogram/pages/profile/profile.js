@@ -1,5 +1,7 @@
 'use strict';
 
+const club = require('../../services/club');
+const { membership } = require('../../utils/tiers');
 const storage = require('../../services/storage');
 const accountService = require('../../services/account');
 
@@ -24,6 +26,7 @@ function profileView(profile) {
 
 Page({
   data: {
+    member: null, memberError: false,
     state: 'loading',
     error: '',
     ...profileView({ ...DEFAULT_PROFILE }),
@@ -45,7 +48,13 @@ Page({
   loadProfile: function() {
     if (!this._active || this.data.submitting) return;
     const sequence = ++this._requestSequence;
-    this.setData({ state: 'loading', error: '' });
+    this.setData({ state: 'loading', error: '', member: null, memberError: false });
+    // 资料接口中的历史余额可能尚未扣除到期积分，优先显示会员服务的可用余额。
+    club.summary().then(data => {
+      if (this._active && sequence === this._requestSequence) this.setData({ member: membership(data) });
+    }).catch(() => {
+      if (this._active && sequence === this._requestSequence) this.setData({ memberError:true });
+    });
     return accountService.getProfile().then(profile => {
       if (!this._active || sequence !== this._requestSequence) return;
       if (!profile) {
@@ -66,6 +75,33 @@ Page({
 
   canEdit: function() {
     return this._active && this.data.state === 'ready' && !this.data.submitting;
+  },
+
+  onAddresses() {
+    if (this.canEdit()) wx.navigateTo({ url: '/pages/addresses/addresses' });
+  },
+
+  onAccountSettings() {
+    if (this.canEdit()) wx.navigateTo({ url: '/pages/account-settings/account-settings' });
+  },
+
+  onUnavailable(event) {
+    if (!this.canEdit()) return;
+    const field = event.currentTarget.dataset.field;
+    const info = {
+      phone: '会员手机号绑定暂未开放。配送联系电话可在收货地址中修改。',
+      gender: '性别设置暂未开放，当前无需填写。',
+      birthday: '公历和农历生日设置暂未开放，当前无需填写。',
+      region: '个人地区设置暂未开放。收货地区可在收货地址中修改。',
+      recommendations: '个性化推荐设置暂未开放。'
+    };
+    if (!Object.prototype.hasOwnProperty.call(info, field)) return;
+    const addressField = field === 'phone' || field === 'region';
+    wx.showModal({
+      title: '个人资料', content: info[field], showCancel: addressField,
+      confirmText: addressField ? '管理地址' : '知道了',
+      success: result => { if (addressField && result.confirm) this.onAddresses(); }
+    });
   },
 
   onNickNameInput: function(event) {

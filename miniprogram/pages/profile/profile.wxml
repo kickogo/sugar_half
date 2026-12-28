@@ -6,31 +6,43 @@
     <button class="retry" bindtap="onRetry">重新加载</button>
   </view>
   <block wx:else>
+    <view class="section">基本信息</view>
     <view class="form-card">
-      <image class="cover" src="/image/banners/背景.jpg" mode="aspectFill" />
-      <button class="avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{submitting}}">
-        <image wx:if="{{avatarPreview}}" class="avatar" src="{{avatarPreview}}" mode="aspectFill"
-          data-url="{{avatarPreview}}" binderror="onAvatarError" />
-        <view wx:else class="avatar initial">{{initial}}</view>
-        <text class="avatar-hint">{{pendingAvatarPath ? '重新选择头像' : '更换头像'}}</text>
+      <button class="line avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{submitting}}">
+        <text>头像</text>
+        <view class="photo-select">
+          <image wx:if="{{avatarPreview}}" class="avatar" src="{{avatarPreview}}" mode="aspectFill"
+            data-url="{{avatarPreview}}" binderror="onAvatarError" />
+          <view wx:else class="avatar initial">{{initial}}</view>
+          <text class="end">{{pendingAvatarPath ? '重新选择' : '更换'}} ›</text>
+        </view>
       </button>
       <button wx:if="{{pendingAvatarPath}}" class="undo" disabled="{{submitting}}" bindtap="onResetAvatar">撤销头像更改</button>
-      <view class="field">
-        <view class="label"><text>昵称</text><text class="counter">{{nickNameLength}} / 24</text></view>
+      <view class="line">
+        <text>昵称</text>
         <input class="input" type="nickname" maxlength="24" value="{{profile.nickName}}" bindinput="onNickNameInput"
           disabled="{{submitting}}" placeholder="请输入昵称" aria-label="昵称" />
+        <text class="counter">{{nickNameLength}} / 24</text>
       </view>
+      <button class="line" data-field="phone" bindtap="onUnavailable" disabled="{{submitting}}"><text>手机号码</text><text class="end">暂未开放　›</text></button>
+      <button class="line" data-field="gender" bindtap="onUnavailable" disabled="{{submitting}}"><text>性别</text><text class="end">暂未开放　›</text></button>
+      <button class="line" data-field="birthday" bindtap="onUnavailable" disabled="{{submitting}}"><text>生日</text><text class="end">公历 / 农历暂未开放　›</text></button>
+      <button class="line" data-field="region" bindtap="onUnavailable" disabled="{{submitting}}"><text>地区</text><text class="end">暂未开放　›</text></button>
+      <button class="line" bindtap="onAddresses" disabled="{{submitting}}"><text>收货地址</text><text class="end">管理地址　›</text></button>
     </view>
+    <view class="section">通用设置</view>
+    <button class="line" data-field="recommendations" bindtap="onUnavailable" disabled="{{submitting}}"><text>个性化推荐</text><text class="end">暂未开放　›</text></button>
+    <button class="line" bindtap="onAccountSettings" disabled="{{submitting}}"><text>账号与安全</text><text class="end">授权管理　›</text></button>
     <view class="summary">
       <view class="detail">
         <image class="icon" src="/image/icon/member-4.png" mode="aspectFit" />
         <text>会员状态</text>
-        <text class="status">{{memberStatusText}}</text>
+        <text class="status">{{member && !member.inactive ? member.tier.name + '会员' : memberStatusText}}</text>
       </view>
       <view class="detail">
         <image class="icon" src="/image/icon/cake.png" mode="aspectFit" />
         <text>积分余额</text>
-        <text class="balance">{{profile.scores}}</text>
+        <text class="balance">{{memberError ? '—' : (member ? member.scores : profile.scores)}}</text>
       </view>
     </view>
     <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">{{submitting ? '正在保存' : '保存修改'}}</button>

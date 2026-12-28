@@ -1,0 +1,11 @@
+{"file":".trellis/spec/frontend/index.md","reason":"原生页面与交易边界"}
+{"file":".trellis/spec/frontend/order-page-guidelines.md","reason":"原生页面与交易边界"}
+{"file":".trellis/spec/frontend/type-safety.md","reason":"原生页面与交易边界"}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"原生页面与交易边界"}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"原生页面与交易边界"}
+{"file": ".trellis/spec/backend/index.md", "reason": "交易与会员约束"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "交易与会员约束"}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "交易与会员约束"}
+{"file": ".trellis/spec/backend/points-benefits.md", "reason": "交易与会员约束"}
+{"file": ".trellis/spec/backend/order-fulfillment.md", "reason": "交易与会员约束"}
+{"file": ".trellis/spec/backend/logging-guidelines.md", "reason": "交易与会员约束"}

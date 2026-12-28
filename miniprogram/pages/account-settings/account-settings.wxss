@@ -3,7 +3,10 @@
   margin-bottom: 26rpx; padding: 30rpx 32rpx;
   border-radius: var(--shop-radius); border: 2rpx solid var(--shop-line); background: var(--shop-paper);
 }
-.card:first-child { box-shadow: 0 5rpx var(--shop-blush); }
+.card.rows { padding:0 28rpx; margin-bottom:20rpx; border:none; }
+.grow { flex:1; }
+.hint { font-size:25rpx; color:var(--shop-muted); margin-right:14rpx; }
+.contact { color:var(--shop-accent); line-height:92rpx; font-size:28rpx; background:var(--shop-paper); margin-bottom:24rpx; border-radius:var(--shop-radius); }
 .heading, .action-row, .authorization-row, .state { display: flex; align-items: center; }
 .heading { margin-bottom: 14rpx; font-weight: 700; font-size: 34rpx; }
 .icon { width: 52rpx; height: 50rpx; margin-right: 16rpx; }

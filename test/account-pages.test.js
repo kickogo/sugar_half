@@ -20,6 +20,9 @@ function loadPage(relativePath, dependencies, runtime = {}) {
     Page(value) { definition = value; },
     require(request) {
       if (Object.prototype.hasOwnProperty.call(dependencies, request)) return dependencies[request];
+      if (request === '../../utils/tiers') return require('../miniprogram/utils/tiers');
+      if (request === '../../services/club') return { summary: async () => ({ enabled: false }) };
+      if (request === './benefit-summary') return { availableCoupons: async () => ({ available: 3 }) };
       throw new Error(`Unexpected dependency: ${request}`);
     }
   };
@@ -117,8 +120,7 @@ test('个人中心快捷操作与常用菜单接受数字和字符串编号，�
     navigateTo: ({ url }) => routes.push(url),
     switchTab: ({ url }) => routes.push('tab' + url)
   }));
-  assert.deepEqual(page.data.quickItems.map(item => item.id), [1, 2, 3]);
-  assert.deepEqual(page.data.menuItems.map(item => item.id), [4, 5, 6, 7, 8]);
+  assert.deepEqual(page.data.menuItems.map(item => item.id), [1, 23, 3, 17, 4, 18, 10, 5]);
   for (const id of ['1', 2, '3', 4, '5', '6', 7, '8', 'unknown']) {
     page.onMenuTap({ currentTarget: { dataset: { id } } });
   }

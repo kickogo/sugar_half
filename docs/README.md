@@ -6,7 +6,7 @@
 | --- | --- |
 | 小程序页面与接口 | [页面注册](../miniprogram/app.json) · [云环境与函数名](../miniprogram/services/cloud.js) |
 | 开发约定 | [命名与数据校验](../.trellis/spec/frontend/type-safety.md) · [目录结构](../.trellis/spec/frontend/directory-structure.md) |
-| 设计参考 | [五张设计稿与原图](./design/readme.md) · [闲置图片](./archive/design/) |
+| 设计参考 | [新版顾客页面与录屏对照](./design/顾客页面验收.md) · [原五张设计稿与原图](./design/readme.md) · [闲置图片](./archive/design/) |
 | 离线预览 | [顾客页面预览与模拟数据](../preview/README.md) · 在根目录运行 `npm run preview` |
 | 本地工具 | [数据迁移说明](../scripts/migrations/README.md) · [自动化测试](../test/) |
 | PostgreSQL 后端 | [适配层源码及离线构建](../backend/postgres/README.md) · [云函数、业务表及索引对照](./后端映射.md) |

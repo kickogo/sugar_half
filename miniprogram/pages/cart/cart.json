@@ -1,4 +1,5 @@
 {
   "usingComponents": {},
-  "navigationBarBackgroundColor": "#FFF9F7"
+  "navigationBarTitleText": "购物车",
+  "navigationBarBackgroundColor": "#FFFAF3"
 }

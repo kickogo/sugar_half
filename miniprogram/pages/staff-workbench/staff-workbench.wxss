@@ -16,6 +16,13 @@
 }
 .module-card { flex: 1; text-align: center; font-size: 25rpx; }
 .module-icon { width: 68rpx; height: 60rpx; margin: 0 auto 14rpx; }
+.scan-member {
+  display: flex; align-items: center; width: 100%; padding: 0 26rpx; margin-top: 24rpx;
+  background: var(--shop-paper); border: 2rpx solid var(--shop-line); border-radius: var(--shop-radius);
+  color: var(--shop-accent); font-size: 28rpx; font-weight: 600; line-height: 92rpx;
+}
+.scan-member image { width: 41rpx; height: 41rpx; margin-right: 18rpx; }
+.scan-member text { margin-left: auto; font-size: 24rpx; color: var(--shop-muted); font-weight: 400; }
 .workbench-tabs { margin: 32rpx 0 22rpx; background: var(--shop-blush); border-radius: 52rpx; }
 .tab-button { flex: 1; line-height: 86rpx; color: var(--shop-accent); font-size: 29rpx; font-weight: 600; border-radius: 52rpx; }
 .tab-button.active { color: white; background: var(--shop-accent); }

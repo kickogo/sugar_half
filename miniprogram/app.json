@@ -1,7 +1,12 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/gifts/gifts",
+    "pages/stories/stories",
+    "pages/stores/stores",
+    "pages/member-center/member-center",
     "pages/goods/goods",
+    "pages/member-code/member-code",
     "pages/scores/scores",
     "pages/cart/cart",
     "pages/my/my",
@@ -13,6 +18,7 @@
     "pages/staff-workbench/staff-workbench",
     "pages/product-management/product-management",
     "pages/product-edit/product-edit",
+    "pages/collection/collection",
     "pages/goods-detail/goods-detail",
     "pages/store-settings/store-settings",
     "pages/admin-management/admin-management",
@@ -24,20 +30,22 @@
     "pages/account-settings/account-settings"
   ],
   "window": {
-    "backgroundColor": "#FFF9F7",
+    "backgroundColor": "#FFFAF3",
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#FFF9F7",
-    "navigationBarTitleText": "Tosweet",
+    "navigationBarBackgroundColor": "#FFFAF3",
+    "navigationBarTitleText": "甜讯 ToSweet",
     "navigationBarTextStyle": "black"
   },
-  "requiredPrivateInfos": ["chooseAddress"],
+  "requiredPrivateInfos": [
+    "chooseAddress"
+  ],
   "sitemapLocation": "sitemap.json",
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",
   "tabBar": {
-    "backgroundColor": "#FFFFFF",
-    "selectedColor": "#AD304C",
-    "color": "#766369",
+    "backgroundColor": "#fffaf3",
+    "selectedColor": "#761F26",
+    "color": "#67584d",
     "list": [
       {
         "pagePath": "pages/index/index",
@@ -52,16 +60,16 @@
         "selectedIconPath": "image/icon/全部商品_active.png"
       },
       {
-        "pagePath": "pages/scores/scores",
-        "text": "积分商城",
-        "iconPath": "image/icon/积分商城_idle.png",
-        "selectedIconPath": "image/icon/积分商城_active.png"
+        "pagePath": "pages/member-code/member-code",
+        "text": "会员码",
+        "iconPath": "image/brand/member-code.png",
+        "selectedIconPath": "image/brand/member-code-active.png"
       },
       {
         "pagePath": "pages/cart/cart",
         "text": "购物车",
-        "iconPath": "image/icon/购物车_idle.png",
-        "selectedIconPath": "image/icon/购物车_active.png"
+        "iconPath": "image/brand/cart.png",
+        "selectedIconPath": "image/brand/cart-active.png"
       },
       {
         "pagePath": "pages/my/my",

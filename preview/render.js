@@ -71,6 +71,8 @@ function children(parent, nodes, scope, context) {
 
 function textInput(el, attrs, emit) {
   el.disabled = !!attrs.disabled;
+  el.type = attrs.password ? 'password' : 'text';
+  if (attrs.bindconfirm) el.onkeydown = e => { if (e.key==='Enter' && !e.isComposing) emit(attrs.bindconfirm,{value:el.value}); };
   el.placeholder = attrs.placeholder || '';
   el.inputMode = attrs.type === 'number' ? 'numeric' : 'text';
   if (attrs.maxlength != null) el.maxLength = Number(attrs.maxlength);
@@ -112,32 +114,55 @@ function picker(el, attrs, node, scope, emit) {
   el.onchange = () => emit(attrs.bindchange, { value: Number(el.value) });
 }
 
-function swiper(el, current, change) {
+function swiper(el, current, change, attrs) {
   const slides = Array.from(el.children);
-  slides.forEach((slide, i) => { slide.hidden = i !== current; });
+  const tiers = el.classList.contains('tier-swiper');
+  slides.forEach((slide, i) => {
+    slide.hidden = !tiers && i !== current;
+    if (tiers) {
+      slide.style.width = '94%';
+      slide.style.left = '3%';
+      slide.style.transform = 'translateX(' + ((i-current)*100) + '%)';
+      slide.inert = i !== current;
+    }
+  });
   if (slides.length <= 1) return;
   const move = delta => {
     const next = current + delta;
-    if (next >= 0 && next < slides.length) change(next);
+    if (attrs.circular || el.classList.contains('posters')) change((next+slides.length)%slides.length);
+    else if (next >= 0 && next < slides.length) change(next);
   };
   for (const delta of [-1, 1]) {
     const button = el.ownerDocument.createElement('button');
     button.setAttribute('aria-label', delta < 0 ? '上一张' : '下一张');
     button.textContent = delta < 0 ? '‹' : '›';
-    button.disabled = !slides[current + delta];
-    button.onclick = () => move(delta);
+    button.className = 'swiper-button';
+    button.disabled = !attrs.circular && !el.classList.contains("posters") && !slides[current + delta];
+    button.onclick = e => {e.stopPropagation();move(delta)};
     el.appendChild(button);
   }
-  let start;
+  // 切图会重新绑定事件，拖动标记保留在轮播元素上，避免后续 click 再翻一张。
+  el.onclick = event => {
+    if (el.swiped) {
+      event.preventDefault();
+      event.stopPropagation();
+      el.swiped = false;
+    } else if (el.classList.contains('posters')) move(1);
+  };
   el.tabIndex = 0;
   el.onkeydown = event => {
     if (event.key === 'ArrowLeft') move(-1);
     if (event.key === 'ArrowRight') move(1);
   };
-  el.onpointerdown = event => { start = event.clientX; };
+  el.onpointerdown = event => { el.swiped = false; el.swipeStart = event.clientX; };
+  el.onpointercancel = () => { el.swipeStart = undefined; };
   el.onpointerup = event => {
-    const distance = event.clientX - start;
-    if (Math.abs(distance) > 35) move(distance < 0 ? 1 : -1);
+    const distance = event.clientX - el.swipeStart;
+    el.swipeStart = undefined;
+    if (Math.abs(distance) > 35) {
+      el.swiped = true;
+      move(distance < 0 ? 1 : -1);
+    }
   };
 }
 
@@ -155,11 +180,13 @@ function update(el, node, scope, context) {
     }
   }
   const emit = (method, detail = {}) => page[method]({ currentTarget: { dataset }, detail });
+  if (attrs.id) el.id = attrs.id;
   if ('class' in attrs) el.className = attrs.class ?? '';
   if (attrs['aria-label']) el.setAttribute('aria-label', attrs['aria-label']);
   if (attrs.bindtap || attrs.catchtap) {
     el.onclick = event => {
       if (attrs.catchtap) event.stopPropagation();
+      if (el.closest?.('swiper')?.swiped) return;
       emit(attrs.catchtap || attrs.bindtap);
     };
     if (node.tag !== 'button') {
@@ -204,8 +231,17 @@ function update(el, node, scope, context) {
     case 'picker':
       return picker(el, attrs, node, scope, emit);
     case 'scroll-view':
-      if (attrs.bindscrolltolower) el.onscroll = () => {
-        if (el.scrollHeight - el.scrollTop - el.clientHeight <= Number(attrs['lower-threshold'] ?? 50)) {
+      el.style.overflowY = attrs['scroll-y'] === false ? 'hidden' : '';
+      if (attrs.bindscrolltolower || attrs.bindscroll) el.onscroll = () => {
+        if (attrs.bindscroll) {
+          const top = el.getBoundingClientRect?.().top || 0;
+          let anchor = 'all';
+          for (const section of el.querySelectorAll?.('[data-anchor]') || []) {
+            if (section.getBoundingClientRect().top <= top+5) anchor = section.dataset.anchor;
+          }
+          emit(attrs.bindscroll,{scrollTop:el.scrollTop,scrollHeight:el.scrollHeight,anchor});
+        }
+        if (attrs.bindscrolltolower && el.scrollHeight - el.scrollTop - el.clientHeight <= Number(attrs['lower-threshold'] ?? 50)) {
           emit(attrs.bindscrolltolower);
         }
       };
@@ -221,8 +257,18 @@ function update(el, node, scope, context) {
       break;
   }
   children(el, node.children, scope, context);
+  if (node.tag === 'scroll-view') {
+    const id = attrs['scroll-into-view'];
+    if (id && id !== el.lastTarget) {
+      const target = el.ownerDocument.getElementById?.(id);
+      if (target && el.contains(target)) {
+        el.scrollTop += target.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      }
+    }
+    el.lastTarget = id;
+  }
   if (node.tag === 'swiper') {
-    swiper(el, page.data.currentImage || 0, current => emit(attrs.bindchange, { current }));
+    swiper(el, Number(attrs.current ?? page.data.currentImage) || 0, current => emit(attrs.bindchange, { current }), attrs);
   }
 }
 

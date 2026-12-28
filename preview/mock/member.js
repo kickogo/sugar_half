@@ -87,13 +87,14 @@ function list(rows, { cursor, pageSize = 20 }) {
   return ok({ items, hasMore, nextCursor: hasMore ? items[items.length - 1]._id : null });
 }
 
-function createBenefits(scores, profile, now) {
+function createBenefits(scores, profile, now, club) {
   const store = scores.filter(item => item.status === 1).map(item => ({ ...item }));
-  const benefits = [];
+  const benefits = club ? club.benefits : [];
   const redemptions = new Map();
 
   return function handle(data) {
     const { action, requestId, scoreItemId } = data;
+    if (club && action && action.startsWith('club.')) return club.handle(data,list);
     if (action === 'listStore') return list(store, data);
     if (action === 'listBenefits') {
       const time = now();
@@ -113,12 +114,14 @@ function createBenefits(scores, profile, now) {
     const benefitCode = 'DEMO-' + String(benefits.length + 1).padStart(4, '0');
     const expiresAt = item.expireTime > time ? item.expireTime : time + 30 * 86400000;
     benefits.unshift({
+      ...(club ? {clubVersion:1,source:'redeem'} : {}),
       _id: benefitCode, benefitCode, scoreItemId, itemSnapshot: { ...item },
       status: 'ACTIVE', expiresAt, createdAt: time
     });
     item.stock--;
     item.redeemCount = (item.redeemCount || 0) + 1;
-    profile.scores -= item.requiredScores;
+    if (club) club.record('redeem', item.title, -item.requiredScores);
+    else profile.scores -= item.requiredScores;
     const result = { benefitCode, title: item.title, remainingScores: profile.scores, status: 'ACTIVE', expiresAt };
     redemptions.set(requestId, result);
     return ok(result);
@@ -174,12 +177,11 @@ function publicContent(action, publishedAt) {
   return fail();
 }
 
-function createMember({ scores = [], now = Date.now } = {}) {
-  const profile = { nickName: '小甜', avatarUrl: '', memberStatus: 'ACTIVE', scores: 1680 };
+function createMember({ scores = [], now = Date.now, club, profile = { nickName: '小甜', avatarUrl: '', memberStatus: 'ACTIVE', scores: 1680 } } = {}) {
   const publishedAt = now();
   const addresses = createAddressBook(now);
   const account = createAccount(profile, now);
-  const benefits = createBenefits(scores, profile, now);
+  const benefits = createBenefits(scores, profile, now, club);
 
   return function member(name, data = {}) {
     switch (name) {

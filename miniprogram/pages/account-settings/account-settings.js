@@ -42,7 +42,50 @@ Page({
     deactivationStatusText: '',
     deactivationPending: false,
     submittingDeactivation: false,
-    clearingStorage: false
+    clearingStorage: false,
+    showAuth: false,
+    sections: [
+      { id: 'profile', rows: [{ key: 'mobile', title: '更换手机号' }] },
+      { id: 'login', rows: [{ key: 'password', title: '登录密码' }, { key: 'devices', title: '登录设备管理' }] },
+      { id: 'security', rows: [{ key: 'security', title: '安全中心' }] },
+      { id: 'rules', rows: [{ key: 'auth', title: '授权管理' }, { key: 'rules', title: '协议与规则' }] },
+      { id: 'privacy', rows: [{ key: 'privacy', title: '个人信息收集清单' }, { key: 'sharing', title: '第三方信息数据共享清单' }] }
+    ]
+  },
+
+  onSection(event) {
+    if (!this._active) return;
+    const key = event.currentTarget.dataset.key;
+    if (key === 'auth') {
+      const showAuth = !this.data.showAuth;
+      this.setData({ showAuth });
+      if (showAuth) return this.loadSettings();
+      return;
+    }
+    if (key === 'privacy' || key === 'sharing') return this.onOpenPrivacy();
+    if (key === 'rules') {
+      wx.navigateTo({ url: '/pages/order-notice/order-notice' });
+      return;
+    }
+    const messages = {
+      mobile: '会员手机绑定暂未开放。若需修改配送联系电话，请编辑收货地址。',
+      password: '本小程序使用微信身份，无需单独设置登录密码。微信密码请在微信的「设置 → 账号与安全」中管理。',
+      devices: '请打开微信，在「我 → 设置 → 账号与安全 → 登录过的设备」中管理设备。',
+      security: '请在微信的「设置 → 账号与安全」中检查登录安全。小程序的权限可在授权管理中查看。'
+    };
+    if (!Object.prototype.hasOwnProperty.call(messages, key)) return;
+    const redirect = key === 'mobile' || key === 'security';
+    wx.showModal({
+      title: '账号与安全',
+      content: messages[key],
+      showCancel: redirect,
+      confirmText: key === 'mobile' ? '收货地址' : key === 'security' ? '授权设置' : '知道了',
+      success: result => {
+        if (!this._active || !result.confirm) return;
+        if (key === 'mobile') wx.navigateTo({ url: '/pages/addresses/addresses' });
+        if (key === 'security') this.onOpenSetting();
+      }
+    });
   },
 
   onLoad: function() {
@@ -150,7 +193,7 @@ Page({
       title: '申请注销账号',
       content: '提交后将由工作人员审核。账号、订单和积分不会立即删除。确定提交申请吗？',
       confirmText: '确认申请',
-      confirmColor: '#d9485f',
+      confirmColor: '#761f26',
       success: result => {
         if (this._deactivationPrompt !== prompt) return;
         this._deactivationPrompt = null;

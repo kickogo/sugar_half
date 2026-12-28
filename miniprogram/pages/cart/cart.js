@@ -1,6 +1,7 @@
 'use strict';
 
 const cart = require('../../services/cart');
+const { pendingCartWrites, trackCartWrite, showCartCount } = require('../../utils/cart-activity');
 const { readOrderMode } = require('../../utils/order-mode');
 const {
   SPEC_KEYS, SPEC_SECTIONS, normalizeSpecOptions, isSelectableSpec, defaultSpec,
@@ -26,7 +27,9 @@ Page({
   onShow() {
     this._hidden = false;
     this.setData({ orderMode: readOrderMode(wx), saving: Boolean(this._writing), showSpecPopup: false });
-    return this.loadCartData();
+    const checked = this._checkoutSelection;
+    this._checkoutSelection = null;
+    return this.loadCartData(checked);
   },
 
   onHide() {
@@ -38,8 +41,8 @@ Page({
 
   onUnload() { this.onHide(); },
 
-  loadCartData() {
-    return Promise.all([this.retryCart(), this.retryRecommend()]);
+  loadCartData(checkedIds) {
+    return Promise.all([this.retryCart(checkedIds), this.retryRecommend()]);
   },
 
   async retryCart(checkedIds) {
@@ -47,6 +50,9 @@ Page({
     const request = this._cartRequest = {};
     this.setData({ loading: true, cartError: '' });
     try {
+      const waiting = pendingCartWrites();
+      if (waiting) await waiting;
+      if (request !== this._cartRequest) return;
       const items = await cart.loadItems(wx);
       if (request !== this._cartRequest) return;
       const rows = items.map(withPrice);
@@ -54,10 +60,12 @@ Page({
         for (const row of rows) row.checked = checkedIds.has(row._id);
       }
       this.calculateTotal(rows);
+      showCartCount(wx, rows);
       this.setData({ loading: false });
     } catch (_) {
       if (request !== this._cartRequest) return;
       this.calculateTotal([]);
+      showCartCount(wx, []);
       this.setData({ loading: false, cartError: '购物车加载失败，请点击重试' });
     }
   },
@@ -201,7 +209,8 @@ Page({
     if (optimisticItems) this.calculateTotal(optimisticItems);
     let reload = false;
     try {
-      await cart.sync(data, wx);
+      await trackCartWrite(cart.sync(data, wx));
+      if (optimisticItems && !this._hidden && !this._refreshAfterWrite) showCartCount(wx, optimisticItems);
       if (!optimisticItems && !this._hidden) {
         reload = true;
         wx.showToast({ title: this.data.isRecommendAdd ? '已加入购物车' : '规格已更新', icon: 'success' });
@@ -210,6 +219,7 @@ Page({
     } catch (_) {
       if (!this._hidden) {
         if (optimisticItems) this.calculateTotal(previous);
+        showCartCount(wx, []);
         this.setData({ showSpecPopup: false, cartError: '更新未确认，点击重新加载购物车' });
       }
     } finally {
@@ -240,6 +250,8 @@ Page({
     this._navigating = true;
     wx.navigateTo({
       url: '/pages/checkout/checkout?ids=' + encodeURIComponent(ids.join(',')),
+      // 从结算返回仅恢复仍在购物车中的原有记录，已下单的行由服务端移除。
+      success: () => { this._checkoutSelection = new Set(ids); },
       fail: () => wx.showToast({ title: '无法打开结算页，请重试', icon: 'none' }),
       complete: () => { this._navigating = false; }
     });

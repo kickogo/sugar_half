@@ -75,9 +75,27 @@
       <view class="title">商品</view>
       <view wx:for="{{items}}" wx:key="_id" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.price}}</text></view>
       <view class="row" wx:if="{{fulfillmentType === 'DELIVERY'}}"><text>配送费</text><text>{{route ? '¥' + route.deliveryFeeCents / 100 : '待计算'}}</text></view>
-      <view class="row total"><text>预计合计</text><text>¥{{totalText}}</text></view>
+      <block wx:if="{{clubEnabled}}">
+        <view class="club-loading" wx:if="{{clubLoading}}">正在读取会员权益…</view>
+        <block wx:else>
+          <view class="row club-tier" wx:if="{{clubQuote}}"><text>{{clubQuote.tier}}</text><text>{{clubQuote.discountCents ? '−¥' + clubQuote.discount : '会员价'}}</text></view>
+          <picker wx:if="{{coupons.length}}" range="{{coupons}}" range-key="label" value="{{couponIndex}}" disabled="{{submitting}}" bindchange="selectCoupon">
+            <view class="row coupon-picker"><text>优惠券</text><text class="coupon-choice">{{couponIndex ? coupons[couponIndex].label : (coupons.length > 1 ? (coupons.length - 1) + ' 张待选' : '暂无可用券')}}　›</text></view>
+          </picker>
+          <view wx:if="{{clubQuote.couponCents}}" class="row saving"><text>优惠券抵扣</text><text>−¥{{clubQuote.coupon}}</text></view>
+          <button wx:if="{{canUseBalance}}" class="row use-balance" disabled="{{submitting}}" bindtap="toggleBalance">
+            <text>礼品卡余额 ¥{{balanceText}}</text><text class="saving">{{useBalance ? (clubQuote ? '−¥' + clubQuote.balance + '　✓' : '已选择') : '使用余额　○'}}</text>
+          </button>
+          <view class="hint" wx:if="{{useBalance}}">余额抵扣后至少保留 0.01 元微信支付。</view>
+          <view class="hint" wx:if="{{clubPricing}}">正在确认优惠…</view>
+          <button class="club-retry" wx:if="{{clubError}}" bindtap="loadClub">{{clubError}} · 重新获取</button>
+          <view class="hint" wx:if="{{clubQuote && couponIndex && clubQuote.rateTenths === 0}}">使用积分兑换券的订单不再赠分，退款不退此券。</view>
+          <view class="hint" wx:if="{{clubQuote}}">支付后预计获得 {{clubQuote.earnedGrowth}} 成长值和 {{clubQuote.earnedScores}} 积分</view>
+        </block>
+      </block>
+      <view class="row total"><text>{{clubEnabled ? '微信实付' : '预计合计'}}</text><text>{{clubEnabled && !clubQuote ? '待确认' : '¥' + totalText}}</text></view>
       <view class="hint">最终金额以提交订单时的商品价格和配送费为准</view>
     </view>
-    <button class="submit" loading="{{submitting}}" disabled="{{submitting || quoting || pickupConfirmationRequired}}" bindtap="submitOrder">{{config.capabilities.paymentAvailable ? '提交订单并支付' : '提交订单'}}</button>
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting || quoting || pickupConfirmationRequired || (clubEnabled && !clubQuote)}}" bindtap="submitOrder">{{config.capabilities.paymentAvailable ? '提交订单并支付' : '提交订单'}}</button>
   </block>
 </view>

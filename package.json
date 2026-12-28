@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "check:pg": "node scripts/build-postgres-functions.js",
+    "build:pg": "node scripts/build-postgres-functions.js --write",
     "test": "node --test test/**/*.test.js",
     "check:cloudfunctions": "node scripts/check-cloudfunction-dependencies.js",
     "test:all": "node --test \"test/**/*.test.js\" \"cloudfunctions/**/*.test.js\""

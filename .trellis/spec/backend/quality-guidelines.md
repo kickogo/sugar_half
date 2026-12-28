@@ -2,7 +2,7 @@
 
 ## 当前基线
 
-运行 `npm run test:all` 检查页面和云函数测试，运行 `npm run check:cloudfunctions` 检查云函数依赖。
+运行 `npm run test:all` 检查页面和云函数测试，运行 `npm run check:cloudfunctions` 检查旧版云函数依赖。运行 `npm run check:pg` 离线核对 PostgreSQL 适配层、独立函数包和 SQL 定义。
 
 ## 修改云函数的最低检查
 

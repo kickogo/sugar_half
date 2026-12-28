@@ -2,7 +2,7 @@
 
 ## 当前结构
 
-本地 `cloudfunctions/` 有 16 个旧版入口及 `_shared/` 辅助库。当前小程序使用其中 14 个逻辑名。云端入口依赖本地目录中没有的适配模块，不能直接上传本地旧函数覆盖线上部署。详见[后端对照表](../../../docs/后端映射.md)。
+本地 `cloudfunctions/` 有 16 个旧版入口及 `_shared/` 辅助库。当前小程序使用其中 14 个逻辑名。云端入口包含 [PostgreSQL 适配层](../../../backend/postgres/README.md)。改动共享业务文件后运行 `npm run check:pg` 核对偏差，禁止直接上传旧函数覆盖线上部署。详见[后端对照表](../../../docs/后端映射.md)。
 
 - `orderService` 负责下单，`benefitService` 负责积分兑换。保留 `quickOrder` 与 `manageScores` 供旧版兼容和测试。
 - 本地每个函数的入口为 `index.js`，依赖声明在同一目录的 `package.json`。

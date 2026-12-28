@@ -390,6 +390,91 @@ test('operations module navigation uses only the fixed route allowlist', async (
   ]);
 });
 
+test('首屏触底不重复请求，切换订单筛选后忽略上一次响应', async () => {
+  const older = deferred();
+  const calls = [];
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js', baseService({
+    listOrders(options) {
+      calls.push(options);
+      return options.status === 'BAKING'
+        ? Promise.resolve({ orders: [orderSummary({ status: 'BAKING' })], hasMore: false, nextCursor: null })
+        : older.promise;
+    }
+  }));
+  page.onLoad();
+  page.onShow();
+  await flush();
+  page.onReachBottom();
+  assert.equal(calls.length, 1);
+  page.onOrderFilterTap({ currentTarget: { dataset: { status: 'BAKING' } } });
+  await flush();
+  older.resolve({ orders: [orderSummary()], hasMore: true, nextCursor: 'old' });
+  await flush();
+  assert.deepEqual(calls, [
+    { status: '', cursor: null, pageSize: 20 },
+    { status: 'BAKING', cursor: null, pageSize: 20 }
+  ]);
+  assert.equal(page.data.orders[0].statusLabel, '制作中');
+  assert.equal(page.data.orderCursor, null);
+  assert.equal(page.data.orderHasMore, false);
+});
+
+test('退款翻页失败可从原位置重试，合并重复记录并停止重复游标', async () => {
+  const next = deferred();
+  const calls = [];
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js', baseService({
+    listRefunds(options) {
+      calls.push(options);
+      if (calls.length === 1) return Promise.resolve({ refunds: [refundSummary()], hasMore: true, nextCursor: 'more' });
+      if (calls.length === 2) return next.promise;
+      return Promise.resolve({
+        refunds: [refundSummary({ status: 'SUCCEEDED' }), refundSummary({ refundId: 'refund_2' })],
+        hasMore: true, nextCursor: 'more'
+      });
+    }
+  }));
+  page.onLoad();
+  page.onShow();
+  await flush();
+  page.onTabTap({ currentTarget: { dataset: { tab: 'refunds' } } });
+  page.onReachBottom();
+  await flush();
+  const pending = page.loadRefunds(false);
+  page.onReachBottom();
+  assert.equal(calls.length, 2);
+  next.reject(new Error('请求超时'));
+  await pending;
+  assert.equal(page.data.refundLoadMoreError, '请求超时');
+  assert.equal(page.data.refunds.length, 1);
+  await page.loadRefunds(false);
+  page.onReachBottom();
+  assert.deepEqual(calls, [
+    { status: '', cursor: null, limit: 20 },
+    { status: '', cursor: 'more', limit: 20 },
+    { status: '', cursor: 'more', limit: 20 }
+  ]);
+  assert.equal(page.data.refundLoadMoreError, '');
+  assert.equal(page.data.refundHasMore, false);
+  assert.deepEqual(page.data.refunds.map(row => row.refundId), ['refund_1', 'refund_2']);
+  assert.equal(page.data.refunds[0].statusLabel, '已退款');
+});
+
+test('退出工作台后丢弃未完成的订单读取，不能重新显示订单', async () => {
+  const pending = deferred();
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js', baseService({
+    listOrders: () => pending.promise
+  }));
+  page.onLoad();
+  page.onShow();
+  await flush();
+  page.onHide();
+  pending.resolve({ orders: [orderSummary()], hasMore: false, nextCursor: null });
+  await flush();
+  assert.deepEqual(page.data.orders, []);
+  assert.equal(page.data.authorized, false);
+  assert.equal(page.data.orderState, 'idle');
+});
+
 test.after(() => {
   delete global.wx;
   delete global.Page;

@@ -1,132 +1,15 @@
 'use strict';
 
 const staffService = require('../../services/staff');
+const { advanceLabel, formatOrder, formatOrderDetail, formatRefund, mergeUnique } = require('./format');
+const { listState, loadList } = require('./lists');
 
-const ORDER_STATUS_LABELS = Object.freeze({
-  PENDING_PAY: '待支付',
-  PAID: '待制作',
-  BAKING: '制作中',
-  READY_FOR_PICKUP: '待自提',
-  SHIPPING: '配送中',
-  FINISHED: '已完成',
-  CANCELLED: '已取消'
-});
-
-const REFUND_STATUS_LABELS = Object.freeze({
-  NONE: '无退款',
-  REQUESTED: '待审核',
-  PROCESSING: '退款中',
-  SUCCEEDED: '已退款',
-  FAILED: '退款失败',
-  REJECTED: '已拒绝'
-});
-
-const BLOCKING_REFUNDS = Object.freeze(['REQUESTED', 'PROCESSING', 'FAILED', 'SUCCEEDED']);
 const MODULE_ROUTES = Object.freeze({
   products: '/pages/product-management/product-management',
   content: '/pages/public-content-admin/public-content-admin',
   store: '/pages/store-settings/store-settings',
   admins: '/pages/admin-management/admin-management'
 });
-
-function money(cents) {
-  return Number.isSafeInteger(cents) ? `¥${(cents / 100).toFixed(2)}` : '--';
-}
-
-function dateTime(value) {
-  if (!Number.isFinite(value)) return '--';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '--';
-  const pad = part => String(part).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function resourceId(item, field) {
-  return item && (item[field] || item._id) || '';
-}
-
-function mergeUnique(current, incoming, field) {
-  const merged = [];
-  const positions = new Map();
-  [...(current || []), ...(incoming || [])].forEach(item => {
-    const id = resourceId(item, field);
-    if (!id) return;
-    if (positions.has(id)) merged[positions.get(id)] = item;
-    else {
-      positions.set(id, merged.length);
-      merged.push(item);
-    }
-  });
-  return merged;
-}
-
-function advanceLabel(order) {
-  if (!order) return '';
-  if (order.status === 'PAID') return '开始制作';
-  if (order.status === 'BAKING') {
-    return order.fulfillmentType === 'DELIVERY' ? '开始配送' : '标记待自提';
-  }
-  if (['READY_FOR_PICKUP', 'SHIPPING'].includes(order.status)) return '完成订单';
-  return '';
-}
-
-function formatOrder(order) {
-  const value = order || {};
-  const refundStatus = value.refundStatus || 'NONE';
-  const actionLabel = advanceLabel(value);
-  const schedule = value.scheduleSlot || {};
-  return {
-    ...value,
-    orderId: resourceId(value, 'orderId'),
-    fulfillmentLabel: value.fulfillmentType === 'DELIVERY' ? '配送' : '自提',
-    statusLabel: ORDER_STATUS_LABELS[value.status] || value.status || '未知',
-    refundStatus,
-    refundStatusLabel: REFUND_STATUS_LABELS[refundStatus] || refundStatus,
-    refundHint: refundStatus === 'NONE' ? '' : `退款：${REFUND_STATUS_LABELS[refundStatus] || refundStatus}`,
-    totalPriceText: money(value.totalPriceCents),
-    updatedAtText: dateTime(value.updatedAt),
-    scheduleText: schedule.label || (Number.isFinite(schedule.startAt) ? dateTime(schedule.startAt) : ''),
-    actionLabel,
-    canAdvance: Boolean(actionLabel) && Number.isSafeInteger(value.version) && value.version >= 1
-      && !value.fulfillmentPaused && !BLOCKING_REFUNDS.includes(refundStatus)
-  };
-}
-
-function formatOrderDetail(order) {
-  const value = formatOrder(order);
-  const receiver = order && order.receiver || null;
-  const store = order && order.store || null;
-  return {
-    ...value,
-    items: (Array.isArray(order && order.items) ? order.items : []).map((item, index) => ({
-      ...item,
-      rowId: item.goodsId || `${value.orderId}-${index}`,
-      priceText: money(item.unitPriceCents),
-      quantity: Number.isSafeInteger(item.quantity) ? item.quantity : 0,
-      specText: item.specText || ''
-    })),
-    receiverName: receiver && receiver.name || '',
-    receiverPhone: receiver && receiver.phone || '',
-    receiverAddress: receiver && receiver.formattedAddress || '',
-    storeName: store && store.name || '',
-    storeAddress: store && store.address || ''
-  };
-}
-
-function formatRefund(refund) {
-  const value = refund || {};
-  return {
-    ...value,
-    refundId: resourceId(value, 'refundId'),
-    statusLabel: REFUND_STATUS_LABELS[value.status] || value.status || '未知',
-    amountText: money(value.amountCents),
-    updatedAtText: dateTime(value.updatedAt),
-    requestedAtText: dateTime(value.requestedAt),
-    canReview: value.status === 'REQUESTED' && Number.isSafeInteger(value.version) && value.version >= 1,
-    canQuery: ['PROCESSING', 'FAILED'].includes(value.status),
-    canRetry: value.status === 'FAILED' && Number.isSafeInteger(value.version) && value.version >= 1
-  };
-}
 
 Page({
   data: {
@@ -151,13 +34,7 @@ Page({
       { key: 'finished', status: 'FINISHED', label: '已完成' }
     ],
     orderStatus: '',
-    orderState: 'idle',
-    orderError: '',
-    orderLoadMoreError: '',
-    orders: [],
-    orderCursor: null,
-    orderHasMore: true,
-    orderLoadingMore: false,
+    ...listState('order'),
     refundFilters: [
       { key: 'all', status: '', label: '全部' },
       { key: 'requested', status: 'REQUESTED', label: '待审核' },
@@ -167,13 +44,7 @@ Page({
       { key: 'succeeded', status: 'SUCCEEDED', label: '已退款' }
     ],
     refundStatus: '',
-    refundState: 'idle',
-    refundError: '',
-    refundLoadMoreError: '',
-    refunds: [],
-    refundCursor: null,
-    refundHasMore: true,
-    refundLoadingMore: false,
+    ...listState('refund'),
     detailOpen: false,
     detailOrderId: '',
     detailState: 'idle',
@@ -255,20 +126,8 @@ Page({
     this.setData({
       authorized: false,
       roleLabel: '',
-      orderState: 'idle',
-      orderError: '',
-      orderLoadMoreError: '',
-      orders: [],
-      orderCursor: null,
-      orderHasMore: true,
-      orderLoadingMore: false,
-      refundState: 'idle',
-      refundError: '',
-      refundLoadMoreError: '',
-      refunds: [],
-      refundCursor: null,
-      refundHasMore: true,
-      refundLoadingMore: false,
+      ...listState('order'),
+      ...listState('refund'),
       detailOpen: false,
       detailOrderId: '',
       detailState: 'idle',
@@ -332,83 +191,11 @@ Page({
   },
 
   loadOrders(reset = false) {
-    if (!this.data.authorized) return Promise.resolve();
-    if (!reset && (this.data.orderLoadingMore || !this.data.orderHasMore)) return Promise.resolve();
-    const sequence = ++this._orderSequence;
-    const cursor = reset ? null : this.data.orderCursor;
-    if (reset) {
-      this.setData({
-        orderState: 'loading', orderError: '', orderLoadMoreError: '', orders: [],
-        orderCursor: null, orderHasMore: true, orderLoadingMore: false
-      });
-    } else {
-      this.setData({ orderLoadingMore: true, orderLoadMoreError: '' });
-    }
-    return staffService.listOrders({ status: this.data.orderStatus, cursor, pageSize: 20 }).then(result => {
-      if (!this._pageActive || !this.data.authorized || sequence !== this._orderSequence) return;
-      const incoming = result.orders.map(formatOrder);
-      const orders = reset ? incoming : mergeUnique(this.data.orders, incoming, 'orderId');
-      this.setData({
-        orders,
-        orderState: orders.length ? 'success' : 'empty',
-        orderError: '',
-        orderLoadMoreError: '',
-        orderCursor: result.nextCursor,
-        orderHasMore: Boolean(result.hasMore && result.nextCursor),
-        orderLoadingMore: false
-      });
-    }).catch(error => {
-      if (!this._pageActive || sequence !== this._orderSequence) return;
-      if (staffService.isAccessError(error)) return this.revokeAndExit(error.message);
-      if (reset) {
-        this.setData({
-          orderState: 'error', orderError: error.message, orders: [],
-          orderCursor: null, orderHasMore: true, orderLoadingMore: false
-        });
-      } else {
-        this.setData({ orderLoadingMore: false, orderLoadMoreError: error.message });
-      }
-    });
+    return loadList(this, staffService, 'order', reset);
   },
 
   loadRefunds(reset = false) {
-    if (!this.data.authorized) return Promise.resolve();
-    if (!reset && (this.data.refundLoadingMore || !this.data.refundHasMore)) return Promise.resolve();
-    const sequence = ++this._refundSequence;
-    const cursor = reset ? null : this.data.refundCursor;
-    if (reset) {
-      this.setData({
-        refundState: 'loading', refundError: '', refundLoadMoreError: '', refunds: [],
-        refundCursor: null, refundHasMore: true, refundLoadingMore: false
-      });
-    } else {
-      this.setData({ refundLoadingMore: true, refundLoadMoreError: '' });
-    }
-    return staffService.listRefunds({ status: this.data.refundStatus, cursor, limit: 20 }).then(result => {
-      if (!this._pageActive || !this.data.authorized || sequence !== this._refundSequence) return;
-      const incoming = result.refunds.map(formatRefund);
-      const refunds = reset ? incoming : mergeUnique(this.data.refunds, incoming, 'refundId');
-      this.setData({
-        refunds,
-        refundState: refunds.length ? 'success' : 'empty',
-        refundError: '',
-        refundLoadMoreError: '',
-        refundCursor: result.nextCursor,
-        refundHasMore: Boolean(result.hasMore && result.nextCursor),
-        refundLoadingMore: false
-      });
-    }).catch(error => {
-      if (!this._pageActive || sequence !== this._refundSequence) return;
-      if (staffService.isAccessError(error)) return this.revokeAndExit(error.message);
-      if (reset) {
-        this.setData({
-          refundState: 'error', refundError: error.message, refunds: [],
-          refundCursor: null, refundHasMore: true, refundLoadingMore: false
-        });
-      } else {
-        this.setData({ refundLoadingMore: false, refundLoadMoreError: error.message });
-      }
-    });
+    return loadList(this, staffService, 'refund', reset);
   },
 
   onReachBottom() {

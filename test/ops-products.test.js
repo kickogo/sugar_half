@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { ENV_ID } = require('../miniprogram/services/cloud');
 
 const admin = { role: 'admin', canUseStaffWorkbench: true };
 const cake = { goodsId: 'cake', name: '柠檬蛋糕', status: 0, version: 4, priceCents: 8000 };
@@ -29,6 +30,7 @@ function load(name, catalog = {}, runtime = {}) {
     module: {}, wx, setTimeout, clearTimeout,
     Page(page) { context.page = page; },
     require(id) {
+      if (id === '../../services/storage') return require('../miniprogram/services/storage');
       if (id === '../../services/staff') return staff;
       if (id === '../../services/catalog-admin') return { isAccessError: () => false, ...catalog };
       throw new Error('Unexpected dependency ' + id);
@@ -147,7 +149,9 @@ test('选图前后均需当前管理员权限，迟到回调和权限撤销都�
 test('上传进行中不能重复选图或提交，离开页面后忽略上传结果', async () => {
   let finish;
   const { page, pickers } = load('edit', {}, {
-    cloud: { uploadFile: () => new Promise(resolve => { finish = resolve; }) }
+    cloud: { uploadFile({ cloudPath, success }) {
+      finish = () => success({ fileID: 'cloud://' + ENV_ID + '.' + cloudPath });
+    } }
   });
   await page.onLoad();
   page.onShow();
@@ -160,7 +164,7 @@ test('上传进行中不能重复选图或提交，离开页面后忽略上传�
   assert.equal(typeof finish, 'function');
   page.onHide();
   await page.onShow();
-  finish({ fileID: 'cloud://preview/product-images/main.jpg' });
+  finish();
   await uploading;
   assert.equal(page.data.form.imageUrl, '');
   assert.equal(page.data.dirty, false);
@@ -170,7 +174,7 @@ test('规格重复阻止提交，正确上传主图后保留七组规格和分�
   const writes = [];
   const { page, pickers, messages } = load('edit', {
     async create(product) { writes.push(product); return { goodsId: 'cake', version: 1 }; }
-  }, { cloud: { uploadFile: async () => ({ fileID: 'cloud://preview/product-images/main.jpg' }) } });
+  }, { cloud: { uploadFile: ({ cloudPath, success }) => success({ fileID: 'cloud://' + ENV_ID + '.' + cloudPath }) } });
   await page.onLoad();
   page.onFieldInput(event({ field: 'name' }, ' 柠檬蛋糕 '));
   page.onFieldInput(event({ field: 'priceYuan' }, '88.88'));
@@ -230,4 +234,19 @@ test('编辑使用加载时的版本，冲突后取消重载保留草稿，确�
   assert.equal(page.data.version, 5);
   assert.equal(page.data.form.name, cake.name);
   assert.equal(page.data.dirty, false);
+});
+
+test('上传结果与指定桶不匹配时不污染主图，允许重新选择', async () => {
+  const { page, pickers, messages } = load('edit', {}, {
+    cloud: { uploadFile: ({ success }) => success({ fileID: 'cloud://other/product-images/fake.jpg' }) }
+  });
+  await page.onLoad();
+  page.chooseImage(event({ slot: 'main' }));
+  await pickers[0].success(image);
+  assert.equal(page.data.form.imageUrl, '');
+  assert.equal(page.data.dirty, false);
+  assert.equal(page.data.uploading, false);
+  assert.match(messages.at(-1), /存储路径/);
+  page.chooseImage(event({ slot: 'main' }));
+  assert.equal(pickers.length, 2);
 });

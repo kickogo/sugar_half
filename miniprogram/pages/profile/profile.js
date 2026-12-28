@@ -1,5 +1,6 @@
 'use strict';
 
+const storage = require('../../services/storage');
 const accountService = require('../../services/account');
 
 const DEFAULT_PROFILE = Object.freeze({ nickName: '微信用户', avatarUrl: '', memberStatus: 'NONE', scores: 0 });
@@ -96,25 +97,6 @@ Page({
     this.setData({ avatarPreview: '' });
   },
 
-  uploadAvatar: function(localPath) {
-    const suffixMatch = String(localPath).match(/\.([a-zA-Z0-9]{1,8})(?:\?|$)/);
-    const suffix = suffixMatch ? suffixMatch[1].toLowerCase() : 'jpg';
-    const random = Math.random().toString(36).slice(2, 10);
-    return new Promise((resolve, reject) => {
-      wx.cloud.uploadFile({
-        cloudPath: `avatars/${Date.now()}-${random}.${suffix}`,
-        filePath: localPath,
-        success: resolve,
-        fail: () => reject(new Error('头像上传失败，请重试'))
-      });
-    }).then(result => {
-      if (!result || typeof result.fileID !== 'string' || !result.fileID.startsWith('cloud://')) {
-        throw new Error('头像上传结果无效');
-      }
-      return result.fileID;
-    });
-  },
-
   onSubmit: function() {
     if (!this.canEdit()) return;
     const nickName = String(this.data.profile.nickName || '').trim();
@@ -126,7 +108,7 @@ Page({
     this.setData({ submitting: true });
     const hasNewAvatar = Boolean(this.data.pendingAvatarPath);
     const avatarPromise = hasNewAvatar
-      ? this.uploadAvatar(this.data.pendingAvatarPath)
+      ? storage.uploadImage(wx, 'avatars', this.data.pendingAvatarPath)
       : Promise.resolve(null);
     return avatarPromise
       .then(avatarUrl => {

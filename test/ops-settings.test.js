@@ -5,6 +5,7 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { ENV_ID } = require('../miniprogram/services/cloud');
 
 const access = { role: 'admin', canUseStaffWorkbench: true };
 const config = {
@@ -13,7 +14,7 @@ const config = {
   minAdvanceHours: 24, deliveryRadiusMeters: 30000, deliveryRateCentsPerStartedKm: 300
 };
 const draft = { _id: 'n1', title: '下单须知', version: '1', sections: [{ title: '', paragraphs: ['第一段'] }] };
-const license = { _id: 'l1', subjectName: '门店', licenseName: '执照', imageFileId: 'cloud://demo/test', status: 'DRAFT' };
+const license = { _id: 'l1', subjectName: '门店', licenseName: '执照', imageFileId: 'cloud://' + ENV_ID + '.sugar-half-mp/content/test.jpg', status: 'DRAFT' };
 const content = { noticeDraft: draft, publishedNotice: null, licenses: [license] };
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const event = (field, value, index = 0) => ({ currentTarget: { dataset: { field, index } }, detail: { value } });
@@ -31,6 +32,7 @@ function load(name, overrides = {}, getCapabilities = async () => access) {
     },
     Page(value) { page = value; },
     require(id) {
+      if (id === '../../services/storage') return require('../miniprogram/services/storage');
       if (id === '../../utils/ops-settings-page') return context.module.exports;
       if (id === '../../services/staff') return { getCapabilities };
       if (id === '../../services/store-config') return { getAdmin: async () => config, ...overrides };
@@ -216,4 +218,28 @@ test('公示加载失败可重试，保存中被撤权后清空数据并退出',
   assert.equal(page.data.noticeId, '');
   assert.equal(page.data.licenses.length, 0);
   assert.deepEqual(routes, ['/pages/my/my']);
+});
+
+test('不允许保存或发布错误目录的旧证照，仍可驳回或修正', async () => {
+  let writes = 0;
+  const invalid = { ...license, imageFileId: license.imageFileId.replace('/content/', '/avatars/') };
+  const { page, modals, toasts } = load('public-content-admin', {
+    admin: async () => ({ ...content, licenses: [invalid] }),
+    saveLicense: async () => { writes++; return { licenseId: license._id }; }
+  });
+  await page.onLoad();
+  await page.publishLicense(select);
+  assert.equal(modals.length, 0);
+  assert.match(toasts.at(-1), /路径无效/);
+  const reject = page.rejectLicense(select);
+  assert.equal(modals.length, 1);
+  modals[0].success({ confirm: false });
+  await reject;
+  page.editLicense(select);
+  await page.saveLicense();
+  assert.equal(writes, 0);
+  assert.match(toasts.at(-1), /content/);
+  page.field(event('imageFileId', license.imageFileId));
+  await page.saveLicense();
+  assert.equal(writes, 1);
 });

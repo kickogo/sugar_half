@@ -1,6 +1,7 @@
 'use strict';
 
 const staffService = require('../../services/staff');
+const storage = require('../../services/storage');
 const catalog = require('../../services/catalog-admin');
 
 const SECTIONS = Object.freeze([
@@ -276,17 +277,15 @@ Page({
       const capability = await staffService.getCapabilities();
       if (!this.canEdit() || sequence !== this._sequence) return;
       if (!capability.canUseStaffWorkbench || capability.role !== 'admin') return this.revokeAndExit('运营工作台已不可用');
-      const extension = filePath.split('.').pop().toLowerCase();
-      const cloudPath = `product-images/${new Date().toISOString().slice(0, 10)}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
-      const result = await wx.cloud.uploadFile({ cloudPath, filePath });
+      const fileID = await storage.uploadImage(wx, 'product-images', filePath);
       if (!this.canEdit() || sequence !== this._sequence) return;
-      if (!result || typeof result.fileID !== 'string' || !result.fileID.startsWith('cloud://')) throw new Error('missing file id');
-      if (slot === 'main') this.markDirty({ 'form.imageUrl': result.fileID });
-      else this.markDirty({ 'form.detailImageUrls': [...this.data.form.detailImageUrls, result.fileID] });
+      if (slot === 'main') this.markDirty({ 'form.imageUrl': fileID });
+      else this.markDirty({ 'form.detailImageUrls': [...this.data.form.detailImageUrls, fileID] });
     } catch (error) {
       if (!this._active || sequence !== this._sequence) return;
       if (staffService.isAccessError(error)) return this.revokeAndExit(error.message);
-      wx.showToast({ title: '图片上传失败，请重试', icon: 'none' });
+      const title = error.code === 'FILE_PATH_MISMATCH' ? error.message : '图片上传失败，请重试';
+      wx.showToast({ title, icon: 'none' });
     } finally {
       if (this._active && sequence === this._sequence) this.setData({ uploading: false });
     }

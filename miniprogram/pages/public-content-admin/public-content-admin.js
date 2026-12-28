@@ -1,5 +1,6 @@
 'use strict';
 
+const storage = require('../../services/storage');
 const service = require('../../services/public-content');
 const staff = require('../../services/staff');
 const { settingsPage } = require('../../utils/ops-settings-page');
@@ -155,7 +156,7 @@ Page({
     const licenseName = this.data.licenseName.trim();
     const imageFileId = this.data.imageFileId.trim();
     if (!subjectName || !licenseName) return notify('请填写主体和证照名称');
-    if (!/^cloud:\/\/[A-Za-z0-9._/@-]+$/.test(imageFileId)) return notify('请填写有效的云存储文件 ID');
+    if (!storage.isLicenseFile(imageFileId)) return notify('请使用本环境 content 目录的证照图片');
     const licenses = this.data.licenses;
     return this.submit({
       message: '证照草稿已保存',
@@ -176,6 +177,7 @@ Page({
     const { licenses, licenseId, licenseDirty } = this.data;
     const item = licenses.find(value => value._id === id);
     if (!item || !(reject ? item.rejectable : item.publishable)) return;
+    if (!reject && !storage.isLicenseFile(item.imageFileId)) return notify('证照图片路径无效，请先修改');
     if (id === licenseId && licenseDirty) return notify('请先保存或取消证照编辑');
     return this.submit({
       confirmation: reject

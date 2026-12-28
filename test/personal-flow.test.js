@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { ENV_ID } = require('../miniprogram/services/cloud');
 
 const profile = { nickName: '小甜', avatarUrl: 'cloud://env/old.jpg', memberStatus: 'ACTIVE', scores: 120 };
 
@@ -26,6 +27,7 @@ function createPage(name, services = {}, runtime = {}) {
     setTimeout(callback) { timers.add(callback); return callback; },
     clearTimeout(callback) { timers.delete(callback); },
     require(request) {
+      if (request === '../../services/storage') return require('../miniprogram/services/storage');
       if (request === '../../services/account') return account;
       if (request === '../../constants/storage-keys') return require('../miniprogram/constants/storage-keys');
       throw new Error('Unexpected dependency ' + request);
@@ -113,18 +115,21 @@ test('头像上传失败可重试，上传期间拒绝重复提交和更改，�
   assert.equal(page.data.pendingAvatarPath, 'tmp/new.jpg');
   const retry = page.onSubmit();
   page.onUnload();
-  uploads[1].success({ fileID: 'cloud://env/new.jpg' });
+  uploads[1].success({ fileID: 'cloud://' + ENV_ID + '.' + uploads[1].cloudPath });
   await retry;
   assert.deepEqual(updates, []);
 });
 
 test('保存新头像只提交上传后的云文件地址，返回失败仍能继续编辑', async () => {
   const updates = [];
-  const fileID = 'cloud://env/new.jpg';
+  let fileID;
   const { page, timers } = createPage('profile', {
     updateProfile: async update => { updates.push({ ...update }); return { ...profile, ...update }; }
   }, {
-    cloud: { uploadFile: ({ success }) => success({ fileID }) },
+    cloud: { uploadFile({ cloudPath, success }) {
+      fileID = 'cloud://' + ENV_ID + '.' + cloudPath;
+      success({ fileID });
+    } },
     navigateBack: ({ fail }) => fail()
   });
   await page.onLoad();

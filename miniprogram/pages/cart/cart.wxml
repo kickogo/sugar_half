@@ -1,24 +1,15 @@
 <wxs module="productImage" src="../../utils/product-image.wxs" />
 <!-- pages/cart/cart.wxml -->
 <view class="container">
-  <!-- 顶部配送通知 -->
   <view class="delivery-notice">
-    <text class="notice-text">预计 05-24 11:00 开始配送</text>
-  </view>
-
-  <!-- 门店选择卡片 -->
-  <view class="store-card">
-    <view class="store-info">
-      <text class="store-name">甜序（花样城店）</text>
-      <text class="store-edit">编辑</text>
-    </view>
+    <text class="notice-text">自提或配送时间请在结算时选择</text>
   </view>
 
   <!-- 购物车列表 -->
   <view wx:if="{{loading}}" class="cart-state">购物车加载中…</view>
   <view wx:elif="{{cartError}}" class="cart-state state-action" bindtap="retryCart">{{cartError}}</view>
-  <view wx:elif="{{!cartItems.length}}" class="cart-state">购物车还是空的，去挑选喜欢的商品吧</view>
-  <view wx:else class="cart-list">
+  <view wx:if="{{!loading && !cartError && !cartItems.length}}" class="cart-state">购物车还是空的，去挑选喜欢的商品吧</view>
+  <view wx:if="{{!loading && cartItems.length}}" class="cart-list">
     <view class="cart-item clickable" wx:for="{{cartItems}}" wx:key="_id">
       <!-- 自定义 Checkbox -->
       <view class="custom-checkbox {{item.checked ? 'checked' : ''}}" bindtap="toggleCheck" data-id="{{item._id}}">
@@ -38,9 +29,9 @@
 
       <!-- 数量加减器 -->
       <view class="quantity-stepper">
-        <view class="stepper-btn minus" bindtap="decrease" data-id="{{item._id}}">-</view>
+        <view class="stepper-btn minus {{saving ? 'disabled' : ''}}" bindtap="decrease" data-id="{{item._id}}">-</view>
         <text class="stepper-num">{{item.quantity}}</text>
-        <view class="stepper-btn plus" bindtap="increase" data-id="{{item._id}}">+</view>
+        <view class="stepper-btn plus {{saving || item.quantity >= maxQuantity ? 'disabled' : ''}}" bindtap="increase" data-id="{{item._id}}">+</view>
       </view>
     </view>
   </view>
@@ -87,8 +78,8 @@
       </view>
       <text class="settlement-total">合计：<text class="total-price">¥{{totalPrice}}</text></text>
     </view>
-    <view class="settlement-btn" bindtap="goToCheckout">
-      <text class="btn-text">去结算({{selectedCount}})</text>
+    <view class="settlement-btn {{saving || loading || cartError ? 'disabled' : ''}}" bindtap="goToCheckout">
+      <text class="btn-text">{{saving ? '同步中' : '去结算'}}({{selectedCount}})</text>
     </view>
   </view>
 
@@ -104,130 +95,14 @@
 
       <!-- 规格内容 -->
       <scroll-view class="spec-content" scroll-y="true">
-        <!-- 份量 -->
-        <view class="spec-section">
-          <text class="spec-section-title">份量</text>
+        <view class="spec-section" wx:for="{{specSections}}" wx:for-item="section" wx:key="key">
+          <text class="spec-section-title">{{section.label}}</text>
           <view class="spec-options">
-            <view
-              class="spec-option {{selectedSpec.size === item.name ? 'active' : ''}}"
-              wx:for="{{specOptions.size}}"
-              wx:key="name"
-              data-spec="size"
-              data-name="{{item.name}}"
-              data-price="{{item.price}}"
-              bindtap="onSpecOptionTap"
-            >
-              <text class="spec-option-name">{{item.name}}</text>
-              <text class="spec-option-price" wx:if="{{item.price > 0}}">+¥{{item.price}}</text>
-              <text class="spec-option-price" wx:else>¥{{item.price}}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 夹心 -->
-        <view class="spec-section">
-          <text class="spec-section-title">夹心</text>
-          <view class="spec-options">
-            <view
-              class="spec-option {{selectedSpec.filling === item ? 'active' : ''}}"
-              wx:for="{{specOptions.filling}}"
-              wx:key="*this"
-              data-spec="filling"
-              data-name="{{item}}"
-              bindtap="onSpecOptionTap"
-            >
-              <text class="spec-option-name">{{item}}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 插牌/生日帽 -->
-        <view class="spec-section">
-          <text class="spec-section-title">插牌/生日帽</text>
-          <view class="spec-options">
-            <view
-              class="spec-option {{selectedSpec.card === item ? 'active' : ''}}"
-              wx:for="{{specOptions.card}}"
-              wx:key="*this"
-              data-spec="card"
-              data-name="{{item}}"
-              bindtap="onSpecOptionTap"
-            >
-              <text class="spec-option-name">{{item}}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 蜡烛 -->
-        <view class="spec-section">
-          <text class="spec-section-title">蜡烛</text>
-          <view class="spec-options">
-            <view
-              class="spec-option {{selectedSpec.candle === item ? 'active' : ''}}"
-              wx:for="{{specOptions.candle}}"
-              wx:key="*this"
-              data-spec="candle"
-              data-name="{{item}}"
-              bindtap="onSpecOptionTap"
-            >
-              <text class="spec-option-name">{{item}}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 贺卡 -->
-        <view class="spec-section">
-          <text class="spec-section-title">贺卡</text>
-          <view class="spec-options">
-            <view
-              class="spec-option {{selectedSpec.mention === item ? 'active' : ''}}"
-              wx:for="{{specOptions.mention}}"
-              wx:key="*this"
-              data-spec="mention"
-              data-name="{{item}}"
-              bindtap="onSpecOptionTap"
-            >
-              <text class="spec-option-name">{{item}}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 包装 -->
-        <view class="spec-section">
-          <text class="spec-section-title">包装</text>
-          <view class="spec-options">
-            <view
-              class="spec-option {{selectedSpec.packaging === item.name ? 'active' : ''}}"
-              wx:for="{{specOptions.packaging}}"
-              wx:key="name"
-              data-spec="packaging"
-              data-name="{{item.name}}"
-              data-price="{{item.price}}"
-              bindtap="onSpecOptionTap"
-            >
-              <text class="spec-option-name">{{item.name}}</text>
-              <text class="spec-option-price" wx:if="{{item.price > 0}}">+¥{{item.price}}</text>
-              <text class="spec-option-price" wx:else>¥{{item.price}}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 奶油加量 -->
-        <view class="spec-section">
-          <text class="spec-section-title">奶油加量</text>
-          <view class="spec-options">
-            <view
-              class="spec-option {{selectedSpec.cream === item.name ? 'active' : ''}}"
-              wx:for="{{specOptions.cream}}"
-              wx:key="name"
-              data-spec="cream"
-              data-name="{{item.name}}"
-              data-price="{{item.price}}"
-              bindtap="onSpecOptionTap"
-            >
-              <text class="spec-option-name">{{item.name}}</text>
-              <text class="spec-option-price" wx:if="{{item.price > 0}}">+¥{{item.price}}</text>
-              <text class="spec-option-price" wx:else>¥{{item.price}}</text>
+            <view class="spec-option {{selectedSpec[section.key] === option.name ? 'active' : ''}}"
+              wx:for="{{specOptions[section.key]}}" wx:for-item="option" wx:key="name"
+              data-spec="{{section.key}}" data-name="{{option.name}}" bindtap="onSpecOptionTap">
+              <text class="spec-option-name">{{option.name}}</text>
+              <text class="spec-option-price" wx:if="{{option.priceDeltaCents > 0}}">+¥{{option.price}}</text>
             </view>
           </view>
         </view>
@@ -243,7 +118,7 @@
           <text class="spec-total-label">合计</text>
           <text class="spec-total-num">¥{{editTotalPrice}}</text>
         </view>
-        <view class="spec-add-btn" bindtap="onConfirmSpecEdit">{{isRecommendAdd ? '加入购物车' : '确认修改'}}</view>
+        <view class="spec-add-btn" bindtap="onConfirmSpecEdit">{{saving ? '同步中' : (isRecommendAdd ? '加入购物车' : '确认修改')}}</view>
       </view>
     </view>
   </view>

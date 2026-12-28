@@ -12,35 +12,7 @@
   font-weight: bold;
 }
 
-/* ---------- 门店卡片 ---------- */
-.store-card {
-  margin: 20rpx 40rpx;
-  padding: 24rpx;
-  background: var(--white);
-  border: var(--border-thick);
-  border-radius: var(--card-radius);
-  box-shadow: var(--retro-shadow);
-}
-
-.store-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.store-name {
-  font-size: 28rpx;
-  color: var(--text-dark);
-  font-weight: bold;
-}
-
-.store-edit {
-  font-size: 24rpx;
-  color: var(--primary-pink);
-  border: 2rpx solid var(--primary-pink);
-  border-radius: 8rpx;
-  padding: 6rpx 16rpx;
-}
+.disabled { opacity: .55; }
 
 /* ---------- 购物车列表 ---------- */
 .cart-list {

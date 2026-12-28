@@ -1,3 +1,4 @@
+const cart = require('../../services/cart');
 // pages/index/index.js
 const { STORAGE_KEYS } = require('../../constants/storage-keys');
 Page({
@@ -13,7 +14,7 @@ Page({
   },
   onShow: function() { return this.loadCartCount(); },
   loadCartCount: function() {
-    return wx.cloud.callFunction({ name: 'getCartList', data: {} }).then(res => {
+    return cart.list().then(res => {
       const result = res && res.result;
       if (!result || !result.success || !Array.isArray(result.data)) {
         throw new Error(result && result.errMsg ? result.errMsg : '购物车数量加载失败');

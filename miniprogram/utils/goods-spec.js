@@ -1,6 +1,10 @@
 'use strict';
 
-const SPEC_KEYS = Object.freeze(['size', 'filling', 'card', 'candle', 'mention', 'packaging', 'cream']);
+const SPEC_SECTIONS = Object.freeze([
+  { key: 'size', label: '份量' }, { key: 'filling', label: '夹心' }, { key: 'card', label: '插牌 / 生日帽' },
+  { key: 'candle', label: '蜡烛' }, { key: 'mention', label: '贺卡' }, { key: 'packaging', label: '包装' }, { key: 'cream', label: '奶油加量' }
+]);
+const SPEC_KEYS = Object.freeze(SPEC_SECTIONS.map(section => section.key));
 const PRICED_SPEC_KEYS = Object.freeze(['size', 'packaging', 'cream']);
 const PREFERRED_DEFAULTS = Object.freeze({
   card: '不需要', candle: '数字蜡烛', mention: '不需要', packaging: '礼盒', cream: '无需增量'
@@ -89,4 +93,4 @@ function formatSpecLines(spec) {
 
 function formatMoney(cents) { return Number.isSafeInteger(cents) && cents >= 0 ? (cents / 100).toFixed(2) : '--'; }
 
-module.exports = { SPEC_KEYS, PRICED_SPEC_KEYS, calculatePriceCents, defaultSpec, formatMoney, formatSpecLines, isSameSpec, isSelectableSpec, normalizeSpecOptions, optionName };
+module.exports = { SPEC_SECTIONS, SPEC_KEYS, PRICED_SPEC_KEYS, calculatePriceCents, defaultSpec, formatMoney, formatSpecLines, isSameSpec, isSelectableSpec, normalizeSpecOptions, optionName };

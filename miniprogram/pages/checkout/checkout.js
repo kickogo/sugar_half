@@ -1,3 +1,4 @@
+const cart = require('../../services/cart');
 const payment = require('../../services/payment');
 const addressService = require('../../services/address');
 
@@ -46,7 +47,7 @@ Page({
     this._checkoutLoadSequence = loadSequence;
     const cartItemIds = this.data.cartItemIds;
     Promise.all([
-      wx.cloud.callFunction({ name: 'getCartList', data: {} }),
+      cart.list(),
       wx.cloud.callFunction({ name: 'orderService', data: { action: 'getConfig' } })
     ]).then(([cartRes, configRes]) => {
       if (!this._pageActive || loadSequence !== this._checkoutLoadSequence) return;
@@ -57,7 +58,8 @@ Page({
       if (!configResult || !configResult.success) throw new Error(configResult && configResult.errMsg || '履约配置加载失败');
       const selected = (cartResult.data || []).filter(item => cartItemIds.includes(item._id));
       if (selected.length !== cartItemIds.length) throw new Error('购物车商品已变更，请返回刷新');
-      const subtotalCents = selected.reduce((sum, item) => sum + (Number.isSafeInteger(item.priceCents) ? item.priceCents : Math.round(Number(item.price || 0) * 100)) * item.quantity, 0);
+      const subtotalCents = cart.subtotalCents(selected);
+      if (subtotalCents === null) throw new Error('商品价格或数量异常，请返回购物车刷新');
       this.setData({ items: selected, config: configResult.data, slots: configResult.data.slots || [], subtotalText: (subtotalCents / 100).toFixed(2), totalText: (subtotalCents / 100).toFixed(2), loading: false });
     }).catch(error => {
       if (!this._pageActive || loadSequence !== this._checkoutLoadSequence) return;

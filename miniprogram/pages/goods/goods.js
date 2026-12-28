@@ -1,3 +1,4 @@
+const cart = require('../../services/cart');
 // pages/goods/goods.js
 
 const { STORAGE_KEYS } = require('../../constants/storage-keys');
@@ -8,7 +9,6 @@ const {
   defaultSpec,
   formatMoney,
   formatSpecLines,
-  isSameSpec,
   isSelectableSpec,
   normalizeSpecOptions,
   optionName
@@ -229,32 +229,6 @@ Page({
     return this.submitSelectedSpec('buy');
   },
 
-  resolveSyncedCartItemId: function(syncResult, goodsId, selectedSpec) {
-    const directId = syncResult && syncResult.data && syncResult.data.cartItemId;
-    if (typeof directId === 'string' && directId) return Promise.resolve(directId);
-
-    // Compatibility for a deployed legacy syncCart that returns only
-    // { success: true }. The write has already succeeded, so resolve its ID
-    // through a read instead of submitting the item a second time.
-    return wx.cloud.callFunction({ name: 'getCartList', data: {} }).then(response => {
-      const cartResult = responseResult(response);
-      if (!cartResult || !cartResult.success || !Array.isArray(cartResult.data)) {
-        throw new Error(cartResult && cartResult.errMsg ? cartResult.errMsg : '购物车读取失败');
-      }
-      const matches = cartResult.data.filter(item => (
-        item &&
-        typeof item._id === 'string' &&
-        item._id &&
-        item.goodsId === goodsId &&
-        isSameSpec(item.specData, selectedSpec)
-      ));
-      if (matches.length !== 1) {
-        throw new Error('商品已加入购物车，请从购物车继续结算');
-      }
-      return matches[0]._id;
-    });
-  },
-
   submitSelectedSpec: function(action) {
     const { currentItem, selectedSpec, specOptions, submittingAction } = this.data;
     if (action !== 'cart' && action !== 'buy') return Promise.resolve(false);
@@ -265,23 +239,9 @@ Page({
     }
 
     this.setData({ submittingAction: action });
-    return wx.cloud.callFunction({
-      name: 'syncCart',
-      data: {
-        items: [{
-          goodsId: currentItem.goodsId,
-          spec: selectedSpec,
-          quantity: 1
-        }]
-      }
-    }).then(res => {
-      const result = responseResult(res);
-      if (!result || !result.success) {
-        throw new Error(result && result.errMsg ? result.errMsg : '添加失败');
-      }
-
+    return cart.sync({ items: [{ goodsId: currentItem.goodsId, spec: selectedSpec, quantity: 1 }] }).then(result => {
       if (action === 'buy') {
-        return this.resolveSyncedCartItemId(result, currentItem.goodsId, selectedSpec).then(cartItemId => {
+        return cart.resolveCartItemId(result, currentItem.goodsId, selectedSpec).then(cartItemId => {
           this.setData({ showSpecPopup: false, submittingAction: '' });
           wx.navigateTo({
             url: `/pages/checkout/checkout?ids=${encodeURIComponent(cartItemId)}`,

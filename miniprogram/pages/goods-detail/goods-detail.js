@@ -1,8 +1,9 @@
 'use strict';
+const cart = require('../../services/cart');
 
 const {
-  SPEC_KEYS, calculatePriceCents, defaultSpec, formatMoney, formatSpecLines,
-  isSameSpec, isSelectableSpec, normalizeSpecOptions, optionName
+  SPEC_KEYS, SPEC_SECTIONS, calculatePriceCents, defaultSpec, formatMoney, formatSpecLines,
+  isSelectableSpec, normalizeSpecOptions, optionName
 } = require('../../utils/goods-spec');
 
 function resultOf(response) { return response && response.result && typeof response.result === 'object' ? response.result : null; }
@@ -13,10 +14,7 @@ Page({
     goodsId: '', loading: true, loadError: '', unavailable: false, product: null, images: [], currentImage: 0,
     specOptions: {}, selectedSpec: {}, quantity: 1, totalPriceCents: 0, totalPrice: '0.00', canPurchase: false,
     currentSpecCore: '', currentSpecExtra: '', submittingAction: '',
-    specSections: [
-      { key: 'size', label: '份量' }, { key: 'filling', label: '夹心' }, { key: 'card', label: '插牌 / 生日帽' },
-      { key: 'candle', label: '蜡烛' }, { key: 'mention', label: '贺卡' }, { key: 'packaging', label: '包装' }, { key: 'cream', label: '奶油加量' }
-    ]
+    specSections: SPEC_SECTIONS
   },
 
   onLoad(options) {
@@ -87,21 +85,9 @@ Page({
   changeQuantity(e) {
     if (this.data.submittingAction) return;
     const delta = Number(e.currentTarget.dataset.delta);
-    const quantity = Math.max(1, Math.min(99, this.data.quantity + delta));
+    const quantity = Math.max(1, Math.min(cart.MAX_QUANTITY, this.data.quantity + delta));
     this.setData({ quantity });
     this.recalculate();
-  },
-  resolveCartItemId(syncResult, goodsId, selectedSpec) {
-    const direct = syncResult && syncResult.data && syncResult.data.cartItemId;
-    if (typeof direct === 'string' && direct) return Promise.resolve(direct);
-    return wx.cloud.callFunction({ name: 'getCartList', data: {} }).then(response => {
-      const result = resultOf(response);
-      const matches = result && result.success && Array.isArray(result.data) ? result.data.filter(item => (
-        item && item.goodsId === goodsId && isSameSpec(item.specData || item.spec, selectedSpec)
-      )) : [];
-      if (matches.length !== 1 || typeof matches[0]._id !== 'string') throw new Error('商品已加入购物车，请从购物车继续结算');
-      return matches[0]._id;
-    });
   },
   submit(action) {
     if (!['cart', 'buy'].includes(action) || this.data.submittingAction || !this.data.product) return Promise.resolve(false);
@@ -114,11 +100,9 @@ Page({
     const selectedSpec = { ...this.data.selectedSpec };
     const quantity = this.data.quantity;
     this.setData({ submittingAction: action });
-    return wx.cloud.callFunction({ name: 'syncCart', data: { items: [{ goodsId, spec: selectedSpec, quantity }] } })
-      .then(response => {
-        const result = resultOf(response);
-        if (!result || !result.success) { const error = new Error(result && result.errMsg || '提交失败'); error.code = result && result.code; throw error; }
-        if (action === 'buy') return this.resolveCartItemId(result, goodsId, selectedSpec).then(cartItemId => {
+    return cart.sync({ items: [{ goodsId, spec: selectedSpec, quantity }] })
+      .then(result => {
+        if (action === 'buy') return cart.resolveCartItemId(result, goodsId, selectedSpec).then(cartItemId => {
           if (!this._active || sequence !== this._submitSequence) return false;
           this.setData({ submittingAction: '' });
           wx.navigateTo({ url: `/pages/checkout/checkout?ids=${encodeURIComponent(cartItemId)}`, fail: () => wx.showToast({ title: '无法打开结算页', icon: 'none' }) });

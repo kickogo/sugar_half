@@ -68,7 +68,7 @@ const specOptions = {
 
 function prepareSelectedGoods(page) {
   Object.assign(page.data, {
-    currentItem: { goodsId: 'goods-1', name: '测试蛋糕' },
+    currentItem: { goodsId: 'goods-1', name: '测试蛋糕', priceCents: 1000 },
     selectedSpec: { ...selectedSpec },
     specOptions,
     showSpecPopup: true
@@ -394,4 +394,35 @@ test('a pending specification submit blocks duplicate cart writes', async () => 
   assert.equal(await firstSubmit, true);
   assert.equal(page.data.submittingAction, '');
   delete global.wx;
+});
+
+test('加购成功而旧版记录补查失败时关闭弹窗，防止再次加购', async t => {
+  const calls = [];
+  const notices = [];
+  const page = loadPage('miniprogram/pages/goods/goods.js', {
+    cloud: { callFunction({ name }) {
+      calls.push(name);
+      if (name === 'mp_syncCart') return Promise.resolve({ result: { success: true } });
+      return Promise.reject(new Error('timeout'));
+    } },
+    showToast({ title }) { notices.push(title); }
+  });
+  t.after(() => { delete global.wx; });
+  prepareSelectedGoods(page);
+  assert.equal(await page.onBuyNow(), false);
+  assert.equal(page.data.showSpecPopup, false);
+  assert.equal(await page.onBuyNow(), false);
+  assert.deepEqual(calls, ['mp_syncCart', 'mp_getCartList']);
+  assert.match(notices[0], /已加入购物车/);
+});
+
+test('缺少价格时商品页拦截加购', async t => {
+  const page = loadPage('miniprogram/pages/goods/goods.js', { showToast() {} });
+  t.after(() => { delete global.wx; });
+  prepareSelectedGoods(page);
+  page.data.currentItem.priceCents = null;
+  page.calcTotalPrice();
+  assert.equal(page.data.totalPrice, '--');
+  assert.equal(await page.onConfirmAddToCart(), false);
+  assert.equal(page.data.showSpecPopup, true);
 });

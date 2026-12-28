@@ -47,7 +47,12 @@ Page({
     const loadSequence = (this._checkoutLoadSequence || 0) + 1;
     this._checkoutLoadSequence = loadSequence;
     const cartItemIds = this.data.cartItemIds;
-    Promise.all([
+    if (!cartItemIds.length || cartItemIds.some(id => !cart.isCartId(id)) || new Set(cartItemIds).size !== cartItemIds.length) {
+      this._checkoutLoadPending = false;
+      this.setData({ loading: false, error: '结算商品无效，请返回购物车重新选择' });
+      return;
+    }
+    return Promise.all([
       cart.list(),
       orderService.getConfig()
     ]).then(([cartRes, configRes]) => {
@@ -57,8 +62,11 @@ Page({
       const configResult = configRes && configRes.result;
       if (!cartResult || !cartResult.success) throw new Error(cartResult && cartResult.errMsg || '购物车加载失败');
       if (!configResult || !configResult.success) throw new Error(configResult && configResult.errMsg || '履约配置加载失败');
-      const selected = (cartResult.data || []).filter(item => cartItemIds.includes(item._id));
-      if (selected.length !== cartItemIds.length) throw new Error('购物车商品已变更，请返回刷新');
+      if (!Array.isArray(cartResult.data)) throw new Error('购物车数据异常，请返回刷新');
+      const selected = cartResult.data.filter(item => item && cartItemIds.includes(item._id));
+      if (selected.length !== cartItemIds.length || new Set(selected.map(item => item._id)).size !== cartItemIds.length) {
+        throw new Error('购物车商品已变更，请返回刷新');
+      }
       const subtotalCents = cart.subtotalCents(selected);
       if (subtotalCents === null) throw new Error('商品价格或数量异常，请返回购物车刷新');
       this.setData({ items: selected, config: configResult.data, slots: configResult.data.slots || [], subtotalText: (subtotalCents / 100).toFixed(2), totalText: (subtotalCents / 100).toFixed(2), loading: false });
@@ -220,7 +228,7 @@ Page({
   },
 
   submitOrder() {
-    if (this.data.submitting) return;
+    if (this.data.submitting || this.data.loading || this.data.error) return;
     if (this.data.slotIndex < 0) return wx.showToast({ title: '请选择履约时段', icon: 'none' });
     if (this.data.fulfillmentType === 'DELIVERY' && !this.data.route) return wx.showToast({ title: '请先获取服务端配送报价', icon: 'none' });
     if (this.data.fulfillmentType === 'DELIVERY' && this.data.addressSource === 'saved' && !this.data.selectedAddressId) {

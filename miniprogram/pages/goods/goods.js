@@ -5,7 +5,7 @@ const cart = require('../../services/cart');
 const { STORAGE_KEYS } = require('../../constants/storage-keys');
 const storeConfigService = require('../../services/store-config');
 const {
-  SPEC_KEYS,
+  SPEC_KEYS, SPEC_SECTIONS,
   calculatePriceCents,
   defaultSpec,
   formatMoney,
@@ -43,13 +43,7 @@ Page({
       { id: 'giftbox', name: '礼盒套装' },
       { id: 'seasonal', name: '时令鲜果' }
     ],
-    additionalSpecSections: [
-      { key: 'card', label: '插牌 / 生日帽' },
-      { key: 'candle', label: '蜡烛' },
-      { key: 'mention', label: '贺卡' },
-      { key: 'packaging', label: '包装' },
-      { key: 'cream', label: '奶油加量' }
-    ],
+    specSections: SPEC_SECTIONS,
     filteredGoods: [],
     showSpecPopup: false,
     currentItem: null,
@@ -158,6 +152,7 @@ Page({
   },
 
   onCartIconTap: function(e) {
+    if (this.data.submittingAction) return;
     const goodsId = e.currentTarget.dataset.id;
     const item = this.data.filteredGoods.find(goods => goods.goodsId === goodsId);
     if (!item || !item.specConfig) {
@@ -185,6 +180,7 @@ Page({
   },
 
   onSpecOptionTap: function(e) {
+    if (this.data.submittingAction) return;
     const { spec, name } = e.currentTarget.dataset;
     if (!SPEC_KEYS.includes(spec) || typeof name !== 'string') return;
     const options = this.data.specOptions[spec];
@@ -204,7 +200,10 @@ Page({
     if (!item) return;
     const { selectedSpec, specOptions } = this.data;
     const totalCents = calculatePriceCents(item.priceCents, selectedSpec, specOptions);
-    if (!Number.isSafeInteger(totalCents) || totalCents < 0) return;
+    if (!Number.isSafeInteger(totalCents) || totalCents < 0) {
+      this.setData({ totalPriceCents: null, totalPrice: '--' });
+      return;
+    }
     this.setData({ totalPriceCents: totalCents, totalPrice: formatMoney(totalCents) });
   },
 
@@ -229,16 +228,22 @@ Page({
   submitSelectedSpec: function(action) {
     const { currentItem, selectedSpec, specOptions, submittingAction } = this.data;
     if (action !== 'cart' && action !== 'buy') return Promise.resolve(false);
-    if (submittingAction) return Promise.resolve(false);
+    if (submittingAction || !this.data.showSpecPopup || this.pageActive === false) return Promise.resolve(false);
     if (!currentItem || !isSelectableSpec(selectedSpec, specOptions)) {
       wx.showToast({ title: '请先完成规格选择', icon: 'none' });
       return Promise.resolve(false);
     }
 
+    if (!Number.isSafeInteger(calculatePriceCents(currentItem.priceCents, selectedSpec, specOptions))) {
+      wx.showToast({ title: '商品价格异常，请刷新', icon: 'none' });
+      return Promise.resolve(false);
+    }
     this.setData({ submittingAction: action });
     return cart.sync({ items: [{ goodsId: currentItem.goodsId, spec: selectedSpec, quantity: 1 }] }).then(result => {
+      if (this.pageActive === false) return false;
       if (action === 'buy') {
         return cart.resolveCartItemId(result, currentItem.goodsId, selectedSpec).then(cartItemId => {
+          if (this.pageActive === false) return false;
           this.setData({ showSpecPopup: false, submittingAction: '' });
           wx.navigateTo({
             url: `/pages/checkout/checkout?ids=${encodeURIComponent(cartItemId)}`,
@@ -252,6 +257,8 @@ Page({
       this.setData({ showSpecPopup: false, submittingAction: '' });
       return true;
     }).catch(error => {
+      if (this.pageActive === false) return false;
+      if (error.code === 'CART_ITEM_UNRESOLVED') this.setData({ showSpecPopup: false });
       console.error(`[goods] [submitSelectedSpec:${action}] 失败:`, error);
       wx.showToast({ title: error.message || '提交失败', icon: 'none' });
       this.setData({ submittingAction: '' });

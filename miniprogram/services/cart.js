@@ -100,11 +100,17 @@ async function sync(data, client = wx) {
 async function resolveCartItemId(result, goodsId, spec, client = wx) {
   const id = result && result.data && result.data.cartItemId;
   if (isCartId(id)) return id;
-  const matches = rows(await list(client)).filter(item => item && item.goodsId === goodsId &&
-    isSameSpec(item.specData || parseSpec(item.spec), spec));
-  if (matches.length !== 1 || !isCartId(matches[0]._id)) {
-    throw new Error('商品已加入购物车，请从购物车继续结算');
+  const unresolved = new Error('商品已加入购物车，请从购物车继续结算');
+  unresolved.code = 'CART_ITEM_UNRESOLVED';
+  let items;
+  try {
+    items = rows(await list(client));
+  } catch (_) {
+    throw unresolved;
   }
+  const matches = items.filter(item => item && item.goodsId === goodsId &&
+    isSameSpec(item.specData || parseSpec(item.spec), spec));
+  if (matches.length !== 1 || !isCartId(matches[0]._id)) throw unresolved;
   return matches[0]._id;
 }
 

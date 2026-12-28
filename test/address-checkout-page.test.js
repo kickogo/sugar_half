@@ -64,3 +64,29 @@ test('an in-flight quote cannot restore a route after the address changes', asyn
     global.wx = previousWx;
   }
 });
+
+test('结算拒绝无效、缺失或重复记录，刷新回有效数据后按分汇总', async t => {
+  const oldWx = global.wx;
+  t.after(() => { global.wx = oldWx; });
+  const item = { _id: 'a', priceCents: 150, quantity: 2 };
+  let rows = [item, item];
+  global.wx = { cloud: { callFunction: async ({ name }) => ({
+    result: { success: true, data: name === 'mp_getCartList' ? rows : { slots: [] } }
+  }) } };
+  const page = pageInstance(loadCheckoutPage(global.wx));
+  page._pageActive = true;
+  page.data.cartItemIds = [];
+  await page.loadCheckoutData();
+  assert.match(page.data.error, /结算商品无效/);
+  page.data.cartItemIds = ['a', 'b'];
+  await page.loadCheckoutData();
+  assert.match(page.data.error, /商品已变更/);
+  rows = [item, { _id: 'b', quantity: 1, price: null }];
+  await page.loadCheckoutData();
+  assert.match(page.data.error, /价格或数量异常/);
+  rows[1].price = '0.20';
+  page.retryCheckout();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(page.data.error, '');
+  assert.equal(page.data.totalText, '3.20');
+});

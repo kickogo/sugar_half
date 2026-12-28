@@ -55,7 +55,7 @@ Page({
       const priceCents = canPurchase ? calculatePriceCents(product.priceCents, selectedSpec, specOptions) : NaN;
       this.setData({
         loading: false, product, images: [product.imageUrl, ...(product.detailImageUrls || [])], currentImage: 0,
-        specOptions, selectedSpec, quantity: 1, canPurchase, currentSpecCore: lines.core, currentSpecExtra: lines.extra,
+        specOptions, selectedSpec, quantity: 1, canPurchase: Number.isSafeInteger(priceCents), currentSpecCore: lines.core, currentSpecExtra: lines.extra,
         totalPriceCents: Number.isSafeInteger(priceCents) ? priceCents : 0,
         totalPrice: formatMoney(priceCents)
       });

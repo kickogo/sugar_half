@@ -109,3 +109,14 @@ test('detail freezes the submitted selection while resolving a legacy cart id', 
 });
 
 test.after(() => { delete global.Page; delete global.wx; delete require.cache[require.resolve(pagePath)]; });
+
+test('详情首屏价格无效时不可购买', async () => {
+  const invalid = { ...product(), priceCents: null };
+  const page = loadPage({ cloud: { callFunction: async () => ({ result: { success: true, data: { product: invalid } } }) } });
+  page._active = true;
+  page._sequence = 0;
+  page._submitSequence = 0;
+  await page.loadProduct();
+  assert.equal(page.data.canPurchase, false);
+  assert.equal(page.data.totalPrice, '--');
+});

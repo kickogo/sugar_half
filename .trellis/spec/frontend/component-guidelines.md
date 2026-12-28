@@ -8,7 +8,7 @@
 - 一段 WXML/WXSS 有独立状态、明确输入输出或需要单独测试。
 - 页面文件已难以维护，且该区域可形成稳定边界。
 
-现有 `components/cloudTipModal` 是项目组件目录和四件套结构的参考。
+组件放在 components/ 下，每个目录包含同名的 JS、JSON、WXML、WXSS 文件。
 
 ## 输入输出
 

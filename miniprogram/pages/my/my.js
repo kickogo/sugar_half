@@ -42,7 +42,6 @@ Page({
     this._skipFirstShow = true;
     this._staffCapabilitySequence = 0;
     this._profileSequence = 0;
-    this.loadBackground();
     this.loadStaffCapabilities();
     this.loadPublicOverview();
   },
@@ -97,10 +96,6 @@ Page({
       // Do not present a stale personal profile as current after a failed refresh.
       this.setData({ profile: profileView(DEFAULT_PROFILE) });
     });
-  },
-
-  loadBackground: function() {
-    this.setData({ backgroundUrl: '/image/banners/背景.png' });
   },
 
   loadPublicOverview: function() {

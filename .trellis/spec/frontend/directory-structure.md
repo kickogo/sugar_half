@@ -16,7 +16,7 @@ miniprogram/pages/<page>/
 
 ## 组件与资源
 
-- 可复用组件位于 `miniprogram/components/<component>/`，同样使用 JS/JSON/WXML/WXSS 四件套；现有例子为 `components/cloudTipModal`。
+- 可复用组件位于 `miniprogram/components/<component>/`，同样使用 JS/JSON/WXML/WXSS 四件套。
 - 静态资源按用途放入 `miniprogram/image/icon`、`banners`、`goods`、`points_mall`、`deco`。
 - UI 参考图位于仓库根目录 `ui_design_image/`，只作为视觉基准，不在运行时加载。
 - 全局 token、reset、通用交互态放在 `miniprogram/app.wxss`；页面专属样式留在页面 WXSS。

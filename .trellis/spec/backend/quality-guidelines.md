@@ -2,7 +2,7 @@
 
 ## 当前基线
 
-仓库目前没有自动化测试。所有业务 JS 已可通过 `node --check`，JSON 可解析；这只是语法门禁，不代表业务安全。
+运行 `npm run test:all` 检查页面和云函数测试，运行 `npm run check:cloudfunctions` 检查云函数依赖。
 
 ## 修改云函数的最低检查
 

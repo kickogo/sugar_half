@@ -6,12 +6,14 @@ const path = require('node:path');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '..');
-const RUNTIME_FUNCTIONS = ['syncCart', 'getCartList', 'getUserInfo', 'benefitService', 'accountService'];
+const RUNTIME_FUNCTIONS = fs.readdirSync(path.join(ROOT, 'cloudfunctions'), { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && !entry.name.startsWith('_') && entry.name !== 'node_modules')
+  .map(entry => entry.name);
 
 function javascriptFiles(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const target = path.join(directory, entry.name);
-    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : javascriptFiles(target);
+    if (entry.isDirectory()) return ['node_modules', 'test'].includes(entry.name) ? [] : javascriptFiles(target);
     return entry.isFile() && entry.name.endsWith('.js') ? [target] : [];
   });
 }
@@ -22,8 +24,10 @@ function resolveLocalModule(parentFile, request) {
 }
 
 test('runtime cloud functions declare the SDK and package every local module they require', () => {
+  assert.ok(RUNTIME_FUNCTIONS.length > 0);
   for (const functionName of RUNTIME_FUNCTIONS) {
     const functionRoot = path.join(ROOT, 'cloudfunctions', functionName);
+    assert.ok(fs.existsSync(path.join(functionRoot, 'index.js')), functionName);
     const manifest = JSON.parse(fs.readFileSync(path.join(functionRoot, 'package.json'), 'utf8'));
     assert.match(manifest.dependencies && manifest.dependencies['wx-server-sdk'], /^~?2\./, `${functionName} must install wx-server-sdk in CloudBase`);
 

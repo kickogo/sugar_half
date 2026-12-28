@@ -8,7 +8,6 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const servicePath = path.join(root, 'miniprogram/services/staff.js');
 const catalogServicePath = path.join(root, 'miniprogram/services/catalog-admin.js');
-const helperPath = path.join(root, 'miniprogram/utils/operations-page.js');
 const productPagePath = path.join(root, 'miniprogram/pages/product-management/product-management.js');
 const adminRoleServicePath = path.join(root, 'miniprogram/services/admin-role.js');
 const storeConfigServicePath = path.join(root, 'miniprogram/services/store-config.js');
@@ -33,7 +32,6 @@ function loadPage(service, wxOverrides = {}, catalogOverrides = {}) {
     isAccessError: () => false,
     ...catalogOverrides
   } };
-  delete require.cache[helperPath];
   delete require.cache[productPagePath];
   global.Page = value => { definition = value; };
   global.wx = {
@@ -248,7 +246,6 @@ test.after(() => {
   delete global.wx;
   delete require.cache[servicePath];
   delete require.cache[catalogServicePath];
-  delete require.cache[helperPath];
   delete require.cache[productPagePath];
   delete require.cache[adminRoleServicePath];
   delete require.cache[storeConfigServicePath];

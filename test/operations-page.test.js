@@ -197,7 +197,7 @@ test('admin management clears protected state and ignores an older lifecycle res
   const first = deferred();
   let calls = 0;
   const page = loadOperationsDefinition(adminPagePath, [
-    [servicePath, { getCapabilities: () => Promise.resolve({ canUseStaffWorkbench: true, role: 'admin' }) }],
+    [servicePath, { getCapabilities: () => Promise.resolve({ canUseStaffWorkbench: true, role: 'super_admin' }) }],
     [adminRoleServicePath, {
       listAdmins: () => (++calls === 1 ? first.promise : Promise.resolve({ admins: [{ id: 'new', version: 2 }] })),
       listInvites: () => Promise.resolve({ invites: [] })

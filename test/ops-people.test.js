@@ -7,7 +7,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const code = 'ABCDEFGHJKLMNPQRSTUV';
-const admin = { canUseStaffWorkbench: true, role: 'admin' };
+const superAdmin = { canUseStaffWorkbench: true, role: 'super_admin' };
 const tap = id => ({ currentTarget: { dataset: { id } } });
 const input = value => ({ detail: { value } });
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -15,13 +15,13 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function pageFixture(route = 'admin-management') {
   const dialogs = [], writes = [], exits = [], clipboard = [], toasts = [];
   const staff = {
-    getCapabilities: async () => admin,
+    getCapabilities: async () => superAdmin,
     isAccessError: error => error.code === 'STAFF_FORBIDDEN'
   };
   const service = {
     listAdmins: async () => ({ admins: [
-      { id: 'self', isCurrent: true, version: 2, displayName: '店长' },
-      { id: 'other', isCurrent: false, version: 0, displayName: '店员' }
+      { id: 'self', role: 'super_admin', isCurrent: true, version: 2, displayName: '店长' },
+      { id: 'other', role: 'admin', isCurrent: false, version: 0, displayName: '店员' }
     ] }),
     listInvites: async () => ({ invites: [
       { id: 'open', displayName: '新同事', version: 1, codeHint: code, status: 'active', codeHash: 'private' },
@@ -54,8 +54,8 @@ function pageFixture(route = 'admin-management') {
   return { page, staff, service, dialogs, writes, exits, clipboard, toasts };
 }
 
-test('管理员页面拒绝非管理员和缺失角色，能力校验过期时不查询名单', async () => {
-  for (const capability of [{ ...admin, role: 'staff' }, { canUseStaffWorkbench: true }, { ...admin, canUseStaffWorkbench: false }]) {
+test('管理员页面拒绝普通管理员、未知角色和缺失角色，能力校验过期时不查询名单', async () => {
+  for (const capability of [{ ...superAdmin, role: 'admin' }, { ...superAdmin, role: 'staff' }, { canUseStaffWorkbench: true }, { ...superAdmin, canUseStaffWorkbench: false }]) {
     const { page, staff, service, exits } = pageFixture();
     staff.getCapabilities = async () => capability;
     let lists = 0;
@@ -81,7 +81,7 @@ test('权限请求失败可重试，返回时失权即清理并退出', async ()
   page.onShow();
   assert.equal(page.data.capabilityState, 'error');
   assert.equal(exits.length, 0);
-  staff.getCapabilities = async () => admin;
+  staff.getCapabilities = async () => superAdmin;
   await page.load();
   assert.equal(page.data.admins.length, 2);
   page.onHide();

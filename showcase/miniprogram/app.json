@@ -1,0 +1,10 @@
+{
+  "pages": ["pages/gallery/gallery"],
+  "window": {
+    "navigationBarTitleText": "sugar half",
+    "navigationBarBackgroundColor": "#fffaf3",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#fffaf3"
+  },
+  "sitemapLocation": "sitemap.json"
+}

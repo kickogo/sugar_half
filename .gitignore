@@ -12,3 +12,6 @@ cloudfunctions/*/node_modules
 
 # 可离线打开的浏览器预览
 /preview/dist/
+
+# Local preview builds and QR codes
+/tmp/

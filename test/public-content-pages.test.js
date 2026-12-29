@@ -37,5 +37,5 @@ test('administrator maintenance entry is capability-gated', () => {
   assert.match(markup, /wx:if="{{authorized}}"/);
   assert.match(markup, /data-key="{{item\.key}}"/);
   assert.match(script, /content: '\/pages\/public-content-admin\/public-content-admin'/);
-  assert.match(script, /capability\.role !== 'admin'/);
+  assert.match(script, /capability\.canUseStaffWorkbench !== true/);
 });

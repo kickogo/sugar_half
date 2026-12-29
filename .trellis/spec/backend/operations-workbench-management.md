@@ -2,7 +2,7 @@
 
 ## 1. Scope / Trigger
 
-Use this contract when changing the single-store business configuration, administrator invitations, administrator revocation, or protected operations pages. The system has only `customer` and `admin`; every administrator has the same permissions.
+Use this contract when changing the single-store business configuration, administrator invitations, administrator revocation, or protected operations pages. Roles are customer, admin and super_admin. Both administrator roles can operate the store. Only super_admin may list administrators, manage invitations or revoke an ordinary admin. Redeeming an invitation grants only admin.
 
 ## 2. Signatures
 

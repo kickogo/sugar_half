@@ -14,20 +14,22 @@ const MODULE_ROUTES = Object.freeze({
   admins: '/pages/admin-management/admin-management'
 });
 
+const MODULES = Object.freeze([
+  { key: 'orders', name: '订单履约', icon: 'member-1' },
+  { key: 'products', name: '商品管理', icon: 'cake' },
+  { key: 'marketing', name: '会员营销', icon: 'member-6' },
+  { key: 'content', name: '内容管理', icon: 'member-7' },
+  { key: 'store', name: '门店设置', icon: 'bakery' },
+  { key: 'admins', name: '管理员', icon: 'member-4' }
+]);
+
 Page({
   data: {
     capabilityState: 'idle',
     capabilityError: '',
     authorized: false,
     roleLabel: '',
-    modules: [
-      { key: 'orders', name: '订单履约', icon: 'member-1' },
-      { key: 'products', name: '商品管理', icon: 'cake' },
-      { key: 'marketing', name: '会员营销', icon: 'member-6' },
-      { key: 'content', name: '内容管理', icon: 'member-7' },
-      { key: 'store', name: '门店设置', icon: 'bakery' },
-      { key: 'admins', name: '管理员', icon: 'member-4' }
-    ],
+    modules: [],
     activeTab: 'orders',
     orderFilters: [
       { key: 'all', status: '', label: '全部' },
@@ -97,7 +99,7 @@ Page({
     this.clearProtectedData({ capabilityState: 'loading', capabilityError: '' });
     return staffService.getCapabilities().then(capability => {
       if (!this._pageActive || sequence !== this._capabilitySequence) return;
-      if (!capability.canUseStaffWorkbench || !['admin', 'super_admin'].includes(capability.role)) {
+      if (!capability || capability.canUseStaffWorkbench !== true || !['admin', 'super_admin'].includes(capability.role)) {
         this.revokeAndExit('运营工作台已不可用');
         return;
       }
@@ -105,7 +107,8 @@ Page({
         capabilityState: 'success',
         capabilityError: '',
         authorized: true,
-        roleLabel: '管理员'
+        roleLabel: capability.role === 'super_admin' ? '超级管理员' : '管理员',
+        modules: MODULES.filter(item => item.key !== 'admins' || capability.role === 'super_admin')
       });
       if (this.data.activeTab === 'refunds') this.loadRefunds(true);
       else this.loadOrders(true);
@@ -130,6 +133,7 @@ Page({
     this.setData({
       authorized: false,
       roleLabel: '',
+      modules: [],
       ...listState('order'),
       ...listState('refund'),
       detailOpen: false,
@@ -203,6 +207,7 @@ Page({
       this.loadOrders(true);
       return;
     }
+    if (!this.data.modules.some(item => item.key === key)) return;
     if (!Object.prototype.hasOwnProperty.call(MODULE_ROUTES, key)) return;
     const url = MODULE_ROUTES[key];
     if (url) wx.navigateTo({ url });

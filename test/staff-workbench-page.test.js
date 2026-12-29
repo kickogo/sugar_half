@@ -467,9 +467,33 @@ test('operations module navigation uses only the fixed route allowlist', async (
   assert.deepEqual(navigated, [
     '/pages/product-management/product-management',
     '/pages/public-content-admin/public-content-admin',
-    '/pages/store-settings/store-settings',
-    '/pages/admin-management/admin-management'
+    '/pages/store-settings/store-settings'
   ]);
+  assert.equal(page.data.modules.some(item => item.key === 'admins'), false);
+});
+
+test('administrator management disappears after a super admin loses that role', async () => {
+  let role = 'super_admin';
+  const navigated = [];
+  const page = loadPage('miniprogram/pages/staff-workbench/staff-workbench.js',
+    baseService({ getCapabilities: async () => ({ canUseStaffWorkbench: true, role }) }),
+    baseWx({ navigateTo: options => navigated.push(options.url) }));
+  const tap = () => page.onModuleTap({ currentTarget: { dataset: { key: 'admins' } } });
+  page.onLoad();
+  page.onShow();
+  await flush();
+  assert.equal(page.data.roleLabel, '超级管理员');
+  tap();
+  assert.deepEqual(navigated, ['/pages/admin-management/admin-management']);
+  page.onHide();
+  assert.deepEqual(page.data.modules, []);
+  role = 'admin';
+  page.onShow();
+  await flush();
+  assert.equal(page.data.authorized, true);
+  assert.equal(page.data.modules.some(item => item.key === 'admins'), false);
+  tap();
+  assert.equal(navigated.length, 1);
 });
 
 test('首屏触底不重复请求，切换订单筛选后忽略上一次响应', async () => {

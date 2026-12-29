@@ -128,7 +128,7 @@
     "mp_catalogAdminService": {
       "archiveSha256": "72542228af5c3bc4a7704ec3d09e3224b12d2c0b4e44260e49271a6081caa8a6",
       "files": {
-        "core.js": "483f7d17dd97ef35bdd8973f2791c5902bdc09ee6f0fa4f30bf4fc4e87cd2f19",
+        "core.js": "d72b52cb48f036b0a705e5568188e68eca027e160d79e4c4f443342b19039642",
         "index.js": "1ba5e05b745d31150274feba4d795abc16f0a198c0ea43c565b322d27eff3a54",
         "mini-cloud.js": "ca0355a82491d56bc0827575fe4bbaa43b637bcd8b87aa065faa5ff1370b552d",
         "mini-pg.js": "1440a6744b1ff4c044c69c7b0fc6c10ac97176c591505be47581d0883c3a4c1f",

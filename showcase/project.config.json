@@ -1,0 +1,7 @@
+{
+  "appid": "wxb837d64ee9008b93",
+  "projectname": "sugar-half-gallery",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "setting": { "es6": true, "minified": true, "postcss": true }
+}

@@ -1,0 +1,26 @@
+<view class="wrap">
+  <view class="head"><image src="/images/mark.png" mode="aspectFit"/><text>甜点灵感册</text></view>
+  <view class="sub">选一款喜欢的造型，收藏在这台设备上。</view>
+  <view class="tabs">
+    <button wx:for="{{tabs}}" wx:key="*this" class="{{tab === index ? 'active' : ''}}" data-tab="{{index}}" bindtap="filter">{{item}}{{index === 3 ? ' ' + count : ''}}</button>
+  </view>
+  <view class="grid">
+    <view class="card" wx:for="{{items}}" wx:key="id">
+      <image class="cover" src="{{item.src}}" mode="aspectFill" data-id="{{item.id}}" bindtap="open" aria-label="查看{{item.name}}"/>
+      <view class="row">
+        <button class="title" bindtap="open" data-id="{{item.id}}">{{item.name}}</button>
+        <button class="like" data-id="{{item.id}}" bindtap="toggle" aria-label="{{item.liked ? '取消收藏' : '收藏'}}{{item.name}}">{{item.liked ? '♥' : '♡'}}</button>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{!items.length}}" class="empty">还没有收藏，点一下图片下方的爱心试试。<button class="active" bindtap="filter" data-tab="0">浏览全部</button></view>
+  <view class="foot">sugar half　·　造型欣赏</view>
+</view>
+<view wx:if="{{current}}" class="mask" bindtap="close" catchtouchmove="noop">
+  <view class="panel" catchtap="noop">
+    <image class="large" src="{{current.src}}" mode="aspectFit" bindtap="close" aria-label="收起大图"/>
+    <view class="detail">{{current.name}}</view>
+    <view class="note">{{current.note}}</view>
+    <view class="actions"><button bindtap="close">返回图册</button><button class="active" bindtap="toggle" data-id="{{current.id}}">{{liked ? '取消收藏' : '收藏造型'}}</button></view>
+  </view>
+</view>

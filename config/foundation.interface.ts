@@ -1,4 +1,4 @@
-export type ProtectedRole = 'customer' | 'admin';
+export type ProtectedRole = 'customer' | 'admin' | 'super_admin';
 export type RefundLifecycleStatus = 'NONE' | 'REQUESTED' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'REJECTED';
 
 export interface ApiSuccess<T> { success: true; data: T; }

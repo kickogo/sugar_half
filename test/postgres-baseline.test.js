@@ -219,7 +219,7 @@ test('购物车无效请求在查库前停止，不属于当前用户的记录�
   assert.deepEqual(op.where, ['and', [['eq', '_id', 'absent'], ['eq', '_openid', identity.OPENID]]]);
 });
 
-test('门店、管理员和商品管理服务区分普通用户和模拟管理员', async t => {
+test('门店、管理员和商品管理服务区分顾客、管理员与超级管理员', async t => {
   // 这三个服务使用微信全局对象，不接收 client 参数。
   const previous = global.wx;
   t.after(() => { if (previous === undefined) delete global.wx; else global.wx = previous; });
@@ -239,9 +239,18 @@ test('门店、管理员和商品管理服务区分普通用户和模拟管理�
   });
   global.wx = admin;
   assert.equal((await store.getAdmin()).version, 0);
-  assert.equal((await people.listAdmins()).admins[0].isCurrent, true);
+  await assert.rejects(people.listAdmins(), { code: 'FORBIDDEN' });
   assert.deepEqual((await products.list()).items, []);
   assert.deepEqual(admin.requests, ['mp_storeConfigService', 'mp_adminRoleService', 'mp_catalogAdminService']);
+
+  global.wx = offlineClient({
+    mp_roles: [{ _id: 'owner', _openid: identity.OPENID, role: 'super_admin', version: 1 }]
+  });
+  const [owner] = (await people.listAdmins()).admins;
+  assert.equal(owner.isCurrent, true);
+  assert.equal(owner.role, 'super_admin');
+  assert.equal((await store.getAdmin()).version, 0);
+  assert.deepEqual((await products.list()).items, []);
 });
 
 test('事务预览与提交保持相同的行 ID 和操作，回滚不提交', async () => {
@@ -289,4 +298,23 @@ test('离线检查能发现文件偏离和打包缺失，RPC 默认关闭', asyn
   assert.throws(() => checkImports('mp_orderService', files), /缺少依赖/);
   const rpc = loadBundle('getCartList')('mini-pg.js');
   await assert.rejects(rpc.transport(ENV_ID)({}), /RPC disabled/);
+});
+
+test('PostgreSQL catalog accepts add-on fields and keeps image isolation', () => {
+  const catalog = loadBundle('catalogAdminService')('core.js');
+  const imageUrl = 'cloud://' + ENV_ID + '.' + policy.bucket + '/product-images/cake.jpg';
+  const legacy = { name: 'Cake', priceCents: 1000, imageUrl, detailImageUrls: [], category: 'cake',
+    desc: '', isRecommend: false, specConfig: sampleGoods().specConfig };
+  const normalize = product => catalog.normalizeProduct(product, { envId: ENV_ID });
+  const product = { ...legacy, addonEnabled: true, addonPriceCents: 300 };
+  const saved = catalog.normalizeStoredProduct(normalize(product));
+  assert.equal(saved.addonEnabled, true);
+  assert.equal(saved.addonPriceCents, 300);
+  assert.equal(normalize(legacy).addonEnabled, false);
+  assert.equal(normalize({ ...legacy, addonEnabled: false, addonPriceCents: null }).addonPriceCents, null);
+  assert.throws(() => normalize({ ...legacy, addonEnabled: true }), { code: 'INVALID_PRODUCT' });
+  for (const addonPriceCents of [null, -1, 1000, 0.5]) {
+    assert.throws(() => normalize({ ...product, addonPriceCents }), { code: 'INVALID_PRICE' });
+  }
+  assert.throws(() => normalize({ ...product, imageUrl: imageUrl.replace(policy.bucket, 'h5') }), { code: 'INVALID_IMAGE' });
 });

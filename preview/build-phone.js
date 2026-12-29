@@ -33,6 +33,20 @@ for (const name of ['account','staff','public-content','address']) {
 write('app.js',"App({globalData:{env:'offline'},onLaunch(){wx.showModal({title:'全功能界面体验',content:'商品、订单、会员及管理员均为模拟数据。不会扣款，不会保存到云端。请使用虚构资料。首页顶部可查看全部功能。',showCancel:false})}})")
 const app = require('../miniprogram/app.json')
 delete app.requiredPrivateInfos
+// Manual address entry only. Even probing wx.chooseAddress triggers the platform check.
+for (const name of ['address-edit','checkout']) {
+  const page = 'pages/'+name+'/'+name
+  edit(page+'.js',s=>s
+    .replace(/  onImportAddress\(\) \{[^]*?(?=  validateForm\(\))/,'')
+    .replace(/  chooseAddress\(\) \{[^]*?(?=  onAddressInput\()/,'')
+    .replace(/    const chooseAddressAvailable = [^]*?;\r?\n/,'')
+    .replace(/    chooseAddressAvailable: true,?\r?\n/,'')
+    .replace(', chooseAddressAvailable }',' }'))
+  edit(page+'.wxml',s=>s
+    .replace(/    <view class="import-panel"[^]*?(?=    <view class="form-card")/,'')
+    .replace(/        <button class="import-address".*\r?\n/,'')
+    .replace(' wx:if="{{!chooseAddressAvailable}}"',''))
+}
 write('sitemap.json',JSON.stringify({rules:[{action:'disallow',page:'*'}]}))
 const titles = '首页 礼品卡与福利 品牌手记 门店 会员中心 点单 会员码 积分商城 购物车 我的 结算 地址簿 新增地址 订单中心 订单详情 运营工作台 会员营销 商品管理 新建商品 蛋糕图鉴 商品详情 门店设置 管理员管理 邀请兑换 点单须知 营业资质 内容管理 个人资料 账号设置'.split(' ')
 if (titles.length !== app.pages.length) throw Error('Update menu')
@@ -80,16 +94,16 @@ for (const file of fs.readdirSync(root,{recursive:true})) {
       .replace(/type="nickname"/g,'type="text"'))
   }
   if(file.endsWith('.js') && file.startsWith('pages')){
-    edit(file,s=>s.replace(/wx\.(chooseAddress|openLocation|makePhoneCall|scanCode|chooseMedia|openSetting|openPrivacyContract)\(/g,"require('../../mock/external')("))
+    edit(file,s=>s.replace(/wx\.(openLocation|makePhoneCall|scanCode|chooseMedia|openSetting|openPrivacyContract|setClipboardData|getSetting)\b/g,"require('../../mock/external')"))
   }
 }
-write('mock/external.js',"module.exports=function(options){wx.showToast({title:'体验版未连接微信服务',icon:'none'});if(options.fail) options.fail({errMsg:'demo:fail cancel'})}")
+write('mock/external.js',"module.exports=function(options){wx.showToast({title:'体验版未连接微信服务',icon:'none'});if(options && options.fail) options.fail({errMsg:'demo:fail cancel'})}")
 for(const name of ['index','my']) {
   edit('pages/'+name+'/'+name+'.wxml',s=>'<navigator url="/pages/tour/tour" style="background:#761f26;color:white;text-align:center;font-size:27rpx;padding:24rpx 0">离线体验　·　查看全部 29 个页面　›</navigator>\n'+s)
 }
 for(const file of fs.readdirSync(root,{recursive:true}).filter(f=>/\.(js|wxml|json|wxss)$/.test(f))){
   const src=fs.readFileSync(path.join(root,file),'utf8')
-  if(/\.cloud\b|\.requestPayment\s*\(|\.request\s*\(|\.uploadFile\s*\(|to-sweet-lmz01|https?:\/\//.test(src.replaceAll('http://www.w3.org/2000/svg',''))) throw Error('Check isolation: '+file)
+  if(/wx\.(?:openLocation|scanCode|chooseMedia|setClipboardData|getSetting)\b|chooseAddress|onImportAddress|\.cloud\b|\.requestPayment\s*\(|\.request\s*\(|\.uploadFile\s*\(|to-sweet-lmz01|https?:\/\//.test(src.replaceAll('http://www.w3.org/2000/svg',''))) throw Error('Check isolation: '+file)
   if(file.endsWith('.js')) new Function(src)
 }
 console.log(path.resolve(base))

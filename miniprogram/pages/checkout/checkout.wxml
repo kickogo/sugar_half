@@ -73,11 +73,24 @@
 
     <view class="card">
       <view class="title">商品</view>
-      <view wx:for="{{items}}" wx:key="_id" class="row"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.price}}</text></view>
+      <view wx:for="{{items}}" wx:key="_id" class="row">
+        <view class="product-summary">{{item.name}} × {{item.quantity}}<text wx:if="{{item.coreSpec}}" class="core-spec">{{item.coreSpec}}</text></view>
+        <text>¥{{item.price}}</text>
+      </view>
       <view class="row" wx:if="{{fulfillmentType === 'DELIVERY'}}"><text>配送费</text><text>{{route ? '¥' + route.deliveryFeeCents / 100 : '待计算'}}</text></view>
-      <picker wx:if="{{clubEnabled && addons.length}}" range="{{addons}}" range-key="name" value="{{addonIndex}}" disabled="{{submitting || clubLoading}}" bindchange="selectAddon">
-        <view class="row coupon-picker"><text>加价购</text><text class="coupon-choice">{{addons[addonIndex].name}}</text></view>
+      <button wx:if="{{clubEnabled && addonUnavailable}}" class="club-retry" disabled="{{submitting}}" bindtap="loadClub">加价购加载失败 · 点击重试</button>
+      <picker wx:if="{{clubEnabled && addons.length > 1}}" range="{{addons}}" range-key="name" value="{{addonIndex}}" disabled="{{submitting || clubLoading}}" bindchange="selectAddon">
+        <view class="row coupon-picker"><text>加价购</text><text class="coupon-choice">{{addons[addonIndex].name}}　›</text></view>
       </picker>
+      <block wx:if="{{clubEnabled && selectedAddon}}">
+        <view wx:for="{{addonLayers}}" wx:key="key" class="row addon-layer">
+          <text>{{item.label}}</text>
+          <picker wx:if="{{item.names.length > 1}}" data-layer="{{item.key}}" range="{{item.names}}" value="{{item.index}}" disabled="{{submitting || clubLoading}}" bindchange="selectAddonLayer">
+            <view class="coupon-picker">{{item.names[item.index]}}　›</view>
+          </picker>
+          <text wx:else class="coupon-choice">{{item.names[item.index]}}</text>
+        </view>
+      </block>
       <block wx:if="{{clubEnabled}}">
         <view class="club-loading" wx:if="{{clubLoading}}">正在读取会员权益…</view>
         <block wx:else>

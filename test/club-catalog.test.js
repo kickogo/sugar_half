@@ -14,6 +14,28 @@ const ok = data => ({ result:{ success:true, data } });
 const list = (rows, nextCursor = null) => ok({ items:rows, nextCursor, hasMore:!!nextCursor });
 const root = path.resolve(__dirname, '../miniprogram/pages');
 
+function album(goodsIds = [], claimed = false) {
+  return ok({
+    goodsIds, scores:claimed ? 110 : 10,
+    milestones:[{threshold:3, points:100, claimed}, {threshold:5, points:200, claimed:false}]
+  });
+}
+
+function mountAlbum(t, benefit, goods = () => list(items)) {
+  const requests = [];
+  const toasts = [];
+  const page = mount(t, 'collection', {
+    showToast:({ title }) => toasts.push(title),
+    cloud:{ async callFunction({name, data}) {
+      if (name === 'mp_getGoodsList') return goods(data);
+      assert.equal(name, 'mp_benefitService');
+      requests.push(data);
+      return benefit(data);
+    } }
+  });
+  return { page, requests, toasts };
+}
+
 function mount(t, name, wx) {
   const script = require.resolve(path.join(root, name, name));
   const original = { Page:global.Page, wx:global.wx };
@@ -57,7 +79,6 @@ test('首页各入口按新版底栏跳转，轮播切换，离开后忽略旧�
   ]);
   const home = fs.readFileSync(path.join(root, 'index/index.wxml'), 'utf8');
   assert.doesNotMatch(home, /我的订单|订单中心/);
-  assert.match(home, /bindtap="onNotice">下单须知/);
   page.onHide();
   pending.resolve(ok([{ quantity:2 }]));
   await load;
@@ -65,14 +86,12 @@ test('首页各入口按新版底栏跳转，轮播切换，离开后忽略旧�
   assert.equal(page.data.store, null);
 });
 
-for (const name of ['goods', 'collection']) {
-  test(name + ' 的购物车按钮直接切换到底栏购物车', t => {
-    const routes = [];
-    const page = mount(t, name, { switchTab: ({ url }) => routes.push(url) });
-    page.onOpenCart();
-    assert.deepEqual(routes, ['/pages/cart/cart']);
-  });
-}
+test('图鉴的购物车按钮直接切换到底栏购物车', t => {
+  const routes = [];
+  const page = mount(t, 'collection', { switchTab: ({ url }) => routes.push(url) });
+  page.onOpenCart();
+  assert.deepEqual(routes, ['/pages/cart/cart']);
+});
 
 test('点单原生滚动高亮不改变服务端分页，点分类和返回全部均重新请求', async t => {
   const queries = [];
@@ -111,12 +130,15 @@ test('点单原生滚动高亮不改变服务端分页，点分类和返回全�
   assert.equal(page.data.activeCategory, 'all');
 });
 
-test('点单快速加购锁定规格操作，推荐卡复用商品规格且不带客户端金额', async t => {
+test('点单快速加购锁定规格操作、更新底栏角标且不带客户端金额', async t => {
+  const fixed = { ...items[0], specConfig:Object.fromEntries(
+    Object.entries(items[0].specConfig).map(([key,options]) => [key,options.slice(0,1)])
+  ) };
   const pending = Promise.withResolvers();
   const writes = [];
-  const page = mount(t, 'goods', { showToast() {}, cloud:{ async callFunction({name, data}) {
-    if (name === 'mp_getGoodsList') return list(items);
-    if (name === 'mp_getRecommendGoods') return ok([items[0]]);
+  const badges = [];
+  const page = mount(t, 'goods', { showToast() {}, setTabBarBadge:badge => badges.push(badge), cloud:{ async callFunction({name, data}) {
+    if (name === 'mp_getGoodsList') return list([fixed]);
     if (name === 'mp_getCartList') return ok([{ quantity:2 }]);
     assert.equal(name, 'mp_syncCart');
     writes.push(data);
@@ -135,8 +157,8 @@ test('点单快速加购锁定规格操作，推荐卡复用商品规格且不�
   await adding;
   await settle();
   assert.equal(page.data.cartCount, 2);
-  await page.onOffer();
-  page.selectOffer(event);
+  assert.deepEqual(badges, [{ index:3, text:'2' }]);
+  page.onCartIconTap(event);
   assert.equal(page.data.showSpecPopup, true);
   assert.equal(page.data.currentItem.goodsId, 'cake-0');
   assert.equal(page.data.totalPriceCents, items[0].priceCents);
@@ -149,6 +171,7 @@ test('图鉴按游标分页、按已加载价格排序，搜索替换旧结果�
   const page = mount(t, 'collection', {
     navigateTo:({url}) => routes.push(url),
     cloud:{ async callFunction({name, data}) {
+      if (name === 'mp_benefitService') return album();
       assert.equal(name, 'mp_getGoodsList');
       requests.push(data);
       if (data.keyword) return list([items[3]]);
@@ -159,9 +182,9 @@ test('图鉴按游标分页、按已加载价格排序，搜索替换旧结果�
   });
   await page.onShow();
   await page.loadMore();
-  page.onSort(tap({ sort:'price' }));
+  page.onSortPick({ detail:{ value:'2' } });
   assert.deepEqual(page.data.cards.map(row => row.goodsId), ['cake-2', 'cake-0', 'cake-1']);
-  page.onSort(tap({ sort:'price' }));
+  page.onSortPick({ detail:{ value:'3' } });
   assert.deepEqual(page.data.cards.map(row => row.goodsId), ['cake-1', 'cake-0', 'cake-2']);
   const older = page.loadMore();
   page.onSearch({ detail:{ value:'芒果' } });
@@ -173,6 +196,109 @@ test('图鉴按游标分页、按已加载价格排序，搜索替换旧结果�
   assert.deepEqual(page.data.cards.map(row => row.goodsId), ['cake-3']);
   page.onChooseCake(tap({ goodsId:'cake-3' }));
   assert.deepEqual(routes, ['/pages/goods-detail/goods-detail?id=cake-3']);
+});
+
+test('图鉴去重计数包含历史下架商品，状态筛选、分页、搜索不影响进度', async t => {
+  const { page, requests } = mountAlbum(t,
+    () => album(['cake-0','cake-0','cake-2','retired']),
+    ({keyword,cursor}) => keyword ? list([items[1]]) : cursor ? list([items[2]]) : list(items.slice(0,2),'next'));
+  await page.onShow();
+  assert.equal(page.data.progress.count, 3);
+  assert.deepEqual(page.data.progress.rewards.map(row => row.ready), [true, false]);
+  page.onFilter(tap({filter:'lit'}));
+  assert.deepEqual(page.data.cards.map(row => row.goodsId), ['cake-0']);
+  await page.loadMore();
+  assert.deepEqual(page.data.cards.map(row => row.goodsId), ['cake-0','cake-2']);
+  page.onFilter(tap({filter:'unlit'}));
+  assert.deepEqual(page.data.cards.map(row => row.goodsId), ['cake-1']);
+  page.onSearch({detail:{value:'蓝莓'}});
+  await page.onSubmitSearch();
+  page.onFilter(tap({filter:'lit'}));
+  assert.deepEqual(page.data.cards, []);
+  assert.equal(page.data.progress.count, 3);
+  assert.deepEqual(requests, [{action:'club.collection'}]);
+});
+
+test('图鉴只提交可领取档位和请求号，连点及已领状态都不会重复写入', async t => {
+  const ids = ['cake-0','cake-1','cake-2'];
+  const pending = Promise.withResolvers();
+  const { page, requests, toasts } = mountAlbum(t, data => data.action === 'club.collection' ? album(ids) : pending.promise);
+  await page.onShow();
+  await page.onClaim(tap({threshold:5}));
+  const event = tap({threshold:'3', points:9000});
+  const claim = page.onClaim(event);
+  await page.onClaim(event);
+  assert.equal(page.data.claiming, 3);
+  assert.equal(requests.length, 2);
+  assert.match(requests[1].requestId, /^club-/);
+  assert.deepEqual(requests[1], {action:'club.claimCollection',threshold:3,requestId:requests[1].requestId});
+  const response = album(ids, true);
+  response.result.data.awarded = 100;
+  pending.resolve(response);
+  await claim;
+  await page.onClaim(event);
+  assert.equal(requests.length, 2);
+  assert.equal(page.data.claiming, 0);
+  assert.equal(page.data.progress.scores, 110);
+  assert.equal(page.data.progress.rewards[0].label, '已领取');
+  assert.match(page.data.progress.hint, /再点亮 2 款/);
+  assert.deepEqual(toasts, ['已领取 100 积分']);
+});
+
+test('图鉴进度损坏不冒充未购买，商品仍可查看，重试与返回可恢复', async t => {
+  const slow = Promise.withResolvers();
+  const responses = [ok({}), album(['cake-1']), slow.promise, album(['cake-2'])];
+  const { page } = mountAlbum(t, () => responses.shift());
+  await page.onShow();
+  assert.equal(page.data.progressStatus, 'error');
+  assert.equal(page.data.progress, null);
+  page.onFilter(tap({filter:'unlit'}));
+  assert.equal(page.data.filter, 'all');
+  assert.equal(page.data.cards.length, items.length);
+  await page.loadProgress();
+  assert.equal(page.data.progress.count, 1);
+  page.onHide();
+  const previous = page.onShow();
+  page.onHide();
+  await page.onShow();
+  slow.resolve(album([]));
+  await previous;
+  assert.deepEqual(page.data.cards.filter(row => row.lit).map(row => row.goodsId), ['cake-2']);
+});
+
+test('图鉴领取响应丢失时只复查状态，不重试发奖', async t => {
+  const ids = ['cake-0','cake-1','cake-2'];
+  let received = false;
+  const { page, requests } = mountAlbum(t, data => {
+    if (data.action === 'club.collection') return album(ids, received);
+    received = true;
+    throw new Error('timeout');
+  });
+  await page.onShow();
+  await page.onClaim(tap({threshold:3}));
+  assert.deepEqual(requests.map(r => r.action), ['club.collection','club.claimCollection','club.collection']);
+  assert.ok(page.data.progress.rewards[0].claimed);
+  assert.equal(page.data.claiming, 0);
+});
+
+test('图鉴领取时离开再返回，先等领取结束再刷新，忽略旧页面的通知与余额', async t => {
+  const pending = Promise.withResolvers();
+  const ids = ['cake-0','cake-1','cake-2'];
+  let reads = 0;
+  const { page, requests, toasts } = mountAlbum(t, data =>
+    data.action === 'club.collection' ? album(ids, ++reads > 1) : pending.promise);
+  await page.onShow();
+  const claim = page.onClaim(tap({threshold:3}));
+  page.onHide();
+  const visit = page.onShow();
+  await page.onClaim(tap({threshold:3}));
+  assert.equal(requests.length, 2);
+  pending.resolve(album(ids));
+  await Promise.all([claim, visit]);
+  assert.equal(requests.length, 3);
+  assert.equal(page.data.progress.scores, 110);
+  assert.equal(page.data.claiming, 0);
+  assert.deepEqual(toasts, []);
 });
 
 test('门店导航只用公开坐标，坐标缺失只展示门店地址', async t => {
@@ -215,7 +341,8 @@ test('团购需求仅在顾客主动操作时复制，客服使用微信原生�
   page.editTicket();
   assert.equal(page.data.needs, '周五奶油蛋糕');
   const markup = fs.readFileSync(path.join(root, 'stories/stories.wxml'), 'utf8');
-  assert.match(markup, /open-type="contact"/);
+  assert.doesNotMatch(markup, /open-type="contact"/);
+  assert.match(markup, /onShopContact/);
   assert.doesNotMatch(markup, /demo-matrix/);
 });
 
@@ -229,7 +356,7 @@ test('切走再返回时保留加购锁，旧立即购买完成后只读刷新�
     cloud:{ async callFunction({name, data}) {
       if (name === 'mp_getGoodsList') return list(items);
       if (name === 'mp_getCartList') return ok([{ quantity:++requests }]);
-      if (name === 'mp_storeConfigService') return ok({ config:{version:1, name:'门店', businessHours:{ open:'10:00', close:'20:00' }}});
+      if (name === 'mp_orderService' && data.action === 'getConfig') return ok({store:{name:'门店'},rules:{hours:'10:00-20:00'}});
       writes.push(data);
       return pending.promise;
     } }
@@ -253,7 +380,8 @@ test('切走再返回时保留加购锁，旧立即购买完成后只读刷新�
 
 test('图鉴首次失败可重试，分页失败保留已有商品及游标', async t => {
   let turn = 0;
-  const page = mount(t, 'collection', { cloud:{ async callFunction({data}) {
+  const page = mount(t, 'collection', { cloud:{ async callFunction({name,data}) {
+    if (name === 'mp_benefitService') return album();
     turn++;
     if (turn === 1 || turn === 3) throw new Error('网络异常');
     if (turn === 2) return list([items[0]], 'after-one');
@@ -299,7 +427,9 @@ function catalogTabs(t, requestList) {
     showToast() {},
     cloud:{ async callFunction({ name, data }) {
       if (name === 'mp_getGoodsList') return requestList(data);
+      if (name === 'mp_benefitService') return album();
       if (name === 'mp_getCartList') return ok([]);
+      if (name === 'mp_orderService' && data.action === 'getConfig') return ok({store:{name:'花样城店'},rules:{hours:'10:00-20:00'}});
       if (name === 'mp_storeConfigService') {
         return ok({ config:{ version:1, name:'花样城店', businessHours:{ open:'10:00', close:'20:00' } } });
       }

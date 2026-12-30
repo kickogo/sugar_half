@@ -107,7 +107,7 @@ test('a category change supersedes an in-flight goods request', async () => {
   delete global.wx;
 });
 
-test('goods page refreshes the order mode when a cached tab is shown again', () => {
+test('goods page refreshes the order mode when a cached tab is shown again', async () => {
   let storedMode = 'delivery';
   const page = loadPage('miniprogram/pages/goods/goods.js', {
     getStorageSync() { return storedMode; },
@@ -118,7 +118,7 @@ test('goods page refreshes the order mode when a cached tab is shown again', () 
   assert.equal(page.data.orderMode, 'delivery');
 
   storedMode = 'pickup';
-  page.onShow();
+  await page.onShow();
   assert.equal(page.data.orderMode, 'pickup');
   delete global.wx;
 });

@@ -37,6 +37,34 @@ test('preview account edits are isolated and deactivation only records a local p
   assert.deepEqual(await account.getProfile(setup()), profile);
 });
 
+test('local phone authorization accepts only the dedicated preview code once and exposes only a synthetic mask', async () => {
+  const options = setup();
+  await assert.rejects(account.bindPhone('not-a-preview-code', options), { code: 'PHONE_AUTH_INVALID' });
+  const profile = await account.bindPhone('preview-phone-authorization', options);
+  assert.equal(profile.phoneMasked, '138****0000');
+  assert.equal(Object.hasOwn(profile, 'phoneNumber'), false);
+  assert.equal(JSON.stringify(profile).includes('13800138000'), false);
+  await assert.rejects(account.bindPhone('preview-phone-authorization', options), { code: 'PHONE_AUTH_INVALID' });
+  const another = setup();
+  assert.equal((await account.getProfile(another)).phoneMasked, '');
+});
+
+test('local account profile updates accept optional fields and preserve type/date validation', async () => {
+  const options = setup();
+  const profile = await account.updateProfile({
+    gender: 'female', birthday: '2026-02-30', birthdayCalendar: 'lunar',
+    region: '江苏省 苏州市', recommendations: true
+  }, options);
+  assert.equal(profile.gender, 'female');
+  assert.equal(profile.birthday, '2026-02-30');
+  assert.equal(profile.birthdayCalendar, 'lunar');
+  assert.equal(profile.region, '江苏省 苏州市');
+  assert.equal(profile.recommendations, true);
+  await assert.rejects(account.updateProfile({
+    gender: 'female', birthday: '2026-02-30', birthdayCalendar: 'solar'
+  }, options), { code: 'INVALID_ARGUMENT' });
+});
+
 test('preview redemption syncs the real profile and scores clients exactly once', async () => {
   const options = setup();
   const { client, advance } = options;
@@ -45,6 +73,7 @@ test('preview redemption syncs the real profile and scores clients exactly once'
   const redeem = () => benefits.redeem(item._id, 'preview-1', client);
   const { result } = await redeem();
   assert.equal(result.success, true);
+  assert.match(result.data.benefitCode, /^TS[0-9A-F]{24}$/);
   assert.deepEqual((await redeem()).result, result);
   assert.equal(result.data.remainingScores, balance - item.requiredScores);
   assert.equal((await account.getProfile(options)).scores, result.data.remainingScores);

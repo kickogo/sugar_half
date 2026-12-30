@@ -1,27 +1,6 @@
 <view class="shop-page center">
   <view wx:if="{{loading}}" class="card">正在读取会员资料…</view>
   <button wx:elif="{{error}}" class="card" bindtap="onRetry">会员资料读取失败，点击重试</button>
-  <block wx:elif="{{view === 'tasks'}}">
-    <view class="metrics">
-      <view bindtap="onRights">
-        <text>成长值</text>
-        <view class="value"><block wx:if="{{member}}">{{member.growth}}</block><text wx:else class="pending">暂未开放</text><text>查看权益 ›</text></view>
-      </view>
-      <view bindtap="onScores">
-        <text>可用积分</text>
-        <view class="value">{{scores}}<text>去兑换 ›</text></view>
-      </view>
-    </view>
-    <view class="card">
-      <text class="heading">购物任务</text>
-      <text wx:if="{{member}}" class="detail">{{member.tier.name}} · {{member.inactive ? '会员权益已暂停' : member.progress}}</text>
-      <view class="row">
-        <image src="/image/brand/category-bag.png" mode="aspectFit" />
-        <view class="fill">购买商品<text class="detail">{{member ? '每笔订单实付每满 10 元，获得 1 成长值。' : '成长任务尚未开放，下单暂不累计成长值。'}}</text></view>
-        <button class="pill" bindtap="onShop">去逛逛</button>
-      </view>
-    </view>
-  </block>
   <block wx:elif="{{view === 'balance'}}">
     <view wx:if="{{member}}" class="card">
       <text class="heading">可用余额（元）</text>
@@ -79,5 +58,6 @@
     <button class="primary" bindtap="onScores">去积分商城</button>
     <button class="contact" bindtap="onShop">去点单　›</button>
   </block>
-  <button class="contact" open-type="contact">联系客服</button>
+  <button class="contact" bindtap="onShopContact">添加微信或拨打门店电话</button>
 </view>
+<include src="../../templates/shop-contact.wxml" />

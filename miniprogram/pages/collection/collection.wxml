@@ -1,36 +1,76 @@
 <wxs module="productImage" src="../../utils/product-image.wxs" />
 <view class="shop-page collection">
+  <view class="album" wx:if="{{progress}}">
+    <view class="topline">
+      <text class="album-title">甜蜜收集册</text>
+      <button class="rules-toggle" bindtap="onRules">{{rulesOpen ? '收起规则' : '收集规则'}}</button>
+    </view>
+    <view class="passport">
+      <image class="stamp" src="/image/brand/book-art.png" mode="aspectFit" />
+      <view class="collected">已点亮 <text class="count">{{progress.count}}</text> 款蛋糕</view>
+      <text class="next">{{progress.hint}}</text>
+    </view>
+    <view class="track"><view class="track-fill" style="width:{{progress.percent}}%" /></view>
+    <view class="rewards">
+      <button wx:for="{{progress.rewards}}" wx:key="threshold" data-threshold="{{item.threshold}}"
+        class="reward {{item.claimed ? 'received' : item.ready ? 'available' : ''}}"
+        disabled="{{!item.ready || claiming > 0}}" bindtap="onClaim">
+        <text class="threshold">集齐 {{item.threshold}} 款</text>
+        <text class="prize"><text class="points">{{item.points}}</text> 积分</text>
+        <text class="reward-action">{{claiming === item.threshold ? '领取中…' : item.label}}</text>
+      </button>
+    </view>
+    <view class="rules" wx:if="{{rulesOpen}}">
+      <text>支付成功后，每款蛋糕点亮一次。不同尺寸、夹馅和重复购买都算同一款，加购品不计入。</text>
+      <text>未付款、取消、退款中和已退款的订单不计入。若还有其他有效订单购买过同款，它仍会点亮。</text>
+      <text>每档限领一次，退款后已领积分保留，不能重领。已下架款式计入收集进度，列表仅展示在售款。</text>
+    </view>
+    <button class="ledger-link" bindtap="onLedger">可用积分 {{progress.scores}}　·　积分明细 ›</button>
+  </view>
+  <view wx:elif="{{progressStatus === 'loading'}}" class="progress-note">正在同步收集进度…</view>
+  <view wx:else class="progress-note">
+    {{progressStatus === 'disabled' ? '门店暂未开启收集奖励' : '收集进度暂时无法加载'}}
+    <button wx:if="{{progressStatus !== 'disabled'}}" class="progress-retry" bindtap="loadProgress">重新加载</button>
+  </view>
   <view class="filters">
     <view class="toolbar">
       <view class="search">
         <view class="search-icon" />
-        <input class="search-input" value="{{searchText}}" placeholder="搜索商品" maxlength="40" confirm-type="search" bindinput="onSearch" bindconfirm="onSubmitSearch" />
+        <input class="search-input" value="{{searchText}}" placeholder="搜索蛋糕" maxlength="40" confirm-type="search" bindinput="onSearch" bindconfirm="onSubmitSearch" />
         <button wx:if="{{searchText}}" class="clear" aria-label="清空" bindtap="onClear">×</button>
       </view>
-      <button class="cart-link" bindtap="onOpenCart">购物车</button>
+      <button class="cart-link" bindtap="onOpenCart"><image class="cart-icon" mode="aspectFit" src="/image/controls/cart-active.png" />购物车</button>
     </view>
     <view class="sorts">
-      <button class="sort {{sort === 'default' ? 'active' : ''}}" data-sort="default" bindtap="onSort">综合</button>
-      <button class="sort {{sort === 'sold' ? 'active' : ''}}" data-sort="sold" bindtap="onSort">销量</button>
-      <button class="sort {{sort === 'price' ? 'active' : ''}}" data-sort="price" bindtap="onSort">价格 {{sort === 'price' ? (ascending ? '↑' : '↓') : '↕'}}</button>
-      <button class="sort {{sort === 'new' ? 'active' : ''}}" data-sort="new" bindtap="onSort">上新</button>
+      <button class="filter {{filter === 'all' ? 'active' : ''}}" data-filter="all" bindtap="onFilter">全部</button>
+      <button class="filter {{filter === 'lit' ? 'active' : ''}}" wx:if="{{progress}}" data-filter="lit" bindtap="onFilter">已点亮</button>
+      <button class="filter {{filter === 'unlit' ? 'active' : ''}}" wx:if="{{progress}}" data-filter="unlit" bindtap="onFilter">待点亮</button>
+      <picker class="sort-picker" range="{{sortOptions}}" value="{{sortIndex}}" bindchange="onSortPick">
+        <view class="sort-choice">{{sortOptions[sortIndex]}} ﹀</view>
+      </picker>
     </view>
   </view>
-
   <view class="sort-note" wx:if="{{hasMore && !loading && !failed}}">根据已加载的商品排序</view>
   <view class="status" wx:if="{{loading}}">正在翻开图鉴…</view>
   <view class="status" wx:elif="{{failed}}">
     <text>图鉴加载失败</text>
     <button class="retry" bindtap="loadSelection">重新加载</button>
   </view>
-  <view class="status" wx:elif="{{!cards.length}}">{{searchText ? '没有匹配的商品' : '暂无商品'}}<button class="retry" bindtap="onClear" wx:if="{{searchText}}">清空搜索</button></view>
+  <view class="status" wx:elif="{{!cards.length}}">{{hasMore ? '本页没有符合条件的款式' : searchText ? '没有匹配的蛋糕' : filter === 'lit' ? '暂无已点亮的在售款，支付后回来看看吧' : filter === 'unlit' ? '在售款式都点亮了' : '暂无商品'}}<button class="retry" bindtap="onClear" wx:if="{{searchText}}">清空搜索</button></view>
   <view class="grid" wx:else>
-    <view class="cake {{item.wide ? 'wide' : ''}}" wx:for="{{cards}}" wx:key="goodsId"
-      data-goods-id="{{item.goodsId}}" bindtap="onChooseCake" aria-label="{{item.name}}，{{item.price}} 元起，查看详情">
+    <view class="cake {{progress ? item.lit ? 'lit' : 'unlit' : ''}}" wx:for="{{cards}}" wx:key="goodsId"
+      data-goods-id="{{item.goodsId}}" bindtap="onChooseCake" aria-label="{{item.name}}，{{progress ? item.lit ? '已点亮，' : '待点亮，' : ''}}{{item.price}} 元起，查看详情">
       <view class="print">
-        <image wx:if="{{item.image}}" class="photo" mode="aspectFill" lazy-load
-          src="{{productImage.display(item.image)}}" data-goods-id="{{item.goodsId}}" binderror="onPhotoError" />
+        <view wx:if="{{item.image}}" class="photo-frame">
+          <image class="photo {{progressStatus === 'loading' || (progress && !item.lit) ? 'concealed' : ''}}" mode="aspectFill" lazy-load
+            src="{{productImage.display(item.image)}}" data-goods-id="{{item.goodsId}}" binderror="onPhotoError" />
+        </view>
         <image wx:else class="placeholder" src="/image/brand/mark.png" mode="aspectFit" />
+        <view wx:if="{{progress}}" class="state-tag">
+          <image wx:if="{{item.lit}}" class="seal-paper" aria-hidden="true" mode="aspectFit" src="/image/brand/book-seal.png" />
+          <image class="state-heart" aria-hidden="true" mode="aspectFit" src="{{item.lit ? '/image/brand/heart-lit.png' : '/image/brand/heart-outline.png'}}" />
+          <text>{{item.lit ? '已点亮' : '待点亮'}}</text>
+        </view>
       </view>
       <view class="description">
         <view class="details">
@@ -38,7 +78,7 @@
           <view class="amount">¥{{item.price}}<text class="unit">起</text><text class="sold">已售{{item.sold}}</text></view>
         </view>
         <button wx:if="{{item.canAdd}}" class="add-cart" catchtap="onAdd" disabled="{{adding}}" data-goods-id="{{item.goodsId}}" aria-label="默认规格快速加入{{item.name}}">
-          <image class="cart-icon" mode="aspectFit" src="/image/icon/购物车_active.png" />
+          <image class="cart-icon" mode="aspectFit" src="/image/controls/cart-active.png" />
         </button>
       </view>
     </view>

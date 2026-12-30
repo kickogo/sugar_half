@@ -1,8 +1,10 @@
 const orderService = require('../../services/orders');
 const cart = require('../../services/cart');
+const { formatSpecLines } = require('../../utils/goods-spec');
 const payment = require('../../services/payment');
 const addressService = require('../../services/address');
 const { readOrderMode, writeOrderMode } = require('../../utils/order-mode');
+const { consumeAddon } = require('../../utils/checkout-addon');
 
 function canDeliver(config) {
   return Boolean(config && config.capabilities && config.capabilities.deliveryAvailable === true);
@@ -44,6 +46,7 @@ Page({
     this._skipFirstAddressRefresh = true;
     this._addressInitialized = false;
     const cartItemIds = decodeURIComponent(options.ids || '').split(',').filter(Boolean);
+    this._requestedAddon = consumeAddon(cartItemIds);
     const chooseAddressAvailable = typeof wx.chooseAddress === 'function'
       && (typeof wx.canIUse !== 'function' || wx.canIUse('chooseAddress'));
     this.setData({ cartItemIds, chooseAddressAvailable });
@@ -90,13 +93,18 @@ Page({
       this._quoteSequence = (this._quoteSequence || 0) + 1;
       this.setData({
         clubEnabled:Boolean(config.capabilities && config.capabilities.clubEnabled === true),
-        items: selected, config, slots: Array.isArray(config.slots) ? config.slots : [], slotIndex: -1, loading: false,
+        items: selected.map(item => ({...item, coreSpec: formatSpecLines(item.specData || cart.parseSpec(item.spec)).core})),
+        config, slots: Array.isArray(config.slots) ? config.slots : [], slotIndex: -1, loading: false,
         fulfillmentType: wantsDelivery && deliveryAvailable ? 'DELIVERY' : 'STORE_PICKUP',
         pickupConfirmationRequired: wantsDelivery && !deliveryAvailable,
         route: null, quoting: false, subtotalText, totalText: subtotalText, addons: [], addonIndex: 0, selectedAddon: null
       });
       this._baseSubtotalCents = subtotalCents;
       if (this.data.clubEnabled) return this.loadClub();
+      if (this._requestedAddon) {
+        this._requestedAddon = null;
+        wx.showToast({ title: '加价购暂不可用，未加入订单', icon: 'none' });
+      }
     }).catch(error => {
       if (!this._pageActive || loadSequence !== this._checkoutLoadSequence) return;
       this._checkoutLoadPending = false;
@@ -310,7 +318,8 @@ Page({
     }).then(async res => {
       if (!this._pageActive || submitSequence !== this._submitSequence) return;
       const result = res && res.result;
-      if (result && !result.success && this.data.clubEnabled && /^CLUB_/.test(result.code)) {
+      const addonRejected = this.data.selectedAddon && result && (/^ADDON_/.test(result.code) || result.code === 'INVALID_SPEC');
+      if (result && !result.success && this.data.clubEnabled && (addonRejected || /^CLUB_/.test(result.code))) {
         this.setData({submitting:false,clubQuote:null,clubError:result.errMsg || '请重新确认优惠'});
         return;
       }

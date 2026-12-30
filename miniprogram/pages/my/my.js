@@ -1,11 +1,13 @@
 'use strict';
 
+const { published, navigate } = require('../../utils/decoration');
 const { TIERS, membership } = require('../../utils/tiers');
 const club = require('../../services/club');
 const { availableCoupons } = require('./benefit-summary');
 const staffService = require('../../services/staff');
 const publicContentService = require('../../services/public-content');
 const accountService = require('../../services/account');
+const { initialShopContact, shopContactMethods } = require('../../utils/shop-contact');
 
 const DEFAULT_PROFILE = Object.freeze({ nickName: '微信用户', avatarUrl: '', memberStatus: 'NONE', scores: 0 });
 
@@ -22,20 +24,17 @@ function profileView(profile) {
 
 Page({
   data: {
+    ...initialShopContact,
     tiers: TIERS,
     currentImage: 0,
+    tierExpanded: false,
     tier: TIERS[0],
     member: null,
     clubError: false,
     clubLoading: true,
-    steps: [1,2,3,4,5,6,7,8,9,10],
     available: '—',
     bannerIndex: 0,
-    promos: [
-      { id: 15, src: '/image/goods/商品_08.jpg', caption: 'ToSweet Collection', title: '甜讯蛋糕图鉴' },
-      { id: 21, src: '/image/goods/商品_03.jpg', caption: 'ToSweet Journal', title: '甜讯品牌手记' },
-      { id: 22, src: '/image/goods/商品_04.jpg', caption: 'ToSweet Club', title: '领券中心' }
-    ],
+    promos: [],
     canUseStaffWorkbench: false,
     operationsRoleLabel: '',
     customerServicePhone: '',
@@ -44,16 +43,7 @@ Page({
     profileLoading: true,
     profileError: false,
 
-    menuItems: [
-      { id: 1, name: '订单中心', icon: 'brand/category-orders' },
-      { id: 23, name: '兑换礼品卡', icon: 'brand/category-giftbox' },
-      { id: 3, name: '收货地址', icon: 'icon/member-3' },
-      { id: 17, name: '任务中心', icon: 'brand/category-notice' },
-      { id: 4, name: '个人信息', icon: 'icon/member-4' },
-      { id: 18, name: '卡券兑换', icon: 'brand/category-voucher' },
-      { id: 10, name: '积分商城', icon: 'brand/category-seasonal' },
-      { id: 5, name: '账号与安全', icon: 'icon/member-5' }
-    ]
+    menuItems: require('./services-menu')
   },
 
   async loadSummary() {
@@ -76,12 +66,16 @@ Page({
       const member = membership(await club.summary());
       if (this._clubRequest !== request) return;
       const tier = member ? member.tier : TIERS[0];
-      this.setData({ member, tier, currentImage: tier.level - 1, clubLoading: false });
+      this.setData({ member, tier, currentImage: tier.level - 1, clubLoading: false, tierExpanded: false });
     } catch (_) {
       if (this._clubRequest === request) this.setData({ clubError: true, clubLoading: false });
     } finally {
       if (this._clubRequest === request) this._clubRequest = null;
     }
+  },
+
+  onDecorationTap(event) {
+    if (this._pageActive) navigate(wx, event.currentTarget.dataset.link);
   },
 
   onBanner(event) {
@@ -92,12 +86,21 @@ Page({
   onTier(event) {
     const index = Number(event.detail && event.detail.current != null
       ? event.detail.current : event.currentTarget.dataset.index);
-    if (TIERS[index]) this.setData({ currentImage: index, tier: TIERS[index] });
+    // 微信在程序切换 current 时也可能派发 change，只响应用户主动切档。
+    if (event.detail && event.detail.source === '') return;
+    if (TIERS[index]) this.setData({ currentImage: index, tier: TIERS[index], tierExpanded: true });
   },
 
   onTierCard(event) {
-    if (Number(event.currentTarget.dataset.index) === this.data.currentImage) return this.onRights(event);
+    if (this.data.tierExpanded && Number(event.currentTarget.dataset.index) === this.data.currentImage) {
+      return this.onRights(event);
+    }
     this.onTier(event);
+  },
+
+  onCollapseTier() {
+    const tier = this.data.member ? this.data.member.tier : TIERS[0];
+    this.setData({ tier, currentImage: tier.level - 1, tierExpanded: false });
   },
 
   onRights(event) {
@@ -118,6 +121,13 @@ Page({
 
   onShow: function() {
     this._pageActive = true;
+    const { slots } = published(wx);
+    const promos = ['myCollection', 'myStories', 'myRewards']
+      .filter(key => slots[key].visible)
+      .map(key => ({ ...slots[key], id: key }));
+    const previous = this.data.promos[this.data.bannerIndex];
+    const index = previous ? promos.findIndex(item => item.id === previous.id) : 0;
+    this.setData({ promos, bannerIndex: Math.max(0, index) });
     this.loadProfileSummary();
     this.loadMembership();
     this.loadSummary();
@@ -139,6 +149,7 @@ Page({
 
   deactivatePage: function() {
     this._pageActive = false;
+    this.closeShopContact();
     this._summary = null;
     this._clubRequest = null;
     this._staffCapabilitySequence += 1;
@@ -202,7 +213,6 @@ Page({
     const id = dataset && dataset.id;
     switch (String(id)) {
       case '1': wx.navigateTo({ url: '/pages/orders/orders' }); break;
-      case '2': wx.switchTab({ url: '/pages/cart/cart' }); break;
       case '3': wx.navigateTo({ url: '/pages/addresses/addresses' }); break;
       case '4': wx.navigateTo({ url: '/pages/profile/profile' }); break;
       case '5': wx.navigateTo({ url: '/pages/account-settings/account-settings' }); break;
@@ -214,7 +224,8 @@ Page({
       case '14': wx.switchTab({ url: '/pages/member-code/member-code' }); break;
       case '15': wx.navigateTo({ url: '/pages/collection/collection' }); break;
       case '16': wx.navigateTo({ url: '/pages/gifts/gifts?view=cards' }); break;
-      case '17': wx.navigateTo({ url: '/pages/member-center/member-center?view=tasks' }); break;
+      case '17': // 兼容已缓存的服务格编号，任务中心已由兑换记录取代。
+        wx.navigateTo({ url: '/pages/scores/scores?view=records' }); break;
       case '18': wx.navigateTo({ url: '/pages/gifts/gifts?view=promo' }); break;
       case '19': wx.navigateTo({ url: '/pages/member-center/member-center?view=cards' }); break;
       case '20': wx.navigateTo({ url: '/pages/member-center/member-center?view=balance' }); break;
@@ -228,6 +239,8 @@ Page({
   onPhoneTap: function() {
     if (this.data.customerServicePhone) wx.makePhoneCall({ phoneNumber: this.data.customerServicePhone });
   },
+  onOpenCollection() { wx.navigateTo({ url: '/pages/collection/collection' }); },
+  onScores() { wx.navigateTo({ url: '/pages/scores/scores' }); },
 
   onScoresTap: function() {
     wx.navigateTo({ url: '/pages/scores/scores' });
@@ -236,5 +249,6 @@ Page({
   onStaffWorkbenchTap: function() {
     if (!this.data.canUseStaffWorkbench) return;
     wx.navigateTo({ url: '/pages/staff-workbench/staff-workbench' });
-  }
+  },
+  ...shopContactMethods
 });

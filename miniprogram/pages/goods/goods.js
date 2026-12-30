@@ -1,4 +1,6 @@
 'use strict';
+const CATEGORIES = require('../../constants/catalog-categories');
+const { published, navigate } = require('../../utils/decoration');
 const { refreshCartCount } = require('./cart-count');
 const { consumeAll } = require('./catalog-intent');
 const catalog = require('../../services/catalog');
@@ -6,9 +8,10 @@ const cart = require('../../services/cart');
 const { trackCartWrite } = require('../../utils/cart-activity');
 
 const { readOrderMode, writeOrderMode } = require('../../utils/order-mode');
-const storeConfigService = require('../../services/store-config');
+const { loadMenuSchedule } = require('./menu-schedule');
+const { menuCard } = require('./menu-card');
 const {
-  SPEC_KEYS, SPEC_SECTIONS,
+  specKeysFor, specSectionsFor, SPEC_SECTIONS,
   calculatePriceCents,
   defaultSpec,
   formatMoney,
@@ -17,18 +20,6 @@ const {
   normalizeSpecOptions,
   optionName
 } = require('../../utils/goods-spec');
-
-// 简短的尺寸说明可展开为所有可选尺寸，保留商品原有的口味、用料等描述。
-function menuDescription(item) {
-  const sizes = item.specConfig && item.specConfig.size;
-  if (!Array.isArray(sizes) || sizes.length < 2 || typeof item.desc !== 'string') return item.desc;
-  const labels = sizes.map(option => {
-    const match = /^(\d+(?:\.\d+)?寸)(?:\s|$)/.exec(optionName(option));
-    return match && match[1];
-  });
-  if (!labels.every(Boolean) || !labels.includes(item.desc.trim())) return item.desc;
-  return [...new Set(labels)].join('  /  ');
-}
 
 // 保持已展示的顺序。只给当前游标页新增的商品分组，跨页相邻同类沿用前一标题。
 function appendGroups(previous, incoming, categories) {
@@ -62,11 +53,12 @@ function appendGroups(previous, incoming, categories) {
 Page({
   data: {
     searchText: '',
+    collection: {}, rewards: {}, banners: {},
     orderMode: 'pickup',
-    cartCount: 0, showOffer: false, checkingOffer: false,
+    cartCount: 0,
     queryCategory: 'all', targetSection: '', targetTab: '',
     storeName: '查看门店',
-    storeBusinessHours: '', minAdvanceHours: 0,
+    storeBusinessHours: '', minAdvanceHours: 0, pickupHint: '',
     activeCategory: 'all',
     loading: false,
     loadingMore: false,
@@ -76,12 +68,7 @@ Page({
     submittingAction: '',
     categories: [
       { id: 'all', name: '全部', subtitle: 'Les Gâteaux' },
-      { id: 'birthday', name: '生日蛋糕', subtitle: 'Anniversaire' },
-      { id: 'celebration', name: '祝寿蛋糕', subtitle: 'Longue vie' },
-      { id: 'couple', name: '情侣蛋糕', subtitle: 'Pour deux' },
-      { id: 'kids', name: '儿童蛋糕', subtitle: 'Les Petits' },
-      { id: 'giftbox', name: '礼盒套装', subtitle: 'Les Coffrets' },
-      { id: 'seasonal', name: '时令鲜果', subtitle: 'De saison' }
+      ...CATEGORIES
     ],
     specSections: SPEC_SECTIONS,
     filteredGoods: [],
@@ -108,6 +95,8 @@ Page({
 
   onShow: function() {
     this.pageActive = true;
+    const { slots, banners } = published(wx);
+    this.setData({ collection: slots.collection, rewards: slots.rewards, banners });
     if (!this._writing && this.data.submittingAction) this.setData({ submittingAction:'' });
     this.syncOrderMode();
     if (consumeAll()) {
@@ -117,8 +106,7 @@ Page({
       this._reload = false;
       this.loadGoods();
     }
-    this.loadStoreHeader();
-    refreshCartCount(this);
+    return Promise.all([this.loadStoreHeader(), refreshCartCount(this)]);
   },
   onHide() {
     this.pageActive = false;
@@ -129,42 +117,19 @@ Page({
     this.requestVersion++;
     this._measuring = false;
     this._cartRequest = null;
-    this._offerRequest = null;
-    this.setData({ showOffer:false, checkingOffer:false, showSpecPopup:false });
+    this.setData({ showSpecPopup:false });
     this.storeRequestVersion += 1;
   },
 
-  onOpenCart() { wx.switchTab({ url: '/pages/cart/cart' }); },
-  onOpenCollection() { wx.navigateTo({ url: '/pages/collection/collection' }); },
-  onWelcome() { wx.navigateTo({ url: '/pages/gifts/gifts?view=welcome' }); },
+  onDecorationTap(event) {
+    if (this.pageActive) navigate(wx, event.currentTarget.dataset.link);
+  },
   onStoreInfo() { wx.navigateTo({ url: '/pages/stores/stores' }); },
-  async onOffer() {
-    if (this.data.checkingOffer || this.data.submittingAction) return;
-    const request = this._offerRequest = {};
-    this.setData({ showOffer:true, checkingOffer:true, offerError:'', offerItems:[] });
-    try {
-      const picks = await cart.loadRecommendations();
-      if (this._offerRequest !== request) return;
-      const offerItems = picks.filter(item => item && item.goodsId && item.specConfig &&
-        Number.isSafeInteger(item.priceCents) && item.priceCents >= 0).slice(0, 3).map(item => ({
-          id:item.goodsId, goodsId:item.goodsId, name:item.name, specConfig:item.specConfig,
-          image:item.displayUrl || item.imageUrl, price:formatMoney(item.priceCents), priceCents:item.priceCents
-        }));
-      this.setData({ checkingOffer:false, offerItems });
-    } catch (_) {
-      if (this._offerRequest === request) this.setData({ checkingOffer:false, offerError:'暂时无法读取推荐，点击重试' });
-    }
-  },
-  closeOffer() { this._offerRequest = null; this.setData({showOffer:false,checkingOffer:false}); },
-  selectOffer(e) {
-    if (!this.data.showOffer || this.data.checkingOffer) return;
-    this.closeOffer();
-    this.onCartIconTap(e, true);
-  },
   async onQuickAdd(e) {
     if (!this.pageActive || this.data.submittingAction || this._writing) return;
     const item = this.data.filteredGoods.find(row => row.goodsId === e.currentTarget.dataset.id);
     if (!item || !item.specConfig) return;
+    if (!item.quickAdd) return this.onCartIconTap(e);
     const options = normalizeSpecOptions(item.specConfig);
     const spec = defaultSpec(options);
     if (!isSelectableSpec(spec,options) || !Number.isSafeInteger(calculatePriceCents(item.priceCents,spec,options))) {
@@ -198,23 +163,11 @@ Page({
     }
   },
 
-  loadStoreHeader: function() {
+  async loadStoreHeader() {
     const version = ++this.storeRequestVersion;
-    return storeConfigService.getPublic().then(config => {
-      if (!this.pageActive || version !== this.storeRequestVersion) return;
-      if (!config.name || !config.businessHours || !config.businessHours.open || !config.businessHours.close) {
-        throw new Error('门店资料不全');
-      }
-      this.setData({
-        storeName: config.name,
-        minAdvanceHours: Number.isSafeInteger(config.minAdvanceHours) && config.minAdvanceHours > 0 ? config.minAdvanceHours : 0,
-        storeBusinessHours: `${config.businessHours.open}–${config.businessHours.close}`
-      });
-    }).catch(() => {
-      if (this.pageActive && version === this.storeRequestVersion) {
-        this.setData({ storeName:'查看门店', storeBusinessHours:'', minAdvanceHours:0 });
-      }
-    });
+    if (this.data.pickupHint) this.setData({ pickupHint:'' });
+    const header = await loadMenuSchedule();
+    if (this.pageActive && version === this.storeRequestVersion) this.setData(header);
   },
 
   syncOrderMode: function() {
@@ -235,7 +188,6 @@ Page({
   onUnload: function() {
     this.pageActive = false;
     this._write = null;
-    this._offerRequest = null;
     this._cartRequest = null;
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.requestVersion += 1;
@@ -263,19 +215,7 @@ Page({
         }
         if (page.items.some(item => !item || typeof item.goodsId !== 'string' || !item.goodsId.trim() ||
             !Number.isSafeInteger(item.priceCents) || item.priceCents < 0)) throw new Error('商品信息不完整');
-        const incoming = page.items.map(item => ({
-          id: item.goodsId,
-          goodsId: item.goodsId,
-          name: item.name,
-          desc: menuDescription(item),
-          price: formatMoney(item.priceCents),
-          priceCents: item.priceCents,
-          image: item.imageUrl,
-          imageUrl: item.imageUrl,
-          stampText: item.stampText,
-          category: item.category,
-          specConfig: item.specConfig
-        }));
+        const incoming = page.items.map(menuCard);
         const ordered = appendGroups(append ? this.data.filteredGoods : [], incoming, this.data.categories);
         const cursor = typeof page.nextCursor === 'string' && page.nextCursor ? page.nextCursor : null;
         const hasMore = page.hasMore === true && Boolean(cursor) && cursor !== this.data.nextCursor;
@@ -298,17 +238,17 @@ Page({
     return this.onLoadMore();
   },
 
-  onCartIconTap: function(e, offer = false) {
+  onCartIconTap: function(e) {
     if (this.data.submittingAction) return;
     const goodsId = e.currentTarget.dataset.id;
-    const item = (offer ? this.data.offerItems : this.data.filteredGoods).find(goods => goods.goodsId === goodsId);
+    const item = this.data.filteredGoods.find(goods => goods.goodsId === goodsId);
     if (!item || !item.specConfig) {
       wx.showToast({ title: '商品规格暂不可用', icon: 'none' });
       return;
     }
-    const specOptions = normalizeSpecOptions(item.specConfig);
+    const specOptions = normalizeSpecOptions(item.specConfig, item.priceCents);
     const selectedSpec = defaultSpec(specOptions);
-    if (SPEC_KEYS.some(key => !selectedSpec[key])) {
+    if (!isSelectableSpec(selectedSpec, specOptions)) {
       wx.showToast({ title: '商品规格配置不完整', icon: 'none' });
       return;
     }
@@ -316,6 +256,7 @@ Page({
     this.setData({
       showSpecPopup: true,
       currentItem: item,
+      specSections: specSectionsFor(specOptions),
       specOptions,
       selectedSpec,
       totalPrice: formatMoney(item.priceCents),
@@ -329,7 +270,7 @@ Page({
   onSpecOptionTap: function(e) {
     if (this.data.submittingAction) return;
     const { spec, name } = e.currentTarget.dataset;
-    if (!SPEC_KEYS.includes(spec) || typeof name !== 'string') return;
+    if (!specKeysFor(this.data.specOptions).includes(spec) || typeof name !== 'string') return;
     const options = this.data.specOptions[spec];
     if (!Array.isArray(options) || !options.some(option => optionName(option) === name)) return;
     const selectedSpec = { ...this.data.selectedSpec, [spec]: name };

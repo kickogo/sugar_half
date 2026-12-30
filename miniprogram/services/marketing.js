@@ -3,7 +3,7 @@
 const { callCloud } = require('./cloud');
 
 function call(action, data, client = wx) {
-  return callCloud(client, 'benefitService', { action, ...data }).then(response => {
+  return callCloud(client, 'benefitService', { ...data, action }).then(response => {
     const result = response && response.result;
     if (!result || result.success !== true) {
       const error = new Error(result && result.errMsg || '营销操作失败');
@@ -22,4 +22,10 @@ function redeemBenefit(benefitCode, client = wx) {
   return call('redeemBenefit', { benefitCode }, client);
 }
 
-module.exports = { adjustScores, redeemBenefit };
+async function ops(action, fields = {}, client = wx) {
+  const data = await call('ops.' + action, fields, client);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('营销服务返回异常');
+  return data;
+}
+
+module.exports = { adjustScores, redeemBenefit, ops };

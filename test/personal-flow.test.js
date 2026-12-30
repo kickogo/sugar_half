@@ -32,6 +32,7 @@ function createPage(name, services = {}, runtime = {}) {
       if (request === '../../services/club') return {summary: services.summary || (async () => ({ enabled:false }))};
       if (request === '../../utils/tiers') return require('../miniprogram/utils/tiers');
       if (request === '../../constants/storage-keys') return require('../miniprogram/constants/storage-keys');
+      if (request === '../../utils/shop-contact') return require('../miniprogram/utils/shop-contact');
       throw new Error('Unexpected dependency ' + request);
     },
     Page(definition) { page = definition; }
@@ -90,7 +91,9 @@ test('撤销新头像后保留原图，忽略过期图片错误，损坏的原�
   page.onNickNameInput({ detail: { value: ' 柠檬 ' } });
   await page.onSubmit();
   await page.onSubmit();
-  assert.deepEqual(updates, [{ nickName: '柠檬' }]);
+  assert.deepEqual(updates, [{
+    nickName: '柠檬', gender: '', birthday: '', birthdayCalendar: 'solar', region: '', recommendations: false
+  }]);
   assert.equal(timers.size, 1);
   page.onUnload();
   assert.equal(timers.size, 0);
@@ -137,7 +140,10 @@ test('保存新头像只提交上传后的云文件地址，返回失败仍能�
   await page.onLoad();
   page.onChooseAvatar({ detail: { avatarUrl: 'tmp/new.jpg' } });
   await page.onSubmit();
-  assert.deepEqual(updates, [{ nickName: profile.nickName, avatarUrl: fileID }]);
+  assert.deepEqual(updates, [{
+    nickName: profile.nickName, gender: '', birthday: '', birthdayCalendar: 'solar',
+    region: '', recommendations: false, avatarUrl: fileID
+  }]);
   assert.equal(page.data.pendingAvatarPath, '');
   assert.equal(page.data.avatarPreview, fileID);
   for (const callback of timers) callback();
@@ -223,7 +229,7 @@ test('个人资料按会员服务显示等级和可用积分，忽略重试前�
   await Promise.resolve();
   pending[0]({ enabled:false });
   await Promise.resolve();
-  assert.equal(page.data.member.tier.name,'莓果');
+  assert.equal(page.data.member.tier.name,'相知');
   assert.equal(page.data.member.scores,95);
   assert.equal(page.data.profile.scores,120);
   assert.equal(page.canEdit(),true);

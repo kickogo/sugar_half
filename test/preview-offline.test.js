@@ -23,8 +23,7 @@ test('浏览器预览只打包顾客页面，不含真实环境、启动脚本�
   assert.ok(html.includes('data:image/png;base64,'));
 });
 
-test('离线文件限制脚本、图片和网络请求，脚本内容与安全策略一致', () => {
-  const html = build();
+function checkOfflinePolicy(html) {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0][1], '');
@@ -37,7 +36,18 @@ test('离线文件限制脚本、图片和网络请求，脚本内容与安全�
   }
   assert.equal(/<(?:img|iframe|link)\b[^>]*\b(?:src|href)=["']https?:/i.test(html), false);
   assert.ok(html.includes('sandbox="allow-same-origin"'));
-});
+}
+
+for (const [entry, options] of [['index', {}], ['goods', { goods: true }], ['collection', { collection: true }], ['member-code', { memberCode: true }], ['cart', { cart: true }], ['my', { my: true }], ['scores', { coupons: true }]]) {
+  test('离线预览从 ' + entry + ' 启动，入口脚本与安全策略一致', () => {
+    const html = build(options);
+    checkOfflinePolicy(html);
+    const assets = JSON.parse(html.match(/\nconst assets=(\{.*\});\n/)[1]);
+    assert.equal(assets.customerEntry, entry);
+    assert.equal(assets.merchant, false);
+    assert.ok(html.includes('"miniprogram/pages/' + entry + '/' + entry + '.js":function'));
+  });
+}
 
 test('空数据和加载失败不覆盖正常场景，重置后恢复演示数据', () => {
   const mock = createMock({ goods, scores });

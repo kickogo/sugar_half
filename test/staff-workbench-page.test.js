@@ -375,7 +375,7 @@ test('仅已授权的管理员可扫码，拒绝非会员码，单次核验只�
   assert.equal(calls[0].name, 'mp_benefitService');
   assert.equal(calls[0].data.action, 'club.verify');
   assert.equal(calls[0].data.token, '001234567890');
-  assert.match(modals[0].content, /LV\. 3.+香缇/);
+  assert.match(modals[0].content, /LV\. 3.+心动/);
   assert.doesNotMatch(JSON.stringify([modals, toasts, page.data]), /001234567890|private/);
   assert.equal(page.data.actionSubmitting, false);
 });
@@ -424,7 +424,7 @@ test('工作台重启后丢弃旧扫码和核验结果，权限拒绝清理当�
   assert.doesNotMatch(messages.join(), /sensitive/);
 });
 
-test('operations workbench is a hidden non-tab route with five administrator modules', () => {
+test('operations workbench is a hidden non-tab route with protected operations modules', () => {
   const app = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/app.json'), 'utf8'));
   const myWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/my/my.wxml'), 'utf8');
   const workbenchWxml = fs.readFileSync(
@@ -433,11 +433,14 @@ test('operations workbench is a hidden non-tab route with five administrator mod
 
   assert.ok(app.pages.includes('pages/staff-workbench/staff-workbench'));
   for (const route of [
+    'pages/business-insights/business-insights',
     'pages/product-management/product-management',
+    'pages/store-decoration/store-decoration',
     'pages/store-settings/store-settings',
     'pages/admin-management/admin-management'
   ]) assert.ok(app.pages.includes(route));
   assert.equal(app.tabBar.list.some(item => item.pagePath === 'pages/staff-workbench/staff-workbench'), false);
+  assert.equal(app.tabBar.list.some(item => item.pagePath === 'pages/store-decoration/store-decoration'), false);
   assert.match(myWxml, /wx:if="\{\{canUseStaffWorkbench\}\}"/);
   assert.match(myWxml, /运营工作台/);
   assert.doesNotMatch(myWxml, /员工履约工作台/);
@@ -461,15 +464,24 @@ test('operations module navigation uses only the fixed route allowlist', async (
   await flush();
   await flush();
 
-  for (const key of ['products', 'content', 'store', 'admins', 'not-allowed']) {
+  const productsIndex = page.data.modules.findIndex(item => item.key === 'products');
+  assert.ok(productsIndex >= 0);
+  assert.equal(page.data.modules[productsIndex + 1].key, 'decoration');
+  assert.equal(page.data.modules[productsIndex + 1].name, '门店装修');
+  for (const key of ['insights', 'products', 'decoration', 'content', 'store', 'admins', 'not-allowed']) {
     page.onModuleTap({ currentTarget: { dataset: { key } } });
   }
   assert.deepEqual(navigated, [
+    '/pages/business-insights/business-insights',
     '/pages/product-management/product-management',
+    '/pages/store-decoration/store-decoration',
     '/pages/public-content-admin/public-content-admin',
     '/pages/store-settings/store-settings'
   ]);
   assert.equal(page.data.modules.some(item => item.key === 'admins'), false);
+  page.onHide();
+  page.onModuleTap({ currentTarget: { dataset: { key: 'decoration' } } });
+  assert.equal(navigated.length, 5, '隐藏后不允许通过旧入口继续访问装修页');
 });
 
 test('administrator management disappears after a super admin loses that role', async () => {

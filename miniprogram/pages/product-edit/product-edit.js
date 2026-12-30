@@ -4,98 +4,29 @@ const staffService = require('../../services/staff');
 const storage = require('../../services/storage');
 const catalog = require('../../services/catalog-admin');
 
-const SECTIONS = Object.freeze([
-  { key: 'size', label: '份量', priced: true }, { key: 'filling', label: '夹心', priced: false },
-  { key: 'card', label: '插牌 / 生日帽', priced: false }, { key: 'candle', label: '蜡烛', priced: false },
-  { key: 'mention', label: '贺卡', priced: false }, { key: 'packaging', label: '包装', priced: true },
-  { key: 'cream', label: '奶油加量', priced: true }
-]);
+const { CATEGORIES, cakeSpec } = require('../../utils/catalog-maintenance');
+const { SECTIONS, defaultForm, toForm, toProduct, specForm, copyUpper, copyForm, minimumYuan, attributes } = require('./spec-form');
 
-function defaultForm() {
-  return {
-    name: '', priceYuan: '', imageUrl: '', detailImageUrls: [], category: 'birthday',
-    desc: '', isRecommend: false, addonEnabled: false, addonPriceYuan: '',
-    specConfig: {
-      size: [{ name: '标准', priceYuan: '0' }],
-      filling: [{ name: '无夹心', priceYuan: '' }],
-      card: [{ name: '不需要', priceYuan: '' }],
-      candle: [{ name: '不需要', priceYuan: '' }],
-      mention: [{ name: '不需要', priceYuan: '' }],
-      packaging: [{ name: '标准包装', priceYuan: '0' }],
-      cream: [{ name: '标准', priceYuan: '0' }]
-    }
-  };
-}
-
-function yuanToCents(value) {
-  const text = String(value).trim();
-  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
-  const cents = Math.round(Number(text) * 100);
-  return Number.isSafeInteger(cents) ? cents : null;
+const GROUP_TYPES=[{key:'fillingPair',label:'双层夹馅'},...SECTIONS];
+function groupOptions(form,key) {
+  return key==='fillingPair'
+    ? {upper:form.specConfig.filling,lower:form.specConfig.filling2}
+    : form.specConfig[key];
 }
 
 function safeDecode(value) { try { return decodeURIComponent(value); } catch (_) { return ''; } }
-function optionPriceYuan(option) {
-  if (option && Number.isSafeInteger(option.priceDeltaCents) && option.priceDeltaCents >= 0) return (option.priceDeltaCents / 100).toFixed(2);
-  const legacyCents = option && typeof option.price === 'number' ? option.price * 100 : NaN;
-  return Number.isSafeInteger(legacyCents) && legacyCents >= 0 ? (legacyCents / 100).toFixed(2) : '';
-}
-function toForm(product) {
-  const form = defaultForm();
-  const priceYuan = Number.isSafeInteger(product.priceCents) && product.priceCents >= 0
-    ? (product.priceCents / 100).toFixed(2)
-    : '';
-  Object.assign(form, {
-    name: product.name || '', priceYuan, imageUrl: product.imageUrl || '',
-    detailImageUrls: Array.isArray(product.detailImageUrls) ? product.detailImageUrls : [],
-    category: product.category || '', desc: product.desc || '', isRecommend: product.isRecommend === true,
-    addonEnabled: product.addonEnabled === true,
-    addonPriceYuan: Number.isSafeInteger(product.addonPriceCents) ? (product.addonPriceCents / 100).toFixed(2) : ''
-  });
-  const storedSpecConfig = product.specConfig && typeof product.specConfig === 'object' ? product.specConfig : {};
-  SECTIONS.forEach(section => {
-    const options = Array.isArray(storedSpecConfig[section.key]) ? storedSpecConfig[section.key] : [];
-    form.specConfig[section.key] = options.map(option => section.priced
-      ? { name: option && option.name || '', priceYuan: optionPriceYuan(option) }
-      : { name: typeof option === 'string' ? option : '', priceYuan: '' });
-  });
-  return form;
-}
-function toProduct(form) {
-  const name = String(form.name || '').trim();
-  if (!name) throw new Error('请填写商品名称');
-  const category = String(form.category || '').trim();
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(category)) throw new Error('请检查商品分类编号');
-  const desc = String(form.desc || '').trim();
-  if (/[\u0000-\u001f\u007f]/.test(desc)) throw new Error('商品描述请使用单行文字');
-  const priceCents = yuanToCents(form.priceYuan);
-  if (priceCents === null) throw new Error('请输入有效的基础价格（最多两位小数）');
-  if (priceCents > 10000000) throw new Error('基础价格不能超过 10 万元');
-  if (!form.imageUrl) throw new Error('请上传一张商品主图');
-  const addonPriceCents = form.addonEnabled ? yuanToCents(form.addonPriceYuan) : null;
-  if (form.addonEnabled && (addonPriceCents === null || addonPriceCents >= priceCents)) throw new Error('加价购价格必须低于基础价格');
-  const specConfig = {};
-  SECTIONS.forEach(section => {
-    const options = form.specConfig[section.key] || [];
-    if (!options.length) throw new Error(`${section.label}至少需要一个选项`);
-    const names = new Set();
-    specConfig[section.key] = options.map(option => {
-      const name = String(option.name || '').trim();
-      if (!name) throw new Error(`${section.label}存在空选项`);
-      if (names.has(name)) throw new Error(section.label + '存在重复选项');
-      names.add(name);
-      if (!section.priced) return name;
-      const priceDeltaCents = yuanToCents(option.priceYuan);
-      if (priceDeltaCents === null || priceDeltaCents > 1000000) throw new Error(`${section.label}加价无效`);
-      return { name, priceDeltaCents };
-    });
-  });
-  return { name, priceCents, imageUrl: form.imageUrl, detailImageUrls: form.detailImageUrls, category, desc, isRecommend: form.isRecommend,
-    addonEnabled: form.addonEnabled === true, addonPriceCents, specConfig };
+function categoryState(id) {
+  const categories = CATEGORIES.slice();
+  if (id && !categories.some(item => item.id === id)) categories.push({ id, name: id });
+  return { categories, categoryIndex: categories.findIndex(item => item.id === id) };
 }
 
 function emptyEditor() {
   return {
+    ...categoryState('birthday'), showExtras: false, showSources: false, sourceName: '',
+    showGroups: false, groupKey: 'filling', groupName: '', groupType: '', groupIndex: 0,
+    groupLabels: [], groups: [], groupBusy: false, groupError: '', groupPreview: '',
+    copyProduct: false, sources: [], sourceState: '', sourceError: '', sourceCursor: null,
     authorized: false, version: 0, loadState: 'idle', loadError: '',
     submitting: false, submitError: '', uploading: false, dirty: false, form: defaultForm()
   };
@@ -103,7 +34,7 @@ function emptyEditor() {
 
 Page({
   data: {
-    capabilityState: 'idle', capabilityError: '', goodsId: '', sections: SECTIONS,
+    capabilityState: 'idle', capabilityError: '', goodsId: '', copyFrom: '', specTab: false, sections: [SECTIONS[1], SECTIONS[2], SECTIONS[0], ...SECTIONS.slice(3)],
     ...emptyEditor()
   },
 
@@ -112,7 +43,11 @@ Page({
     this._skipFirstShow = true;
     this._sequence = 0;
     this._capabilitySequence = 0;
-    this.setData({ goodsId: safeDecode((options && options.id) || '') });
+    const goodsId = safeDecode((options && options.id) || '');
+    const copyFrom = goodsId ? '' : safeDecode((options && options.copyFrom) || '');
+    this._category = safeDecode(options && options.category || '');
+    this.setData({ goodsId, copyFrom, specTab: !!options && options.tab === 'spec' });
+    if (wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title: goodsId ? '编辑商品' : copyFrom ? '复制新增' : '新增商品' });
     return this.checkCapabilities();
   },
 
@@ -136,6 +71,7 @@ Page({
 
   clearProtected(capabilityState, capabilityError = '') {
     this._sequence += 1;
+    this._prompt = this._sourceRequest = null;
     this._picker = null;
     this._reload = null;
     clearTimeout(this._backTimer);
@@ -152,7 +88,9 @@ Page({
       if (!this._active || sequence !== this._capabilitySequence) return;
       if (!capability.canUseStaffWorkbench || !['admin', 'super_admin'].includes(capability.role)) return this.revokeAndExit('运营工作台已不可用');
       this.setData({ capabilityState: 'success', authorized: true });
-      if (this.data.goodsId) return this.loadProduct();
+      if (this.data.goodsId || this.data.copyFrom) return this.loadProduct();
+      const selected = CATEGORIES.find(item => item.id === this._category);
+      if (selected) this.setData({ 'form.category': selected.id, ...categoryState(selected.id) });
       this.setData({ loadState: 'success' });
     } catch (error) {
       if (!this._active || sequence !== this._capabilitySequence) return;
@@ -169,14 +107,17 @@ Page({
   },
 
   async loadProduct() {
-    if (!this._active || !this.data.authorized || !this.data.goodsId) return;
+    const id = this.data.goodsId || this.data.copyFrom;
+    if (!this._active || !this.data.authorized || !id) return;
     const sequence = ++this._sequence;
     if (this.data.dirty && wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload();
     this.setData({ loadState: 'loading', loadError: '', submitError: '', dirty: false });
     try {
-      const result = await catalog.get(this.data.goodsId);
+      const result = await catalog.get(id);
       if (!this._active || sequence !== this._sequence) return;
-      this.setData({ loadState: 'success', version: result.product.version, form: toForm(result.product) });
+      const form = this.data.goodsId ? toForm(result.product) : copyForm(result.product);
+      this.setData({ loadState: 'success', version: this.data.goodsId ? result.product.version : 0,
+        form, ...categoryState(form.category) });
     } catch (error) {
       if (!this._active || sequence !== this._sequence) return;
       if (catalog.isAccessError(error)) return this.revokeAndExit(error.message);
@@ -205,7 +146,7 @@ Page({
 
   canEdit() {
     return this._active && this.data.authorized && this.data.loadState === 'success'
-      && !this.data.submitting && !this._reload && !this._picker;
+      && !this.data.submitting && !this._reload && !this._picker && !this.data.groupBusy && !this._prompt && this.data.sourceState !== 'copying';
   },
 
   markDirty(patch) {
@@ -218,19 +159,245 @@ Page({
 
   onFieldInput(e) {
     const field = e.currentTarget.dataset.field;
-    if (['name', 'priceYuan', 'category', 'desc', 'addonPriceYuan'].includes(field)) this.markDirty({ ['form.' + field]: e.detail.value });
+    if (field === 'priceYuan' && this.data.form.specConfig.size.length === 1) {
+      return this.markDirty({ 'form.priceYuan': e.detail.value, 'form.specConfig.size[0].priceYuan': e.detail.value });
+    }
+    if (['name', 'category', 'desc', 'addonPriceYuan'].includes(field)) this.markDirty({ ['form.' + field]: e.detail.value });
   },
 
   onRecommendChange(e) { this.markDirty({ 'form.isRecommend': e.detail.value }); },
 
   onAddonChange(e) { this.markDirty({ 'form.addonEnabled': e.detail.value }); },
 
+  onCategoryChange(e) {
+    const index = Number(e.detail.value);
+    const category = this.data.categories[index];
+    if (category) this.markDirty({ 'form.category': category.id, categoryIndex: index });
+  },
+
+  onTabChange(e) {
+    if (!this.canEdit()) return;
+    this._sourceRequest = null;
+    this.setData({ specTab: e.currentTarget.dataset.tab === 'spec', showSources: false, sourceState: '' });
+    if (wx.pageScrollTo) wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+  },
+
+  onExtrasToggle() {
+    if (this.canEdit()) this.setData({ showExtras: !this.data.showExtras });
+  },
+
+  confirmReplace(title, content, onConfirm, confirmText = '确认替换') {
+    if (!this.canEdit() || this.data.uploading) return;
+    const prompt = this._prompt = {};
+    wx.showModal({
+      title, content, confirmText,
+      success: result => {
+        if (this._prompt !== prompt) return;
+        this._prompt = null;
+        if (result.confirm && this.canEdit()) return onConfirm();
+      },
+      fail: () => { if (this._prompt === prompt) this._prompt = null; }
+    });
+  },
+
+  onCopyUpper() {
+    this.confirmReplace('复制上层口味？', '下层现有口味将被替换。复制后仍可分别调整。', () => {
+      this.markDirty({ 'form.specConfig.filling2': copyUpper(this.data.form.specConfig) });
+    });
+  },
+
+  onOpenGroups(e) {
+    if (!this.canEdit() || this.data.uploading) return;
+    const key = e.currentTarget.dataset.key;
+    if (!GROUP_TYPES.some(section => section.key === key)) return;
+    this.setData({ showGroups: true, groupKey: key, groupName: '', groupError: '' });
+    this.refreshGroups();
+  },
+
+  refreshGroups() {
+    const { groupKey, form } = this.data;
+    const type = groupKey === 'filling2' ? 'filling' : groupKey;
+    const sections = GROUP_TYPES;
+    const index = sections.findIndex(section => section.key === groupKey);
+    const labels = sections.map(section => section.label);
+    const preview = groupKey==='fillingPair' ? attributes.pairPreview(groupOptions(form,groupKey)) : form.specConfig[groupKey].map(item => groupKey === 'size'
+      ? item.name + ' ¥' + (item.priceYuan || '待填')
+      : item.name + (Number(item.priceYuan) > 0 ? ' +¥' + item.priceYuan : '')).join(' · ');
+    try {
+      const groups = attributes.list(wx).filter(item => item.key === type);
+      this.setData({ groups, groupType: type, groupLabels: labels, groupIndex: index, groupPreview: preview });
+    } catch (error) {
+      this.setData({ groups: [], groupError: error.message || '属性组读取失败' });
+    }
+  },
+
+  onGroupType(e) {
+    if (!this.canEdit()) return;
+    const section = GROUP_TYPES[Number(e.detail.value)];
+    if (section) this.onOpenGroups({ currentTarget: { dataset: { key: section.key } } });
+  },
+
+  onCloseGroups() {
+    if (this.canEdit()) this.setData({ showGroups: false, groups: [], groupName: '', groupError: '', groupPreview: '' });
+  },
+
+  onGroupName(e) {
+    if (this.canEdit() && this.data.showGroups) this.setData({ groupName: e.detail.value, groupError: '' });
+  },
+
+  async writeGroup(work, successText) {
+    if (!this.canEdit() || !this.data.showGroups) return;
+    const sequence = this._sequence;
+    this.setData({ groupBusy: true, groupError: '' });
+    try {
+      await work();
+      if (!this._active || sequence !== this._sequence) return;
+      this.setData({ groupName: '' });
+      wx.showToast({ title: successText, icon: 'none' });
+    } catch (error) {
+      if (!this._active || sequence !== this._sequence) return;
+      this.setData({ groupError: error.message || '属性组操作失败，请稍后重试' });
+    } finally {
+      if (this._active && sequence === this._sequence) {
+        this.setData({ groupBusy: false });
+        this.refreshGroups();
+      }
+    }
+  },
+
+  onSaveGroup() {
+    const { groupName, groups, groupKey, form } = this.data;
+    const name = groupName.trim();
+    if (!name) return this.setData({ groupError: '请先填写属性组名称' });
+    const old = groups.find(group => group.name === name);
+    if (!old) {
+      try {
+        if (attributes.list(wx).some(item => item.name === name && item.key !== this.data.groupType)) {
+          return this.setData({ groupError: '其他类型已使用该组名，请更换名称' });
+        }
+      } catch (error) {
+        return this.setData({ groupError: error.message || '属性组读取失败' });
+      }
+    }
+    const save = () => this.writeGroup(() => attributes.save(wx, groupKey, name,
+      groupOptions(form,groupKey), old ? old.version : 0), old ? '已更新属性组' : '已保存属性组');
+    if (!old) return save();
+    this.confirmReplace('覆盖同名属性组？', '将用当前选项覆盖「' + name + '」，已设置的商品不受影响。', save, '确认覆盖');
+  },
+
+  onDeleteGroup(e) {
+    const group = this.data.groups[Number(e.currentTarget.dataset.index)];
+    if (!group || !this.data.showGroups) return;
+    this.confirmReplace('删除属性组？', '删除「' + group.name + '」后，已设置的商品不受影响。',
+      () => this.writeGroup(() => attributes.remove(wx, group), '已删除属性组'), '删除');
+  },
+
+  onUseGroup(e) {
+    const { target, index } = e.currentTarget.dataset;
+    const group = this.data.groups[Number(index)];
+    if (!group || !this.data.showGroups) return;
+    const section = SECTIONS.find(item => item.key === target);
+    const label = target === 'both' ? '上下两层夹馅' : section && section.label;
+    if (!label) return;
+    this.confirmReplace('套用「' + group.name + '」？', '将替换' + label + (target === 'size' ? '及对应售价。' : '的选项。'), () => {
+      try {
+        const form = attributes.apply(this.data.form, group, target);
+        this.markDirty({ form });
+        this.onCloseGroups();
+        wx.showToast({ title: '已套用，请核对后保存商品', icon: 'none' });
+      } catch (error) {
+        this.setData({ groupError: error.message || '无法使用此属性组' });
+      }
+    });
+  },
+
+  onSheetTap() {},
+
+  applySpec(config, baseYuan) {
+    const { doubleLayer, specConfig } = specForm(config, baseYuan);
+    this.markDirty({ 'form.priceYuan': minimumYuan(specConfig.size), 'form.specConfig': specConfig, 'form.doubleLayer': doubleLayer, showSources: false });
+    wx.showToast({ title: '规格已填入，请核对售价', icon: 'none' });
+  },
+
+  onCakeTemplate() {
+    this.confirmReplace('使用常用蛋糕规格？', '将替换所有规格，包含 6、8、10 寸、双层夹心及配件加价。请核对各尺寸售价。', () => this.applySpec(cakeSpec(), this.data.form.priceYuan));
+  },
+
+  onToggleSources(e) {
+    if (!this.canEdit()) return;
+    this._sourceRequest = null;
+    const copyProduct = !this.data.goodsId && !!e && e.currentTarget.dataset.purpose === 'product';
+    this.setData({ showSources: !this.data.showSources, sourceName: '', copyProduct });
+    if (this.data.showSources) return this.loadSources(false);
+  },
+
+  onSourceInput(e) {
+    if (this.canEdit()) this.setData({ sourceName: e.detail.value });
+  },
+
+  onSearchSources() { return this.loadSources(false); },
+  onMoreSources() { return this.loadSources(true); },
+
+  async loadSources(more) {
+    if (!this.canEdit() || !this.data.showSources || (more && !this.data.sourceCursor)) return;
+    const request = this._sourceRequest = {};
+    const keyword = more ? this._sourceQuery : this.data.sourceName.trim();
+    this._sourceQuery = keyword;
+    this.setData({ sourceError: '', sourceState: 'loading' });
+    try {
+      const result = await catalog.list({ keyword, pageSize: 10, cursor: more ? this.data.sourceCursor : undefined });
+      if (request !== this._sourceRequest || !this._active) return;
+      const sources = result.items.filter(row => row.goodsId !== this.data.goodsId)
+        .map(({ goodsId, name }) => ({ goodsId, name }));
+      this.setData({ sourceState: 'ready', sources: more ? [...this.data.sources, ...sources] : sources,
+        sourceCursor: result.hasMore ? result.nextCursor : null });
+    } catch (error) {
+      if (request !== this._sourceRequest || !this._active) return;
+      if (catalog.isAccessError(error)) return this.revokeAndExit(error.message);
+      this.setData({ sourceState: 'error', sourceError: error.message || '获取商品失败，请重试' });
+    }
+  },
+
+  onUseSource(e) {
+    const row = this.data.sources.find(item => item.goodsId === e.currentTarget.dataset.id);
+    if (!row || !this.data.showSources || this.data.sourceState !== 'ready') return;
+    const copyProduct = this.data.copyProduct && !this.data.goodsId;
+    const content = copyProduct ? '将用「' + row.name + '」的资料、图片、售价和规格覆盖当前输入。副本保存后默认下架。'
+      : '将用「' + row.name + '」的全部规格和尺寸售价替换当前设置，名称和图片保持不变。';
+    this.confirmReplace(copyProduct ? '复制已有商品？' : '从商品复制规格？', content, async () => {
+      const request = this._sourceRequest = {};
+      this.setData({ sourceState: 'copying' });
+      try {
+        const { product } = await catalog.get(row.goodsId);
+        if (this._sourceRequest !== request || !this._active) return;
+        this.setData({ sourceState: 'ready' });
+        if (copyProduct) {
+          const form = copyForm(product);
+          this.markDirty({ form, ...categoryState(form.category), showSources: false, submitError: '' });
+          wx.showToast({ title: '已复制，请修改后保存', icon: 'none' });
+        } else {
+          const baseYuan = Number.isSafeInteger(product.priceCents) ? (product.priceCents / 100).toFixed(2) : '';
+          this.applySpec(product.specConfig, baseYuan);
+        }
+      } catch (error) {
+        if (this._sourceRequest !== request || !this._active) return;
+        if (catalog.isAccessError(error)) return this.revokeAndExit(error.message);
+        this.setData({ sourceState: 'error', sourceError: error.message || '复制失败，请重试' });
+      }
+    });
+  },
+
   onSpecInput(e) {
     const { key, index, field } = e.currentTarget.dataset;
     const section = SECTIONS.find(item => item.key === key);
     if (!section || !this.data.form.specConfig[key][index]) return;
     if (field !== 'name' && !(section.priced && field === 'priceYuan')) return;
-    this.markDirty({ ['form.specConfig.' + key + '[' + index + '].' + field]: e.detail.value });
+    const changes = { ['form.specConfig.' + key + '[' + index + '].' + field]: e.detail.value };
+    if (key === 'size' && field === 'priceYuan') {
+      const sizes = this.data.form.specConfig.size.map((item, i) => i === Number(index) ? { ...item, priceYuan: e.detail.value } : item);
+      changes['form.priceYuan'] = minimumYuan(sizes);
+    }
+    this.markDirty(changes);
   },
 
   onAddOption(e) {
@@ -239,7 +406,8 @@ Page({
     if (!section || !this.canEdit()) return;
     const options = this.data.form.specConfig[key];
     if (options.length >= 30) return wx.showToast({ title: '每组最多添加 30 项', icon: 'none' });
-    this.markDirty({ ['form.specConfig.' + key]: [...options, { name: '', priceYuan: section.priced ? '0' : '' }] });
+    const next = [...options, { name: '', priceYuan: section.priced && key !== 'size' ? '0' : '' }];
+    this.markDirty({ ['form.specConfig.' + key]: next, ...(key === 'size' ? { 'form.priceYuan': minimumYuan(next) } : {}) });
   },
 
   onRemoveOption(e) {
@@ -247,7 +415,7 @@ Page({
     if (!this.canEdit() || !SECTIONS.some(item => item.key === key)) return;
     const options = this.data.form.specConfig[key].filter((_, position) => position !== Number(index));
     if (!options.length) return wx.showToast({ title: '每组至少保留一个选项', icon: 'none' });
-    this.markDirty({ ['form.specConfig.' + key]: options });
+    this.markDirty({ ['form.specConfig.' + key]: options, ...(key === 'size' ? { 'form.priceYuan': minimumYuan(options) } : {}) });
   },
 
   chooseImage(e) {
@@ -311,6 +479,9 @@ Page({
     try {
       product = toProduct(this.data.form);
     } catch (error) {
+      const specTab = !!error.section;
+      this.setData({ specTab, showExtras: specTab && !['size', 'filling', 'filling2'].includes(error.section) });
+      if (wx.pageScrollTo) wx.pageScrollTo({ selector: specTab ? '.group-' + error.section : '.editor-page', duration: 100 });
       wx.showToast({ title: error.message, icon: 'none' });
       return;
     }
@@ -321,7 +492,7 @@ Page({
         ? await catalog.update(this.data.goodsId, this.data.version, product)
         : await catalog.create(product);
       if (!this._active || sequence !== this._sequence) return;
-      this.setData({ dirty: false, version: result.version, goodsId: result.goodsId });
+      this.setData({ dirty: false, version: result.version, goodsId: result.goodsId, copyFrom: '' });
       if (wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload();
       wx.showToast({ title: '保存成功', icon: 'success' });
       this._backTimer = setTimeout(() => {
@@ -343,4 +514,4 @@ Page({
   }
 });
 
-module.exports = { SECTIONS, defaultForm, toForm, toProduct, yuanToCents };
+module.exports = require('./spec-form');

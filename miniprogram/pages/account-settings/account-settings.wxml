@@ -1,51 +1,72 @@
 <view class="shop-page settings-page">
-  <view class="card rows" wx:for="{{sections}}" wx:for-item="group" wx:key="id">
-    <button class="action-row" wx:for="{{group.rows}}" wx:key="key" data-key="{{item.key}}" bindtap="onSection">
-      <text class="grow">{{item.title}}</text>
-      <text wx:if="{{item.key === 'mobile'}}" class="hint">暂未开放</text>
-      <text wx:if="{{item.key === 'password'}}" class="hint">微信登录</text>
-      <text wx:if="{{item.key === 'auth' && showAuth}}" class="hint">收起</text>
-      <text class="chevron">›</text>
+  <view class="page-intro">
+    <text class="page-title">账号与安全</text>
+    <text class="page-note">微信登录 · 个人信息由您管理</text>
+  </view>
+  <view class="account-summary card">
+    <view class="summary-symbol"><image src="/image/controls/shield.png" mode="aspectFit" /></view>
+    <view class="summary-copy"><text class="summary-title">微信账号登录</text><text class="summary-note">使用当前微信身份，不设置小程序密码</text></view>
+    <text class="summary-safe">安全登录</text>
+  </view>
+  <view class="settings-group" wx:for="{{sections}}" wx:for-item="group" wx:key="id">
+    <view class="group-title">{{group.id === 'profile' ? '手机号' : (group.id === 'security' ? '登录安全' : (group.id === 'rules' ? '授权与规则' : '隐私保护'))}}</view>
+    <view class="card rows">
+      <block wx:for="{{group.rows}}" wx:key="key">
+        <button class="action-row" data-key="{{item.key}}" bindtap="onSection">
+          <text class="grow">{{item.title}}</text>
+          <text wx:if="{{item.key === 'mobile'}}" class="hint">在个人资料中绑定</text>
+          <text wx:if="{{item.key === 'wechat'}}" class="hint">在微信中管理</text>
+          <text wx:if="{{item.key === 'auth' && showAuth}}" class="hint">收起</text>
+          <view class="chevron" />
+        </button>
+        <view wx:if="{{item.key === 'auth' && showAuth}}" class="authorization-panel">
+          <view class="inline-actions">
+            <button class="inline-link" bindtap="onOpenPrivacy">隐私保护指引</button>
+            <button class="inline-link" bindtap="onOpenSetting">微信授权设置</button>
+          </view>
+          <view wx:if="{{settingsState === 'loading'}}" class="state">正在读取授权状态…</view>
+          <view wx:elif="{{settingsState === 'error'}}" class="state error">
+            <text>{{settingsError}}</text><button class="retry-inline" bindtap="loadSettings">重试</button>
+          </view>
+          <view wx:elif="{{settingsState === 'empty'}}" class="state">暂无微信授权记录</view>
+          <view wx:else class="authorization-list">
+            <view wx:for="{{authorizationItems}}" wx:key="scope" class="authorization-row">
+              <text class="scope">{{item.label}}</text>
+              <text class="{{item.authorized ? 'allowed' : 'denied'}}">{{item.authorized ? '已授权' : '未授权'}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <view class="group-title">本机设置</view>
+  <view class="card local-card">
+    <view class="local-description">仅清除这台设备保存的自提和配送偏好。订单及收货地址会保留。</view>
+    <button class="local-action" loading="{{clearingStorage}}" disabled="{{clearingStorage}}" bindtap="onClearStorage">
+      清理本地设置<view class="chevron" />
     </button>
   </view>
-  <view class="card" wx:if="{{showAuth}}">
-    <view class="heading">
-      <image class="icon" src="/image/icon/member-5.png" mode="aspectFit" />
-      <text>隐私与授权</text>
-    </view>
-    <button class="action-row" bindtap="onOpenPrivacy"><text>隐私保护指引</text><text class="chevron">›</text></button>
-    <button class="action-row" bindtap="onOpenSetting"><text>微信授权设置</text><text class="chevron">›</text></button>
-    <view wx:if="{{settingsState === 'loading'}}" class="state">正在读取授权状态…</view>
-    <view wx:elif="{{settingsState === 'error'}}" class="state">
-      <text>{{settingsError}}</text><button class="retry" bindtap="loadSettings">重试</button>
-    </view>
-    <view wx:elif="{{settingsState === 'empty'}}" class="state">暂无微信授权记录</view>
-    <view wx:else class="authorization-list">
-      <view wx:for="{{authorizationItems}}" wx:key="scope" class="authorization-row">
-        <text class="scope">{{item.label}}</text>
-        <text class="{{item.authorized ? 'allowed' : 'denied'}}">{{item.authorized ? '已授权' : '未授权'}}</text>
-      </view>
-    </view>
-  </view>
-  <button class="contact" open-type="contact">联系门店客服</button>
-  <view class="card">
-    <view class="heading">本地设置</view>
-    <text class="description">仅清除这台设备上保存的自提或配送偏好。订单和收货地址会保留。</text>
-    <button class="clear-button" loading="{{clearingStorage}}" disabled="{{clearingStorage}}" bindtap="onClearStorage">清理本地设置</button>
-  </view>
-  <view class="card">
-    <view class="heading">账号注销</view>
+
+  <view class="group-title">账号注销</view>
+  <view class="card deactivation-card">
     <view wx:if="{{deactivationState === 'loading'}}" class="state">正在查询注销状态…</view>
-    <view wx:elif="{{deactivationState === 'error'}}" class="state">
-      <text>{{deactivationError}}</text><button class="retry" bindtap="loadDeactivation">重试</button>
+    <view wx:elif="{{deactivationState === 'error'}}" class="state error">
+      <text>{{deactivationError}}</text><button class="retry-inline" bindtap="loadDeactivation">重试</button>
     </view>
     <block wx:elif="{{deactivationState === 'ready'}}">
-      <view class="state"><text>注销申请</text><text class="status">{{deactivationStatusText}}</text></view>
-      <text wx:if="{{deactivationPending}}" class="description">工作人员正在处理，无需重复提交。</text>
+      <view class="deactivation-status"><text>申请状态</text><text class="status-value">{{deactivationStatusText}}</text></view>
+      <text wx:if="{{deactivationPending}}" class="deactivation-note">工作人员正在处理，请勿重复提交。</text>
+      <text wx:if="{{deactivation.status === 'REJECTED'}}" class="deactivation-note">申请未通过。如需了解原因，请拨打门店电话。</text>
     </block>
     <block wx:elif="{{deactivationState === 'empty'}}">
-      <text class="description">申请将由工作人员审核，提交后不会立即删除账号、订单和积分。</text>
+      <text class="deactivation-note">注销申请将由工作人员审核。提交后不会立即删除账号、订单或积分。</text>
       <button class="danger-button" loading="{{submittingDeactivation}}" disabled="{{submittingDeactivation}}" bindtap="onRequestDeactivation">{{submittingDeactivation ? '正在提交' : '申请注销账号'}}</button>
     </block>
   </view>
+
+  <button class="shop-contact-button" bindtap="onShopContact">
+    <image src="/image/controls/headset.png" mode="aspectFit" />联系门店
+  </button>
+  <include src="../../templates/shop-contact.wxml" />
 </view>

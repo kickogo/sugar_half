@@ -30,6 +30,8 @@ function load(name, catalog = {}, runtime = {}) {
     module: {}, wx, setTimeout, clearTimeout,
     Page(page) { context.page = page; },
     require(id) {
+      if (id === '../../utils/catalog-maintenance') return require('../miniprogram/utils/catalog-maintenance');
+      if (id === './spec-form') return require('../miniprogram/pages/product-edit/spec-form');
       if (id === '../../services/storage') return require('../miniprogram/services/storage');
       if (id === '../../services/staff') return staff;
       if (id === '../../services/catalog-admin') return { isAccessError: () => false, ...catalog };
@@ -170,7 +172,7 @@ test('上传进行中不能重复选图或提交，离开页面后忽略上传�
   assert.equal(page.data.dirty, false);
 });
 
-test('规格重复阻止提交，正确上传主图后保留七组规格和分值，保存返回前防重', async () => {
+test('规格重复阻止提交，正确上传主图后保留双层夹心的八组规格和分值，保存返回前防重', async () => {
   const writes = [];
   const { page, pickers, messages } = load('edit', {
     async create(product) { writes.push(product); return { goodsId: 'cake', version: 1 }; }
@@ -186,14 +188,14 @@ test('规格重复阻止提交，正确上传主图后保留七组规格和分�
   assert.match(messages.at(-1), /重复/);
   assert.equal(writes.length, 0);
   page.onSpecInput(event({ key: 'size', index: 1, field: 'name' }, '大号'));
-  page.onSpecInput(event({ key: 'size', index: 1, field: 'priceYuan' }, '10.80'));
+  page.onSpecInput(event({ key: 'size', index: 1, field: 'priceYuan' }, '99.68'));
   await page.onSubmit();
   await page.onSubmit();
   page.onUnload();
   assert.equal(writes.length, 1);
   assert.equal(writes[0].name, '柠檬蛋糕');
   assert.equal(writes[0].priceCents, 8888);
-  assert.equal(Object.keys(writes[0].specConfig).length, 7);
+  assert.equal(Object.keys(writes[0].specConfig).length, 8);
   assert.equal(writes[0].specConfig.size[1].priceDeltaCents, 1080);
 });
 

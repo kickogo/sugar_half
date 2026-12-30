@@ -1,0 +1,18 @@
+<view class="shop-contact-overlay" wx:if="{{shopContactOpen}}" catchtouchmove="onShopContactMove">
+  <view class="shop-contact-mask" bindtap="onCloseShopContact" />
+  <view class="shop-contact-card" catchtap="onShopContactMove" aria-role="dialog" aria-label="联系门店">
+    <button class="shop-contact-close" bindtap="onCloseShopContact" aria-label="关闭">×</button>
+    <view class="shop-contact-title">联系门店</view>
+    <image wx:if="{{shopContactQr}}" class="shop-contact-qr" src="{{shopContactQr}}" mode="aspectFit" show-menu-by-longpress="{{true}}" aria-label="长按二维码添加门店微信" />
+    <view wx:else class="shop-contact-empty">
+      <image class="shop-contact-wechat-icon" src="/image/controls/wechat.png" mode="aspectFit" />
+      <text>扫码添加门店微信</text>
+      <text class="shop-contact-note">{{shopContactLoading ? '正在读取门店信息…' : '门店微信二维码尚未上传'}}</text>
+    </view>
+    <view wx:if="{{shopContactQr}}" class="shop-contact-note">长按二维码添加门店微信</view>
+    <button wx:if="{{shopContactPhone}}" class="shop-contact-phone" bindtap="onShopPhone">
+      <image class="shop-contact-phone-icon" src="/image/controls/phone.png" mode="aspectFit" />
+      拨打门店电话
+    </button>
+  </view>
+</view>

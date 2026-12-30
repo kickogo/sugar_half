@@ -20,7 +20,7 @@
     <view wx:if="{{expanded}}" class="store-extra">
       <text>取货方式　{{store.pickupEnabled ? '到店自提' : ''}} {{store.deliveryEnabled ? '同城配送' : ''}}</text>
       <text wx:if="{{store.phone}}">联系电话　{{store.phone}}</text>
-      <button class="contact" open-type="contact">联系门店</button>
+      <button class="contact" bindtap="onShopContact">添加微信或拨打门店电话</button>
     </view>
     <view class="buttons">
       <button class="go-menu" bindtap="goMenu">去点单</button>
@@ -28,3 +28,4 @@
     </view>
   </view>
 </view>
+<include src="../../templates/shop-contact.wxml" />

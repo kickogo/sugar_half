@@ -28,7 +28,9 @@
     "pages/business-licenses/business-licenses",
     "pages/public-content-admin/public-content-admin",
     "pages/profile/profile",
-    "pages/account-settings/account-settings"
+    "pages/account-settings/account-settings",
+    "pages/business-insights/business-insights",
+    "pages/store-decoration/store-decoration"
   ],
   "window": {
     "backgroundColor": "#FFFAF3",
@@ -44,21 +46,22 @@
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",
   "tabBar": {
-    "backgroundColor": "#fffaf3",
-    "selectedColor": "#761F26",
+    "backgroundColor": "#f8f2e9",
+    "borderStyle": "white",
+    "selectedColor": "#9e1a29",
     "color": "#67584d",
     "list": [
       {
         "pagePath": "pages/index/index",
         "text": "首页",
-        "iconPath": "image/icon/首页_idle.png",
-        "selectedIconPath": "image/icon/首页_active.png"
+        "iconPath": "image/controls/store-idle.png",
+        "selectedIconPath": "image/controls/store-active.png"
       },
       {
         "pagePath": "pages/goods/goods",
         "text": "点单",
-        "iconPath": "image/icon/全部商品_idle.png",
-        "selectedIconPath": "image/icon/全部商品_active.png"
+        "iconPath": "image/controls/cake-idle.png",
+        "selectedIconPath": "image/controls/cake-active.png"
       },
       {
         "pagePath": "pages/member-code/member-code",
@@ -69,14 +72,14 @@
       {
         "pagePath": "pages/cart/cart",
         "text": "购物车",
-        "iconPath": "image/brand/cart.png",
-        "selectedIconPath": "image/brand/cart-active.png"
+        "iconPath": "image/controls/cart-idle.png",
+        "selectedIconPath": "image/controls/cart-active.png"
       },
       {
         "pagePath": "pages/my/my",
         "text": "我的",
-        "iconPath": "image/icon/我的_idle.png",
-        "selectedIconPath": "image/icon/我的_active.png"
+        "iconPath": "image/controls/person-idle.png",
+        "selectedIconPath": "image/controls/person-active.png"
       }
     ]
   }

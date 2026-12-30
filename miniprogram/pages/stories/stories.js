@@ -1,4 +1,5 @@
 'use strict';
+const { initialShopContact, shopContactMethods } = require('../../utils/shop-contact');
 
 const stories = [
   ['樱桃的红，庆祝的红','Cherry on Top','08','留一点空白，让樱桃成为主角。','切蛋糕之前，先把蜡烛和贺卡摆在一边。等人都到齐，再请今天的主角点上第一支蜡烛。','樱桃的亮红和细腻的奶油很相配。挑一块素色桌布，挪到窗边，光就会落在樱桃的弧线上。'],
@@ -14,6 +15,7 @@ const stories = [
 const journal = require('./journal');
 
 Page({
+  data: { ...initialShopContact },
   data: {
     stories, story:null, service:false, following:false, liked:false, comments:[], summaryOpen:false,
     types:['企业团购','生日定制','宴会甜点'], type:'企业团购', people:'', needs:'', ticket:null
@@ -31,7 +33,7 @@ Page({
     }
   },
   onShow() { this._visible = true; },
-  onHide() { this._visible = false; },
+  onHide() { this._visible = false; this.closeShopContact(); },
   onUnload() { this.onHide(); },
   open(e) {
     const id = Number(e.currentTarget.dataset.id);
@@ -90,5 +92,6 @@ Page({
     const fallback = () => wx.showModal({ title:'请手动复制咨询内容', content:data, showCancel:false });
     if (typeof wx.setClipboardData !== 'function') return fallback();
     wx.setClipboardData({ data, fail:() => { if (this._visible) fallback(); } });
-  }
+  },
+  ...shopContactMethods
 });

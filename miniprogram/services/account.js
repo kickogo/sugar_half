@@ -6,6 +6,8 @@ const MESSAGES = Object.freeze({
   INVALID_ARGUMENT: '请检查个人资料后重试',
   FORBIDDEN_FIELD: '个人资料包含不可修改的内容',
   FORBIDDEN_ACTION: '暂时无法完成该操作',
+  PHONE_AUTH_INVALID: '微信手机号授权已过期，请重新授权',
+  PHONE_AUTH_UNAVAILABLE: '手机号验证暂不可用，请稍后重试',
   INTERNAL_ERROR: '账号服务暂时不可用，请稍后重试',
   RESPONSE_INVALID: '账号服务返回异常，请稍后重试'
 });
@@ -32,6 +34,12 @@ function normalizeProfile(value) {
   return {
     nickName: value.nickName,
     avatarUrl: value.avatarUrl,
+    gender: ['male', 'female'].includes(value.gender) ? value.gender : '',
+    birthday: typeof value.birthday === 'string' ? value.birthday : '',
+    birthdayCalendar: value.birthdayCalendar === 'lunar' ? 'lunar' : 'solar',
+    region: typeof value.region === 'string' ? value.region : '',
+    recommendations: value.recommendations === true,
+    phoneMasked: typeof value.phoneMasked === 'string' ? value.phoneMasked : '',
     memberStatus: value.memberStatus,
     scores: value.scores
   };
@@ -76,7 +84,17 @@ async function updateProfile(profile, options = {}) {
   const payload = {};
   if (Object.prototype.hasOwnProperty.call(source, 'nickName')) payload.nickName = source.nickName;
   if (Object.prototype.hasOwnProperty.call(source, 'avatarUrl')) payload.avatarUrl = source.avatarUrl;
+  for (const field of ['gender', 'birthday', 'birthdayCalendar', 'region', 'recommendations']) {
+    if (Object.prototype.hasOwnProperty.call(source, field)) payload[field] = source[field];
+  }
   const data = await call('updateProfile', payload, options.client);
+  return normalizeProfile(data.profile);
+}
+
+async function bindPhone(code, options = {}) {
+  const value = typeof code === 'string' ? code.trim() : '';
+  if (!value || value.length > 512) throw serviceError('INVALID_ARGUMENT');
+  const data = await call('bindPhone', { code: value }, options.client);
   return normalizeProfile(data.profile);
 }
 
@@ -90,4 +108,4 @@ async function requestDeactivation(options = {}) {
   return normalizeDeactivation(data.deactivation);
 }
 
-module.exports = { MESSAGES, getDeactivation, getProfile, requestDeactivation, updateProfile };
+module.exports = { MESSAGES, bindPhone, getDeactivation, getProfile, requestDeactivation, updateProfile };

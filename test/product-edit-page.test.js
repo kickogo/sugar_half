@@ -34,7 +34,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-test('product form emits exactly seven spec groups and prices only allowed groups', () => {
+test('product form defaults to eight spec groups with two fillings and prices only allowed groups', () => {
   const { exports } = loadModule();
   const form = exports.defaultForm();
   Object.assign(form, {
@@ -47,7 +47,7 @@ test('product form emits exactly seven spec groups and prices only allowed group
   assert.equal(typeof product.specConfig.size[0], 'object');
   assert.equal(typeof product.specConfig.packaging[0], 'object');
   assert.equal(typeof product.specConfig.cream[0], 'object');
-  for (const key of ['filling', 'card', 'candle', 'mention']) assert.equal(typeof product.specConfig[key][0], 'string');
+  for (const key of ['filling', 'filling2', 'card', 'candle', 'mention']) assert.equal(typeof product.specConfig[key][0], 'string');
 });
 
 test('product form rejects invalid money, missing image and empty spec groups', () => {
@@ -83,7 +83,7 @@ test('product form loads lossless legacy option prices and leaves malformed grou
     name: 'Legacy cake', priceCents: 1000, imageUrl: 'cloud://env.bucket/product-images/main.jpg',
     detailImageUrls: [], category: 'birthday', desc: '', isRecommend: false, specConfig: storedSpecConfig
   });
-  assert.equal(legacy.specConfig.size[0].priceYuan, '12.50');
+  assert.equal(legacy.specConfig.size[0].priceYuan, '22.50');
   assert.equal(legacy.specConfig.packaging[0].priceYuan, '2.00');
 
   const repairable = exports.toForm({

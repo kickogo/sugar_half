@@ -46,3 +46,5 @@
 .claim { margin-left:15rpx; background:var(--shop-accent); color:white; flex:none; width:140rpx; border-radius:40rpx; font-size:26rpx; line-height:76rpx; }
 .claim[disabled] { background:var(--shop-line); color:var(--shop-muted); }
 .claim-all { margin-top:30rpx; }
+
+.offer .summary .face { display:inline; margin:0; color:var(--shop-accent); }

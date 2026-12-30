@@ -1,0 +1,123 @@
+dialog.editor-dialog{
+  --wine:#94243a;--muted:#786763;--line:#ede4df;--gutter:26px;
+  width:min(882px,95vw);max-width:none;max-height:91dvh;padding:0;border:0;border-radius:19px;
+  box-shadow:0 18px 75px #37181c29;font:14px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;
+  color:#352421;background:#fff;overflow:hidden
+}
+.editor-dialog[open]{display:flex;flex-direction:column}
+.editor-dialog::backdrop{background:#2c171d59}
+.editor-dialog div{display:block;min-width:0;gap:0;justify-content:normal;margin:0}
+.editor-dialog button:disabled{opacity:.45;cursor:not-allowed}
+.editor-dialog .editor-head,.editor-dialog .editor-foot{
+  display:flex;align-items:center;gap:12px;padding:17px var(--gutter)
+}
+.editor-dialog .editor-head{border-bottom:1px solid var(--line)}
+.editor-head h2{font-size:20px;margin:0 auto 0 0}
+.editor-dialog .editor-close{padding:0;width:32px;height:32px;border:0;border-radius:50%;background:#f7f4f2;color:#795950;font:22px/1 sans-serif}
+.editor-dialog .editor-scroll{margin:0;flex:1 1 auto;min-width:0;min-height:0;padding:22px var(--gutter);border:none;overflow:auto;overscroll-behavior:contain}
+.editor-dialog .editor-basic{display:grid;grid-template-columns:1.25fr 1fr;gap:26px}
+.editor-dialog .editor-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.editor-fields .editor-wide{grid-column:1/-1}
+.editor-fields label{display:flex;flex-direction:column;gap:5px;font-size:13px;min-width:0}
+.editor-dialog input:not([type=checkbox]),.editor-dialog select{
+  width:100%;height:38px;min-width:0;padding:0 10px;color:#352421;background:white;font-size:14px;line-height:1.5;
+  border:1px solid #dfd6d1;border-radius:8px
+}
+.editor-dialog input:not([type=checkbox]){cursor:text}
+.editor-dialog input:focus-visible,.editor-dialog select:focus-visible{outline:2px solid #b7576359;outline-offset:1px}
+.editor-dialog small{display:block;color:var(--muted);font-size:12px}
+.editor-dialog .editor-pictures{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:11px 0 14px}
+.editor-slot{position:relative}
+.editor-dialog .editor-pick{
+  width:100%;aspect-ratio:1;padding:0;overflow:hidden;font-size:13px;background:#fffbf8;
+  border:1px dashed #d5bbb2;border-radius:12px;color:#96635b
+}
+.editor-dialog .editor-pick:hover{border-color:var(--wine);background:#fff7f4}
+.editor-pick img{width:100%;height:100%;object-fit:cover}
+.editor-dialog .editor-drop{
+  position:absolute;top:-6px;right:-6px;padding:0;width:22px;height:22px;border-radius:50%;
+  background:#523533;color:white;font-size:16px
+}
+.editor-dialog .editor-promotion{
+  margin:19px 0 22px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;
+  padding:11px 16px;min-height:56px;border-radius:10px;background:#faf7f4;font-size:13px
+}
+.editor-promotion label,.editor-option label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.editor-promotion input[type=checkbox]{margin:0;width:16px;height:16px;accent-color:var(--wine)}
+.editor-dialog .editor-promotion .editor-addon-price{width:138px;height:34px}
+.editor-dialog .editor-caption{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+.editor-caption h3{font-size:16px}
+.editor-dialog .editor-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.editor-spec{border:1px solid var(--line);border-radius:12px;padding:11px 14px 15px}
+.editor-dialog .editor-spec-head,.editor-dialog .editor-option{display:flex;gap:9px;align-items:center}
+.editor-dialog .editor-spec-head{justify-content:space-between;margin-bottom:8px}
+.editor-spec-head strong{margin-right:auto}
+.editor-spec small{margin:-3px 0 10px}
+.editor-dialog .editor-option .editor-option-price{font-variant-numeric:tabular-nums}
+.editor-dialog .editor-sizes .editor-option-price{width:110px}
+.editor-dialog .editor-price[readonly]{color:#694e46;background:#f6f3f1;cursor:default}
+.editor-dialog .editor-copy,.editor-dialog .editor-library{
+  padding:13px 16px;background:#faf7f4;border-radius:10px
+}
+.editor-dialog .editor-copy,.editor-dialog .editor-library-head,.editor-copy label,.editor-dialog .editor-group-actions{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap
+}
+.editor-dialog .editor-copy{margin-bottom:18px}
+.editor-copy label{flex:1 1 300px;min-width:0;font-weight:600}
+.editor-dialog .editor-copy-source,.editor-dialog .editor-group-source{width:0;flex:1;font-weight:400}
+.editor-dialog .editor-group-source{max-width:340px}
+.editor-dialog .editor-group-preview{margin-top:8px;max-height:84px;overflow:auto;overflow-wrap:anywhere;white-space:pre-line}
+.editor-dialog .editor-group-actions:not(:empty){margin-top:10px;gap:8px}
+.editor-dialog .editor-group-apply,.editor-dialog .editor-save-group,.editor-dialog .editor-group-delete{
+  color:var(--wine);font-size:13px;background:white;border-color:#ead7d4;padding:5px 10px
+}
+.editor-dialog .editor-save-group,.editor-dialog .editor-group-delete{background:transparent;border:none;padding:3px}
+.editor-dialog .editor-group-apply:hover,.editor-dialog .editor-save-group:hover,.editor-dialog .editor-group-delete:hover{background:#f6e8e6}
+.editor-group-dialog p{white-space:pre-line;overflow-wrap:anywhere;max-height:25dvh;overflow:auto}
+.editor-group-dialog label{display:grid;gap:6px}
+.editor-group-dialog input{border:1px solid #dfd6d1;border-radius:8px;width:100%;padding:9px 12px;cursor:text}
+.editor-group-dialog small:not(:empty){display:block;margin-top:8px;color:#ad3f26}
+.editor-dialog .editor-add,.editor-dialog .editor-remove{padding:3px;border:none;color:var(--wine);font-size:13px}
+.editor-dialog .editor-remove{flex:none;color:var(--muted);width:24px;height:26px;font-size:18px}
+.editor-dialog .editor-options{display:grid;gap:8px}
+.editor-option label{font-size:12px;color:var(--muted)}
+.editor-dialog .editor-option .editor-option-price{width:80px}
+.editor-dialog .editor-foot{border-top:1px solid var(--line);padding-block:15px}
+.editor-dialog .editor-foot button{min-height:40px;flex:none}
+.editor-dialog .editor-submit{background:var(--wine);color:white}
+.editor-message{margin-right:auto;overflow-wrap:anywhere;color:var(--muted);font-size:13px}
+.editor-message.editor-error{color:#ad3f26}
+@media(max-width:760px){
+  dialog.editor-dialog{--gutter:15px}
+  .editor-dialog .editor-basic,.editor-dialog .editor-specs{grid-template-columns:minmax(0,1fr);gap:14px}
+  .editor-dialog .editor-pictures{max-width:382px}
+  .editor-dialog .editor-promotion{gap:12px;padding:12px}
+  .editor-dialog .editor-head,.editor-dialog .editor-foot{padding-block:11px;gap:8px}
+  .editor-dialog .editor-foot{flex-wrap:wrap}
+  .editor-dialog .editor-caption{gap:4px}
+}
+
+.editor-dialog .editor-caption h3{margin:0 auto 0 0}
+.editor-dialog .editor-template,.editor-dialog .editor-copy-upper{color:var(--wine);font-size:13px;padding:7px 12px;border:1px solid #ead1d0;background:#fff9f8}
+.editor-dialog .editor-template:hover,.editor-dialog .editor-copy-upper:hover{background:#faf0ee}
+.editor-dialog .editor-source{max-width:190px;font-size:13px}
+.editor-dialog .editor-layer-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 10px}
+.editor-dialog .editor-copy-upper{margin-left:auto}
+.editor-dialog .editor-save-pair{color:white;font-weight:600;font-size:13px;padding:7px 12px;border-color:var(--wine);background:var(--wine)}
+.editor-dialog .editor-save-pair:hover{background:#7f1830}
+.editor-dialog .editor-sizes,.editor-dialog .editor-extras{margin-top:14px}
+.editor-extras summary{cursor:pointer;font-weight:600;padding:14px 0}
+.editor-extras summary span{color:var(--muted);font-size:13px;font-weight:400;margin-left:8px}
+@media(max-width:600px){
+  .editor-dialog .editor-spec-head{gap:4px;flex-wrap:wrap}
+  .editor-dialog .editor-group-actions:not(:empty){gap:5px}
+  .editor-dialog .editor-group-apply{padding:4px 6px}
+  .editor-dialog .editor-sizes .editor-option-price{width:83px}
+  .editor-dialog .editor-caption{gap:10px}
+  .editor-dialog .editor-source{max-width:none}
+  .editor-dialog .editor-layer-tools{gap:8px}
+  .editor-dialog .editor-layer-hint{order:3;width:100%}
+  .editor-dialog .editor-copy-upper,.editor-dialog .editor-save-pair{padding:5px 6px}
+  .editor-dialog .editor-option .editor-option-price{width:60px}
+  .editor-dialog .editor-option{gap:5px}
+}

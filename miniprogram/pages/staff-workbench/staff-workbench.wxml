@@ -14,6 +14,10 @@
       <text class="role-label">{{roleLabel}}</text>
       <button class="refresh" disabled="{{actionSubmitting}}" bindtap="onRefreshList">刷新列表</button>
     </view>
+    <button class="insights-link clickable" data-key="insights" bindtap="onModuleTap" disabled="{{actionSubmitting}}">
+      <view class="chart-symbol"><view /><view /><view /></view>
+      <text>经营数据</text><text class="summary">营业额 · 会员增长 · 商品排行</text><text>›</text>
+    </button>
     <view class="module-grid">
       <view wx:for="{{modules}}" wx:key="key" class="module-card clickable" data-key="{{item.key}}" bindtap="onModuleTap">
         <image class="module-icon" src="/image/icon/{{item.icon}}.png" mode="aspectFit" />

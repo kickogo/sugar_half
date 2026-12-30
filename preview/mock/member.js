@@ -1,5 +1,7 @@
 'use strict';
 
+const { nextBenefitCode } = require('./benefit-code');
+
 const STORE = {
   version: 1, name: '木渎花样城店', address: '苏州市吴中区木渎镇花样城',
   phone: '0000-00000000', businessHours: { open: '09:00', close: '21:00' },
@@ -88,14 +90,14 @@ function list(rows, { cursor, pageSize = 20 }) {
 }
 
 function createBenefits(scores, profile, now, club) {
-  const store = scores.filter(item => item.status === 1).map(item => ({ ...item }));
+  const store = club ? scores : scores.map(row => ({...row}));
   const benefits = club ? club.benefits : [];
   const redemptions = new Map();
 
   return function handle(data) {
     const { action, requestId, scoreItemId } = data;
     if (club && action && action.startsWith('club.')) return club.handle(data,list);
-    if (action === 'listStore') return list(store, data);
+    if (action === 'listStore') return list(store.filter(item => item.status === 1), data);
     if (action === 'listBenefits') {
       const time = now();
       return list(benefits.map(item => item.expiresAt <= time ? { ...item, status: 'EXPIRED' } : item), data);
@@ -106,12 +108,13 @@ function createBenefits(scores, profile, now, club) {
     }
     if (redemptions.has(requestId)) return ok(redemptions.get(requestId));
     const item = store.find(row => row._id === scoreItemId);
-    if (!item) return fail('ITEM_UNAVAILABLE', '权益商品不可兑换');
+    if (profile.memberStatus === 'SUSPENDED') return fail('MEMBER_INACTIVE','会员已暂停');
+    if (!item || item.status !== 1) return fail('ITEM_UNAVAILABLE', '权益商品不可兑换');
     if (item.stock <= 0) return fail('OUT_OF_STOCK', '库存不足');
     if (profile.scores < item.requiredScores) return fail('INSUFFICIENT_SCORES', '积分不足');
 
     const time = now();
-    const benefitCode = 'DEMO-' + String(benefits.length + 1).padStart(4, '0');
+    const benefitCode = nextBenefitCode();
     const expiresAt = item.expireTime > time ? item.expireTime : time + 30 * 86400000;
     benefits.unshift({
       ...(club ? {clubVersion:1,source:'redeem'} : {}),
@@ -130,11 +133,29 @@ function createBenefits(scores, profile, now, club) {
 
 function createAccount(profile, now) {
   let deactivation = null;
+  let phoneAuthorizationUsed = false;
+  Object.assign(profile, {
+    gender: '', birthday: '', birthdayCalendar: 'solar', region: '',
+    recommendations: false, phoneMasked: ''
+  });
   return function handle(data) {
     if (data.action === 'getProfile') return ok({ profile });
+    if (data.action === 'bindPhone') {
+      if (Object.keys(data).some(key => !['action', 'code'].includes(key))) {
+        return fail('FORBIDDEN_FIELD', '手机号只能通过微信授权绑定');
+      }
+      if (data.code !== 'preview-phone-authorization' || phoneAuthorizationUsed) {
+        return fail('PHONE_AUTH_INVALID', '预览手机号授权码无效或已使用');
+      }
+      phoneAuthorizationUsed = true;
+      // Deliberately return only a synthetic masked placeholder, never a phone number.
+      profile.phoneMasked = '138****0000';
+      return ok({ profile });
+    }
     if (data.action === 'updateProfile') {
-      if (Object.keys(data).some(key => !['action', 'nickName', 'avatarUrl'].includes(key))) {
-        return fail('FORBIDDEN_FIELD', '只能修改昵称和头像');
+      const editable = ['action', 'nickName', 'avatarUrl', 'gender', 'birthday', 'birthdayCalendar', 'region', 'recommendations'];
+      if (Object.keys(data).some(key => !editable.includes(key))) {
+        return fail('FORBIDDEN_FIELD', '只能修改个人资料字段');
       }
       const { nickName = profile.nickName, avatarUrl = profile.avatarUrl } = data;
       if (typeof nickName !== 'string' || !nickName.trim() || Array.from(nickName.trim()).length > 24
@@ -144,6 +165,37 @@ function createAccount(profile, now) {
       }
       profile.nickName = nickName.trim();
       profile.avatarUrl = avatarUrl;
+      if (Object.prototype.hasOwnProperty.call(data, 'gender')) {
+        if (!['', 'male', 'female'].includes(data.gender)) return fail('INVALID_ARGUMENT', '性别选项无效');
+        profile.gender = data.gender;
+      }
+      if (Object.prototype.hasOwnProperty.call(data, 'birthday') || Object.prototype.hasOwnProperty.call(data, 'birthdayCalendar')) {
+        const birthday = Object.prototype.hasOwnProperty.call(data, 'birthday') ? data.birthday : '';
+        const birthdayCalendar = data.birthdayCalendar || 'solar';
+        const match = typeof birthday === 'string' && !birthday
+          ? true : typeof birthday === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.test(birthday);
+        if (!match || !['solar', 'lunar'].includes(birthdayCalendar)) return fail('INVALID_ARGUMENT', '生日格式无效');
+        if (birthday && birthdayCalendar === 'lunar' && Number(birthday.slice(-2)) > 30) return fail('INVALID_ARGUMENT', '农历日期无效');
+        if (birthday && birthdayCalendar === 'solar') {
+          const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthday);
+          const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+          if (date.getUTCFullYear() !== Number(y) || date.getUTCMonth() !== Number(m) - 1 || date.getUTCDate() !== Number(d)) {
+            return fail('INVALID_ARGUMENT', '公历日期无效');
+          }
+        }
+        profile.birthday = birthday;
+        profile.birthdayCalendar = birthdayCalendar;
+      }
+      if (Object.prototype.hasOwnProperty.call(data, 'region')) {
+        if (typeof data.region !== 'string' || Array.from(data.region.trim()).length > 80 || /[\u0000-\u001f\u007f-\u009f]/.test(data.region)) {
+          return fail('INVALID_ARGUMENT', '地区格式无效');
+        }
+        profile.region = data.region.trim();
+      }
+      if (Object.prototype.hasOwnProperty.call(data, 'recommendations')) {
+        if (typeof data.recommendations !== 'boolean') return fail('INVALID_ARGUMENT', '个性化推荐选项无效');
+        profile.recommendations = data.recommendations;
+      }
       return ok({ profile });
     }
     if (data.action === 'requestDeactivation' && !deactivation) {
@@ -196,4 +248,4 @@ function createMember({ scores = [], now = Date.now, club, profile = { nickName:
   };
 }
 
-module.exports = { createMember };
+module.exports = { createMember, previewStore: () => JSON.parse(JSON.stringify(STORE)) };

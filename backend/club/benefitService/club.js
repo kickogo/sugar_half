@@ -2,9 +2,12 @@
 
 const { createHash, randomBytes } = require('node:crypto');
 const core = require('./core');
+const { inventory } = require('./ops-stock');
+const { activeOffers } = require('./ops-offers');
 const { hash, log } = require('./observability');
 const { getMember, changePoints } = require('./club-common');
 const { CATALOG, OFFERS, giftId, promoId, keyedId } = require('./catalog');
+const { MILESTONES, PAID_STATUSES, collectGoods, progressOf } = require('./collection-core');
 
 const DAY = 86400000;
 const ownerOf = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -39,17 +42,6 @@ function publicBenefit(row, now) {
   };
 }
 
-function inventory(row, now) {
-  const item = row && CATALOG.find(entry => entry._id === row._id);
-  // 目录规则和预置版本必须一致。库存和上下架状态只取自数据库。
-  if (!item || row.status !== 1 || row.clubVersion !== 1 ||
-      !Number.isSafeInteger(row.stock) || row.stock < 0 ||
-      !Number.isSafeInteger(row.redeemCount) || row.redeemCount < 0 || row.redeemCount >= Number.MAX_SAFE_INTEGER ||
-      (row.expireTime != null && (!Number.isSafeInteger(row.expireTime) || row.expireTime <= now)) ||
-      ['requiredScores','kind','faceValue','minSpendCents','title'].some(key => row[key] !== item[key])) return null;
-  return { ...item, stock: row.stock, expireTime: row.expireTime ?? null };
-}
-
 async function listStore(db, event, now) {
   const size = core.pageSize(event.pageSize);
   check(size, 'INVALID_QUERY', '每页商品数量无效');
@@ -65,15 +57,16 @@ async function listStore(db, event, now) {
 }
 
 async function summary(db, openid, now) {
-  const [member, claimed, history] = await Promise.all([
+  const [member, claimed, history, active] = await Promise.all([
     getMember(db, openid, now),
     db.collection('benefits').where({ _openid: openid, source: 'offer', clubVersion: 1 }).limit(OFFERS.length).get(),
     db.collection('idempotency_records').where({ ownerHash: ownerOf(openid), domain: 'club.bindGift', status: 'DONE' })
-      .orderBy('createdAt', 'desc').orderBy('_id', 'desc').limit(50).get()
+      .orderBy('createdAt', 'desc').orderBy('_id', 'desc').limit(50).get(),
+    activeOffers(db,db.command)
   ]);
   const { level, scores, growth, balanceCents, memberStatus } = member;
-  const offers = OFFERS.map(({ id, title, desc, faceValue, minSpendCents }) => ({
-    id, title, desc, faceValue, minSpendCents, claimed: claimed.data.some(row => row.offerId === id)
+  const offers = active.map(({ id, title, desc, faceValue, minSpendCents, days }) => ({
+    id, title, desc, faceValue, minSpendCents, days, claimed: claimed.data.some(row => row.offerId === id)
   }));
   const gifts = history.data.map(({ result, createdAt }) => ({
     title: result.title, amountCents: result.amountCents, createdAt
@@ -107,8 +100,12 @@ async function updateOne(tx, table, filter, data) {
   check(updated.stats.updated === 1, 'CLUB_CONFLICT', '状态已变更，请刷新后重试');
 }
 
+function makeBenefitCode() {
+  return 'TS' + randomBytes(12).toString('hex').toUpperCase();
+}
+
 async function issue(tx, openid, item, source, now, expiresAt) {
-  const benefitCode = 'TS' + randomBytes(12).toString('hex').toUpperCase();
+  const benefitCode = makeBenefitCode();
   const data = {
     _openid: openid, scoreItemId: item._id || item.id, source, clubVersion: 1,
     itemSnapshot: publicItem(item), status: 'ACTIVE', benefitCode, createdAt: now, expiresAt
@@ -121,14 +118,14 @@ async function issue(tx, openid, item, source, now, expiresAt) {
   return { benefitCode, status: data.status, title: item.title, expiresAt };
 }
 
-async function grant(tx, openid, offerId, now) {
-  const offers = OFFERS.filter(o => offerId === 'all' ? o.id !== 'welfare59' : o.id === offerId);
-  check(offers.length, 'INVALID_ARGUMENT', '活动不存在');
+async function grant(tx, openid, offerId, now, command) {
+  const offers = (await activeOffers(tx,command)).filter(o => offerId === 'all' ? o.id !== 'welfare59' : o.id === offerId);
+  check(offers.length, 'OFFER_UNAVAILABLE', '活动已暂停，请刷新查看其他优惠');
   const claimed = (await tx.collection('benefits').where({ _openid: openid, source: 'offer', clubVersion: 1 })
     .limit(OFFERS.length).get()).data;
   const available = offers.filter(o => !claimed.some(row => row.offerId === o.id));
   check(available.length, 'ALREADY_CLAIMED', '该优惠券已领取，请到我的券查看');
-  for (const item of available) await issue(tx, openid, item, 'offer', now, now + 30 * DAY);
+  for (const item of available) await issue(tx, openid, item, 'offer', now, now + item.days * DAY);
   return { claimed: available.length, offerIds: available.map(o => o.id) };
 }
 
@@ -161,6 +158,92 @@ function codeFor(ownerHash, nonce, secret) {
 
 function record(domain, ownerHash, idempotencyKey, requestHash, result, now) {
   return { domain, ownerHash, idempotencyKey, requestHash, result, status: 'DONE', createdAt: now, updatedAt: now };
+}
+
+async function purchasedGoods(db, openid, threshold = 0) {
+  const goods = new Set();
+  const orderIds = [];
+  const pageSize = 50;
+  let cursor;
+  for (;;) {
+    const filter = { _openid: openid, status: db.command.in(PAID_STATUSES) };
+    if (cursor) filter._id = db.command.gt(cursor);
+    const { data } = await db.collection('orders').where(filter).orderBy('_id', 'asc').limit(pageSize).get();
+    for (const order of data) {
+      const count = goods.size;
+      collectGoods([order], goods);
+      if (count < threshold && goods.size > count) orderIds.push(order._id);
+    }
+    if (data.length < pageSize) return { goods, orderIds };
+    cursor = data[data.length - 1]._id;
+  }
+}
+
+async function collectionReceipts(source, ownerHash) {
+  const { data } = await source.collection('idempotency_records')
+    .where({ domain: 'club.claimCollection', ownerHash, status: 'DONE' })
+    .orderBy('_id', 'asc').limit(MILESTONES.length).get();
+  return data;
+}
+
+async function collection(db, openid, now) {
+  const [{ goods }, receipts, member] = await Promise.all([
+    purchasedGoods(db, openid), collectionReceipts(db, ownerOf(openid)), getMember(db, openid, now)
+  ]);
+  return progressOf(goods, receipts.map(row => row.result.threshold), member.scores);
+}
+
+async function claimCollection(db, openid, { action, threshold, requestId }, now) {
+  const milestone = MILESTONES.find(item => item.threshold === threshold);
+  check(milestone && core.makeRequestId(requestId));
+  const ownerHash = ownerOf(openid);
+  const requestKey = ownerOf(action, requestId);
+  const fingerprint = ownerOf(action, threshold);
+  const { goods, orderIds } = await purchasedGoods(db, openid, threshold);
+  const tx = await db.startTransaction();
+  const checkRequest = receipts => {
+    const previous = receipts.find(row => row.idempotencyKey === requestKey);
+    check(!previous || previous.requestHash === fingerprint, 'REQUEST_CONFLICT', '本次请求与原操作不一致');
+  };
+  try {
+    const receipts = await collectionReceipts(tx, ownerHash);
+    checkRequest(receipts);
+    const claimed = receipts.map(row => row.result.threshold);
+    const member = await getMember(tx, openid, now, true);
+    check(active(member), 'MEMBER_INACTIVE', '此会员账户暂不可用，请联系门店');
+    if (claimed.includes(threshold)) {
+      await tx.rollback();
+      return { ...ok({ ...progressOf(goods, claimed, member.scores), awarded: 0 }), idempotent: true };
+    }
+    // 事务只复核足以证明达标的订单，避免将全部历史订单写进事务回放包。
+    const verified = new Set();
+    if (goods.size >= threshold) {
+      const orders = await tx.collection('orders').where({ _openid: openid, _id: db.command.in(orderIds) })
+        .orderBy('_id', 'asc').limit(orderIds.length).get();
+      collectGoods(orders.data, verified);
+    }
+    check(verified.size >= threshold, 'COLLECTION_NOT_READY', '点亮的蛋糕款数还未达到领取条件');
+    const awarded = milestone.points;
+    await changePoints(tx, member, {
+      delta: awarded, type: 'collection', title: '蛋糕图鉴 · 点亮 ' + threshold + ' 款', threshold, now, requestId
+    });
+    const entry = record(action, ownerHash, requestKey, fingerprint, { threshold, awarded }, now);
+    const _id = 'club_collection_' + ownerOf(ownerHash, threshold);
+    await tx.collection('idempotency_records').add({ data: { ...entry, _id } });
+    await tx.commit();
+    return ok({ ...progressOf(goods, claimed.concat(threshold), member.scores), awarded });
+  } catch (error) {
+    await tx.rollback();
+    // 并发领取只允许一笔入账，另一笔在能确认已领取时返回最新进度。
+    if (!(error instanceof InvalidInput)) {
+      const receipts = await collectionReceipts(db, ownerHash);
+      checkRequest(receipts);
+      if (receipts.some(row => row.result.threshold === threshold)) {
+        return { ...ok({ ...await collection(db, openid, now), awarded: 0 }), idempotent: true };
+      }
+    }
+    throw error;
+  }
 }
 
 async function issueCode(tx, ownerHash, member, requestKey, secret, now) {
@@ -225,7 +308,7 @@ async function eligiblePromo(tx, key, now) {
   return Number.isSafeInteger(item.stock) && item.stock > 0 && OFFERS.some(o => o.id === item.offerId) ? item : null;
 }
 
-async function usePromo(tx, openid, member, item, ownerHash, now) {
+async function usePromo(tx, openid, member, item, ownerHash, now, command) {
   const { _id, amountCents, stock } = item;
   if (_id.startsWith('club_gift_')) {
     const balanceCents = member.balanceCents + amountCents;
@@ -234,7 +317,7 @@ async function usePromo(tx, openid, member, item, ownerHash, now) {
     await updateOne(tx, 'users', { _id: member._id, _openid: openid }, { balanceCents, updatedAt: now });
     return { title: '甜讯礼品卡', amountCents, balanceCents };
   }
-  const result = await grant(tx, openid, item.offerId, now);
+  const result = await grant(tx, openid, item.offerId, now, command);
   await updateOne(tx, 'public_config', { _id, status: 'ACTIVE', stock }, { stock: stock - 1, updatedAt: now });
   return result;
 }
@@ -265,6 +348,8 @@ function validFields(event, names) {
 
 const FIELDS = {
   'club.summary': [],
+  'club.collection': [],
+  'club.claimCollection': ['threshold'],
   'club.ledger': ['pageSize', 'cursor'],
   'club.claim': ['offerId'],
   'club.promo': ['code'],
@@ -315,9 +400,9 @@ async function executeWrite(db, openid, event, isAdmin, secret, now) {
       } else if (action === 'redeem') {
         result = await redeem(tx, member, event, now);
       } else if (action === 'club.claim') {
-        result = await grant(tx, openid, offerId, now);
+        result = await grant(tx, openid, offerId, now, db.command);
       } else {
-        result = await usePromo(tx, openid, member, item, ownerHash, now);
+        result = await usePromo(tx, openid, member, item, ownerHash, now, db.command);
       }
     }
     if (action !== 'club.code') {
@@ -343,9 +428,12 @@ async function handle(db, openid, event, isAdmin) {
     validFields(event, FIELDS[action]);
     if (event.cursor != null) check(typeof event.cursor === 'string' && event.cursor.length <= 512, 'INVALID_CURSOR', '分页位置已失效');
     if (action === 'club.summary') return ok(await summary(db, openid, start));
+    if (action === 'club.collection') return ok(await collection(db, openid, start));
     if (action === 'club.ledger') return ok(await ledger(db, openid, event));
     if (action === 'listStore') return ok(await listStore(db, event, start));
-    const result = await executeWrite(db, openid, event, isAdmin, process.env.MP_CLUB_SECRET, start);
+    const result = action === 'club.claimCollection'
+      ? await claimCollection(db, openid, event, start)
+      : await executeWrite(db, openid, event, isAdmin, process.env.MP_CLUB_SECRET, start);
     log('log', 'benefitService', action, { userHash: hash(openid), requestIdHash: hash(event.requestId),
       durationMs: Date.now() - start, errorCode: result.code || 'OK' });
     return result;
@@ -360,4 +448,4 @@ async function handle(db, openid, event, isAdmin) {
   }
 }
 
-module.exports = { handle, publicBenefit };
+module.exports = { handle, publicBenefit, makeBenefitCode };

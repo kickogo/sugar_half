@@ -11,11 +11,13 @@ async function save(tx, member, data) {
   if (result?.stats?.updated !== 1) fail('CLUB_DATA_INVALID','账户已变化，请刷新');
 }
 
-async function logChange(tx, member, {type,title,now,orderId,requestId,scoreItemId}, change) {
+async function logChange(tx, member, {type,title,now,orderId,requestId,scoreItemId,delta,operatorHash,threshold}, change) {
   const data = { _openid: member._openid, type, title, scoresChange: change, currentScores: member.scores, createdAt: now };
   if (orderId) data.orderId = orderId;
   if (requestId) data.requestId = requestId;
   if (scoreItemId) data.scoreItemId = scoreItemId;
+  if (type === 'adjust') Object.assign(data, { source:'admin', operatorHash, adjustmentDelta:delta });
+  if (type === 'collection') Object.assign(data, { threshold, awarded:delta });
   await tx.collection('scores_log').add({data});
 }
 
@@ -32,6 +34,17 @@ async function getMember(source, openid, now, create = false) {
       await users.add({data:row});
     }
   }
+  const member = projectMember(row, now);
+  const expired = (row.scores ?? 0) - member.scores;
+  if (create && expired) {
+    await save(source, member, {scores:member.scores,scoreLots:member.scoreLots,updatedAt:now});
+    await logChange(source,member,{type:'expire',title:'积分到期',now},-expired);
+  }
+  return member;
+}
+
+// 会员列表和顾客账户共用到期口径。查询列表时不写入账本，也不为每行重复查询。
+function projectMember(row, now) {
   const member = { ...row, scores:natural(row.scores ?? 0), growth:natural(row.growth ?? 0),
     balanceCents:natural(row.balanceCents ?? 0), scoreDebt:natural(row.scoreDebt ?? row.pointsDebt ?? 0),
     frozenLots:row.frozenLots ?? [], memberStatus:row.memberStatus || 'NONE' };
@@ -48,13 +61,7 @@ async function getMember(source, openid, now, create = false) {
   }
   const legacy = member.scores - sum(lots);
   member.scoreLots = lots.filter(lot => natural(lot.expiresAt) > now);
-  const next = legacy + sum(member.scoreLots);
-  const expired = member.scores - next;
-  member.scores = next;
-  if (create && expired) {
-    await save(source, member, {scores:next,scoreLots:member.scoreLots,updatedAt:now});
-    await logChange(source,member,{type:'expire',title:'积分到期',now},-expired);
-  }
+  member.scores = legacy + sum(member.scoreLots);
   return member;
 }
 
@@ -64,7 +71,10 @@ async function changePoints(tx, member, event) {
   const valid = (type === 'award' && delta > 0) || (type === 'redeem' && delta < 0)
     || (type === 'freeze' && delta < 0) || (type === 'unfreeze' && delta > 0)
     || (type === 'refund' && delta <= 0);
-  if (!valid || (type !== 'redeem' && !orderId)) fail('CLUB_DATA_INVALID','积分变动类型与金额不匹配');
+  const adjustment = type === 'adjust' && delta !== 0 && Math.abs(delta) <= 1000000 && event.requestId && event.operatorHash;
+  const collection = type === 'collection' && delta > 0 && event.requestId && !orderId &&
+    Number.isSafeInteger(event.threshold) && event.threshold > 0;
+  if (!adjustment && !collection && (!valid || (type !== 'redeem' && !orderId))) fail('CLUB_DATA_INVALID','积分变动类型与金额不匹配');
   const old = member.scores;
   const lots = member.scoreLots.map(lot => ({ ...lot })).sort((a,b) => a.expiresAt - b.expiresAt);
   const held = member.frozenLots.filter(lot => lot.orderId === orderId);
@@ -104,9 +114,10 @@ async function changePoints(tx, member, event) {
   const {scores,scoreLots,frozenLots,scoreDebt} = member;
   natural(scores);
   natural(scoreDebt);
-  await save(tx, member, {scores,scoreLots,frozenLots,scoreDebt,updatedAt:now});
+  await save(tx, member, {scores,scoreLots,frozenLots,scoreDebt,updatedAt:now,
+    ...(adjustment ? {opsRevision:natural((member.opsRevision ?? 0) + 1)} : {})});
   await logChange(tx,member,event,scores-old);
   return member;
 }
 
-module.exports = { getMember, changePoints, quote };
+module.exports = { getMember, projectMember, changePoints, quote };

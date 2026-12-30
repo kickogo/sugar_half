@@ -25,7 +25,7 @@
         <button class="primary copy-ticket" bindtap="copyTicket">复制咨询单</button>
         <button class="contact edit" bindtap="editTicket">修改需求</button>
       </view>
-      <button class="contact" open-type="contact">微信客服　›</button>
+      <button class="contact" bindtap="onShopContact">添加微信或拨打门店电话　›</button>
       <text class="note">咨询单只在当前页面显示。请复制后发给门店确认档期与报价。</text>
     </view>
   </view>
@@ -61,3 +61,4 @@
     <button class="contact" bindtap="showStores">店铺信息　›</button>
   </view>
 </view>
+<include src="../../templates/shop-contact.wxml" />

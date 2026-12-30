@@ -6,20 +6,23 @@ This specification applies whenever code reads or updates the signed-in user's p
 
 ## 2. Signatures
 
-The `accountService` cloud function accepts one of these actions:
+The current frozen production snapshot exposes these actions. The profile-enhanced candidate additionally supports optional editable fields and a separate one-time phone-binding action:
 
 - `getProfile` with no client-owned identity fields.
-- `updateProfile` with only `nickName` and `avatarUrl` in addition to `action`.
+- `updateProfile` with `nickName`, `avatarUrl`, optional `gender`, `birthday`, `birthdayCalendar`, `region`, or `recommendations` in addition to `action`.
+- `bindPhone` with only WeChat's short-lived `code` from `getPhoneNumber`. The server calls the official WeChat `cloud.openapi.phonenumber.getPhoneNumber` API, binds the returned number to the caller, and returns only `phoneMasked`. Full numbers and authorization codes are never logged, returned to the page, or accepted as client profile values.
 - `getDeactivation` with no client-owned identity fields.
 - `requestDeactivation` with no client-owned identity fields.
 
-All cloud responses use `{ success: true, data }` or `{ success: false, code, errMsg }`. The public profile projection is exactly `{ nickName, avatarUrl, memberStatus, scores }`. Deactivation records expose a stable status from `PENDING`, `PROCESSING`, `COMPLETED`, or `REJECTED`.
+All cloud responses use `{ success: true, data }` or `{ success: false, code, errMsg }`. The original profile projection is `{ nickName, avatarUrl, memberStatus, scores }`. The versioned profile-enhanced candidate also returns `gender`, `birthday`, `birthdayCalendar`, `region`, `recommendations`, and `phoneMasked`. Deactivation records expose a stable status from `PENDING`, `PROCESSING`, `COMPLETED`, or `REJECTED`.
 
 ## 3. Contracts
 
 - Identity MUST come from `cloud.getWXContext().OPENID`; never accept `_openid`, user id, scores, membership, or role from the client.
 - Every user read/update MUST be scoped by `_openid`. An update of an existing record SHOULD also include its `_id`.
-- Profile updates MUST reject fields outside the action/nickname/avatar whitelist.
+- Profile updates MUST reject fields outside the action/nickname/avatar and explicitly supported optional profile fields whitelist.
+- Gender is one of `male`, `female`, or empty. Birthday uses `YYYY-MM-DD`, empty clears it, and its calendar is `solar` or `lunar`. Solar days are checked against the Gregorian calendar. Lunar days are 1–30 and must not be treated as Gregorian conversion. Region is at most 80 Unicode code points. Recommendations is a boolean.
+- A phone number may be bound only through a valid WeChat short-lived authorization code. Neither `updateProfile` nor any alternate client field may write the number or masked value directly. Derive OPENID from the signed-in WeChat context, verify the official response's app identity when present, store the source number only as server-owned account data, and expose its masked representation only.
 - Nicknames MUST be trimmed, contain 1 to 24 Unicode code points, and contain no control characters.
 - Avatar values MUST be empty or a whitespace-free `cloud://<environment>/<path>` file id of at most 1024 characters. Before persistence, the cloud function MUST verify that CloudBase can resolve the file.
 - Missing user records MAY be represented by safe defaults on reads and MUST be created server-side on the first valid update. Duplicate-create races MUST reload and update the owner's record.
@@ -52,6 +55,7 @@ Bad: `{ action: 'updateProfile', _openid: 'another-user', scores: 99999 }` is re
 
 - Unit tests for all actions, missing OPENID, defaults, projection, field whitelist, nickname/avatar validation, avatar-access failure, first-write creation, and duplicate races.
 - Client-service tests for response validation and stable error mapping.
+- Candidate-only contract tests for profile defaults, solar and lunar values, controlled clearing, boolean recommendations, official one-time phone authorization, owner scoping, and masked projection. A source-code candidate does not imply deployment to the active PostgreSQL runtime.
 - Page tests for loading/success/error states, duplicate-submit protection, and callbacks after unload.
 - Storage tests proving only declared project keys are removed and `wx.clearStorage` is never called.
 - Deployment-contract tests proving `wx-server-sdk` is declared and the function is included in deployment documentation.

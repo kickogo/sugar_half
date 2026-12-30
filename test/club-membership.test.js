@@ -21,12 +21,15 @@ function mount(name, options = {}) {
     ...options.wx
   };
   const services = {
+    './services-menu': require('../miniprogram/pages/my/services-menu'),
     '../../services/benefits': { listBenefits: options.listBenefits },
     '../../services/account': { getProfile: options.getProfile },
     '../../services/staff': {}, '../../services/public-content': {},
     '../../constants/storage-keys': {}, '../../services/storage': {},
     '../../utils/tiers': require('../miniprogram/utils/tiers'),
+    '../../utils/decoration': require('../miniprogram/utils/decoration'),
     '../../utils/club-qr': require('../miniprogram/utils/club-qr'),
+    '../../utils/shop-contact': require('../miniprogram/utils/shop-contact'),
     '../../services/club': { summary: async () => ({ enabled: false }), ...options.club }
   };
   const summary = { exports: {} };
@@ -53,16 +56,17 @@ const result = (items, nextCursor = null) => ({
 
 test('five tier previews preserve the planned benefits without changing account state or opening a payment route', () => {
   const { page, routes } = mount('my');
+  assert.deepEqual(TIERS.map(row => row.name), ['初见', '相知', '心动', '告白', '热恋']);
   assert.deepEqual(TIERS.map(row => [row.threshold, row.discountText, row.rateText]), [
     [0, '日常价', '1 倍积分'], [30, '9.6 折', '1.2 倍积分'], [60, '9.5 折', '1.3 倍积分'],
     [100, '9.2 折', '1.5 倍积分'], [200, '8.8 折', '2 倍积分']
   ]);
   const profile = page.data.profile;
   page.onTier({ detail: { current: 2 } });
-  assert.equal(page.data.tier.name, '香缇');
+  assert.equal(page.data.tier.name, '心动');
   page.onTier(tap({ index: '4' }));
   page.onTier(tap({ index: '9' }));
-  assert.equal(page.data.tier.name, '臻选');
+  assert.equal(page.data.tier.name, '热恋');
   assert.equal(page.data.profile, profile);
   assert.equal('growth' in page.data, false);
   page.onRights(tap({ focus: 'discount' }));
@@ -71,7 +75,7 @@ test('five tier previews preserve the planned benefits without changing account 
     '/pages/member-center/member-center?view=rights&level=5&focus=discount',
     '/pages/scores/scores', '/pages/scores/scores?view=ledger', '/pages/scores/scores?view=benefits',
     '/pages/scores/scores?view=records', 'tab/pages/member-code/member-code', '/pages/collection/collection',
-    '/pages/gifts/gifts?view=cards', '/pages/member-center/member-center?view=tasks',
+    '/pages/gifts/gifts?view=cards', '/pages/scores/scores?view=records',
     '/pages/gifts/gifts?view=promo', '/pages/member-center/member-center?view=cards',
     '/pages/member-center/member-center?view=balance', '/pages/stories/stories', '/pages/gifts/gifts?view=welcome', '/pages/gifts/gifts?view=redeem'
   ]);
@@ -110,6 +114,25 @@ test('member code reads account and active benefits, discards credentials and re
   assert.deepEqual(routes, ['/pages/scores/scores?view=benefits']);
 });
 
+test('会员码采用已发布的门店标志，内置横标替换为蛋糕图案，加载失败保留扫码', async () => {
+  let logo = '/image/brand/logo-light.png';
+  const { page } = mount('member-code', {
+    wx: { getPublishedDecoration: () => ({ logo }) },
+    getProfile: async () => ({ nickName: '甜' }), listBenefits: async () => result([])
+  });
+  await page.onShow();
+  assert.equal(page.data.qrLogo, '/image/brand/mark.png');
+  page.onHide();
+  logo = 'wxfile://store/bakery.png';
+  await page.onShow();
+  assert.equal(page.data.qrLogo, logo);
+  page.onLogoError();
+  assert.equal(page.data.qrLogo, '/image/brand/mark.png');
+  page.onLogoError();
+  assert.equal(page.data.qrLogo, '');
+  page.onHide();
+});
+
 test('hidden member page drops old profile and coupon responses and never follows stale cursors', async () => {
   const profiles = [], coupons = [];
   const { page } = mount('member-code', {
@@ -132,23 +155,23 @@ test('hidden member page drops old profile and coupon responses and never follow
   assert.equal(page.data.scores, 24);
 });
 
-test('tasks load current points only, tier rules and cards never infer membership from points', async () => {
+test('任务中心入口撤除后会员等级仍可从既有会员权益页查看，未将积分推算为会员', async () => {
   let calls = 0;
   const { page } = mount('member-center', {
     getProfile: async () => { calls++; return { scores: 800, memberStatus: 'ACTIVE' }; }
   });
   page.onLoad({ view: 'rights', level: '2' });
   await page.onShow();
-  assert.equal(page.data.selected.name, '莓果');
+  assert.equal(page.data.selected.name, '相知');
   page.onTier(tap({ level: '4' }));
-  assert.equal(page.data.selected.name, '丝绒');
+  assert.equal(page.data.selected.name, '告白');
   assert.equal(calls, 0);
   page.onHide();
   page.onLoad({ view: 'tasks' });
   await page.onShow();
-  assert.equal(calls, 1);
-  assert.equal(page.data.scores, 800);
-  assert.equal('growth' in page.data, false);
+  assert.equal(page.data.view, 'rights');
+  assert.equal(calls, 0);
+  assert.equal('scores' in page.data, false);
 });
 
 test('unsupported account fields never capture data or make credential changes', () => {
@@ -157,9 +180,8 @@ test('unsupported account fields never capture data or make credential changes',
   }
   const { page, dialogs } = mount('account-settings');
   page._active = true;
-  page.onSection(tap({ key: 'password' }));
+  page.onSection(tap({ key: 'wechat' }));
   assert.equal(dialogs.length, 1);
-  assert.notEqual(dialogs[0].editable, true);
   assert.match(dialogs[0].content, /微信/);
   assert.match(read('profile', 'wxml'), /open-type="chooseAvatar"/);
 });
@@ -170,7 +192,7 @@ test('余额和权益卡有独立说明，权益卡保留会员码入口和真�
     page.onLoad({ view });
     await page.onShow();
     assert.equal(page.data.view, view);
-    assert.equal(page.data.scores, null);
+    assert.equal('scores' in page.data, false);
     page.onHide();
   }
   page.onMemberCode();
@@ -183,6 +205,49 @@ const current = (overrides = {}) => ({
   offers: [], gifts: [], ...overrides
 });
 
+test('本人会员卡默认收起，第一次点击展开，再点进入当前预览档的权益页', async () => {
+  const { page, routes } = mount('my', { club: { summary: async () => current() } });
+  assert.equal(page.data.tierExpanded, false);
+  page._pageActive = true;
+  await page.loadMembership();
+  assert.equal(page.data.currentImage, 1);
+  page.onTier({ detail: { current: 1, source: '' } });
+  assert.equal(page.data.tierExpanded, false);
+  page.onTierCard(tap({ index: '1' }));
+  assert.equal(page.data.tierExpanded, true);
+  assert.deepEqual(routes, []);
+  page.onTierCard(tap({ index: 1 }));
+  assert.deepEqual(routes, ['/pages/member-center/member-center?view=rights&level=2&focus=all']);
+});
+
+test('手势切档只预览，收起回到本人等级，重新加载后按最新等级收起', async () => {
+  let response = current({ level: 1, growth: 12 });
+  const { page, routes } = mount('my', { club: { summary: async () => response } });
+  page._pageActive = true;
+  await page.loadMembership();
+  page.onTier({ detail: { current: 1, source: 'touch' } });
+  assert.equal(page.data.tierExpanded, true);
+  assert.equal(page.data.tier.level, 2);
+  assert.equal(page.data.member.tier.level, 1);
+  assert.equal(page.data.member.growth, 12);
+  assert.deepEqual(routes, []);
+  page.onCollapseTier();
+  assert.equal(page.data.tierExpanded, false);
+  assert.equal(page.data.currentImage, 0);
+  assert.equal(page.data.tier.level, 1);
+  page.onTier({ detail: { current: 0, source: '' } });
+  assert.equal(page.data.tierExpanded, false);
+  page.onTier({ detail: { current: 4, source: 'touch' } });
+  page.onTierCard(tap({ index: 4 }));
+  assert.deepEqual(routes, ['/pages/member-center/member-center?view=rights&level=5&focus=all']);
+  response = current({ level: 3, growth: 62 });
+  await page.loadMembership();
+  assert.equal(page.data.tierExpanded, false);
+  assert.equal(page.data.currentImage, 2);
+  assert.equal(page.data.tier.level, 3);
+  assert.equal(page.data.member.growth, 62);
+});
+
 test('服务端等级独立于预览，刷新覆盖成长进度，无效数据不沿用个人资产', async () => {
   let response = current();
   const club = { summary: async () => response };
@@ -193,7 +258,9 @@ test('服务端等级独立于预览，刷新覆盖成长进度，无效数据�
   assert.equal(page.data.member.scores, 1780);
   assert.equal(page.data.member.balance, '123.45');
   assert.equal(page.data.member.steps, 5);
-  assert.equal(page.data.member.progress, '距香缇还差 15 成长值');
+  assert.equal(page.data.member.progressPercent, 50);
+  assert.equal(page.data.member.cardHint, '还差 15 成长值升级');
+  assert.equal(page.data.member.progress, '再获 15 成长值，升至「心动」');
   page.onTier(tap({ index: 4 }));
   assert.equal(page.data.tier.level, 5);
   assert.equal(page.data.member.tier.level, 2);
@@ -201,9 +268,15 @@ test('服务端等级独立于预览，刷新覆盖成长进度，无效数据�
   await page.loadMembership();
   assert.equal(page.data.tier.level, 3);
   assert.equal(page.data.member.steps, 0);
+  assert.equal(page.data.member.progressPercent, 0);
+  response = current({ growth: 61, level: 3 });
+  await page.loadMembership();
+  assert.equal(page.data.member.progressPercent, 3);
   response = current({ growth: 220, level: 5 });
   await page.loadMembership();
   assert.equal(page.data.member.progress, '已达最高等级');
+  assert.equal(page.data.member.cardHint, '已达最高等级');
+  assert.equal(page.data.member.progressPercent, 100);
   response = current({ level: 15 });
   await page.loadMembership();
   assert.equal(page.data.clubError, true);
@@ -212,13 +285,13 @@ test('服务端等级独立于预览，刷新覆盖成长进度，无效数据�
 
 test('任务、余额和权益卡读同一成长资料，指定等级只改变展示规则', async () => {
   const { page, routes } = mount('member-center', { club: { summary: async () => current() } });
-  for (const view of ['tasks', 'balance', 'cards', 'rights']) {
+  for (const view of ['balance', 'cards', 'rights']) {
     page.onLoad({ view, level: view === 'rights' ? '4' : undefined });
     await page.onShow();
     assert.equal(page.data.selected.level, view === 'rights' ? 4 : 2);
     assert.equal(page.data.member.tier.level, 2);
     assert.equal(page.data.member.growth, 45);
-    assert.equal(page.data.scores, 1780);
+    assert.equal(page.data.member.scores, 1780);
     page.onHide();
   }
   page.onGifts();

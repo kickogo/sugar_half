@@ -1,5 +1,6 @@
 'use strict';
 const { callCloud } = require('./cloud');
+const { MAX_RULES, MAX_LIMIT, normalizePairings } = require('../utils/cart-pairings');
 
 const MESSAGES = {
   UNAUTHENTICATED: '登录状态已失效，请重新进入',
@@ -19,11 +20,26 @@ function call(data) {
   }).catch(error => { throw error && error.code ? error : serviceError('SERVICE_ERROR'); });
 }
 
+function pairingSnapshot(data) {
+  const { version, config, names } = data || {};
+  if (!Number.isSafeInteger(version) || version < 0 || !config ||
+      !names || typeof names !== 'object' || Array.isArray(names)) {
+    throw serviceError('INVALID_PAIRINGS_RESPONSE', '推荐设置读取异常，请重新加载');
+  }
+  return { version, config: normalizePairings(config), names };
+}
+
 module.exports = {
-  list(options = {}) { return call({ action: 'list', status: options.status, keyword: options.keyword, cursor: options.cursor, pageSize: options.pageSize || 20 }); },
+  MAX_RULES, MAX_LIMIT,
+  getPairings() { return call({ action: 'getPairings' }).then(pairingSnapshot); },
+  savePairings(expectedVersion, config) {
+    return call({ action: 'savePairings', expectedVersion, config: normalizePairings(config) }).then(pairingSnapshot);
+  },
+  list(options = {}) { return call({ action: 'list', status: options.status, category: options.category, keyword: options.keyword, cursor: options.cursor, pageSize: options.pageSize || 20 }); },
   get(goodsId) { return call({ action: 'get', goodsId }); },
   create(product) { return call({ action: 'create', product }); },
   update(goodsId, expectedVersion, product) { return call({ action: 'update', goodsId, expectedVersion, product }); },
+  batch(jobs) { return call({ action:'batch',jobs }); },
   setStatus(goodsId, expectedVersion, status) { return call({ action: 'setStatus', goodsId, expectedVersion, status }); },
   isAccessError(error) { return Boolean(error) && (error.code === 'STAFF_FORBIDDEN' || error.code === 'UNAUTHENTICATED'); }
 };

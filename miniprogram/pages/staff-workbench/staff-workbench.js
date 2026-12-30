@@ -7,7 +7,9 @@ const { advanceLabel, formatOrder, formatOrderDetail, formatRefund, mergeUnique 
 const { listState, loadList, applyListChange } = require('./lists');
 
 const MODULE_ROUTES = Object.freeze({
+  insights: '/pages/business-insights/business-insights',
   products: '/pages/product-management/product-management',
+  decoration: '/pages/store-decoration/store-decoration',
   marketing: '/pages/marketing-management/marketing-management',
   content: '/pages/public-content-admin/public-content-admin',
   store: '/pages/store-settings/store-settings',
@@ -17,9 +19,10 @@ const MODULE_ROUTES = Object.freeze({
 const MODULES = Object.freeze([
   { key: 'orders', name: '订单履约', icon: 'member-1' },
   { key: 'products', name: '商品管理', icon: 'cake' },
+  { key: 'decoration', name: '门店装修', icon: 'bakery' },
   { key: 'marketing', name: '会员营销', icon: 'member-6' },
   { key: 'content', name: '内容管理', icon: 'member-7' },
-  { key: 'store', name: '门店设置', icon: 'bakery' },
+  { key: 'store', name: '门店设置', icon: 'member-5' },
   { key: 'admins', name: '管理员', icon: 'member-4' }
 ]);
 
@@ -207,7 +210,7 @@ Page({
       this.loadOrders(true);
       return;
     }
-    if (!this.data.modules.some(item => item.key === key)) return;
+    if (key !== 'insights' && !this.data.modules.some(item => item.key === key)) return;
     if (!Object.prototype.hasOwnProperty.call(MODULE_ROUTES, key)) return;
     const url = MODULE_ROUTES[key];
     if (url) wx.navigateTo({ url });

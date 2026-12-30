@@ -1,5 +1,20 @@
 {
-  "schemaVersion": "1.0.0", "collectionName": "store_configs", "description": "门店公开资料与履约规则单例；禁止客户端直接写入",
+  "schemaVersion": "1.1.0", "collectionName": "store_configs", "description": "门店独立配置，禁止客户端直接写入。fields 描述 primary，其他文档按 ID 区分。",
+  "documentId": "primary",
+  "otherDocuments": {
+    "cart-pairings": {
+      "description": "购物车搭配推荐，与门店履约配置分开计版本",
+      "fields": [
+        { "fieldPath": "_id", "type": "string", "required": true },
+        { "fieldPath": "version", "type": "number", "required": true },
+        { "fieldPath": "config.enabled", "type": "boolean", "required": true },
+        { "fieldPath": "config.limit", "type": "number", "required": true, "minimum": 1, "maximum": 8 },
+        { "fieldPath": "config.rules", "type": "array", "required": true, "maxItems": 30, "description": "每项包含 goodsId 与 category，分类为空表示始终优先" },
+        { "fieldPath": "createdAt", "type": "number", "required": true },
+        { "fieldPath": "updatedAt", "type": "number", "required": true }
+      ]
+    }
+  },
   "fields": [
     { "fieldPath": "_id", "type": "string", "required": true }, { "fieldPath": "name", "type": "string", "required": true },
     { "fieldPath": "address", "type": "string", "required": true }, { "fieldPath": "phone", "type": "string", "required": false },

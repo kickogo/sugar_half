@@ -160,7 +160,8 @@ test('礼品卡服务未开放时禁止录入，保留权益与门店入口', as
   ]);
   assert.deepEqual(calls, Array(4).fill('club.summary'));
   const source = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/gifts/gifts.wxml'), 'utf8');
-  assert.match(source, /open-type="contact"/);
+  assert.doesNotMatch(source, /open-type="contact"/);
+  assert.match(source, /shop-contact\.wxml/);
   assert.match(source, /class="card-pin"[^>]*password="\{\{true\}\}"/);
   assert.doesNotMatch(source, /<textarea|模拟|演示/);
 });

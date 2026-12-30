@@ -4,12 +4,18 @@
   "private": true,
   "scripts": {
     "preview": "node preview/build.js",
+    "preview:merchant": "node preview/build.js --merchant",
+    "preview:shared": "node preview/shared-server.js",
+    "check:catalog": "node scripts/build-catalog.js",
+    "build:catalog": "node scripts/build-catalog.js --write",
     "check:club": "node scripts/build-club.js",
     "build:club": "node scripts/build-club.js --write",
     "check:pg": "node scripts/build-postgres-functions.js",
     "build:pg": "node scripts/build-postgres-functions.js --write",
     "test": "node --test test/**/*.test.js",
     "check:cloudfunctions": "node scripts/check-cloudfunction-dependencies.js",
+    "check:account": "node scripts/build-account.js",
+    "build:account": "node scripts/build-account.js --write",
     "test:all": "node --test \"test/**/*.test.js\" \"cloudfunctions/**/*.test.js\""
   }
 }

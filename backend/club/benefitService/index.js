@@ -6,6 +6,7 @@ const db = cloud.database();
 const command = db.command;
 const core = require('./core');
 const club = require('./club');
+const ops = require('./ops');
 const { hash, safeErrorCode, log } = require('./observability');
 
 const fail = (code, errMsg) => ({ success: false, code, errMsg });
@@ -56,7 +57,7 @@ async function redeem(openid, event) {
     if (balance < item.requiredScores) { await tx.rollback(); return fail('INSUFFICIENT_SCORES', '积分不足'); }
     const now = Date.now();
     const expiresAt = Number.isFinite(item.expireTime) && item.expireTime > now ? item.expireTime : now + 30 * 86400000;
-    const code = core.makeBenefitCode(openid, requestId, now);
+    const code = club.makeBenefitCode();
     const result = { benefitCode: code, title: item.title, remainingScores: balance - item.requiredScores, status: core.BENEFIT_STATUS.ACTIVE, expiresAt };
     await tx.collection('users').doc(user._id).update({ data: { scores: command.inc(-item.requiredScores), updatedAt: now } });
     await tx.collection('scores_store').doc(scoreItemId).update({ data: { stock: command.inc(-1), redeemCount: command.inc(1), updatedAt: now } });
@@ -133,10 +134,16 @@ exports.main = async event => {
   const openid = cloud.getWXContext().OPENID;
   if (!openid) return fail('UNAUTHENTICATED', '请先登录');
   try {
+    if (typeof event?.action === 'string' && event.action.startsWith('ops.')) {
+      return await ops.handle(db, openid, event);
+    }
     const enabled = process.env.MP_CLUB_ENABLED === 'true';
     if (typeof event?.action === 'string' && (event.action.startsWith('club.') ||
         (enabled && ['listStore', 'redeem'].includes(event.action)))) {
       return await club.handle(db, openid, event, isAdmin);
+    }
+    if (enabled && event?.action === 'redeemBenefit' && process.env.FEATURE_STAFF_ENABLED !== 'true') {
+      return fail('FORBIDDEN','工作台未启用');
     }
     if (enabled && event?.action === 'adjust') return fail('ADJUST_DISABLED', '会员积分暂不支持手动调整');
     if (event?.cursor != null && (typeof event.cursor !== 'string' || event.cursor.length > 512)) {

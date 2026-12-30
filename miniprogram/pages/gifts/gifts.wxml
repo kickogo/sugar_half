@@ -17,7 +17,7 @@
     <image class="symbol" mode="aspectFit" src="{{view === 'cards' || view === 'redeem' ? '/image/brand/category-giftbox.png' : '/image/brand/category-voucher.png'}}" />
     <view class="name">{{info.heading}}</view>
     <view class="desc">{{info.detail}}</view>
-    <button wx:if="{{view === 'cards' || view === 'redeem'}}" class="primary" open-type="contact">联系门店</button>
+    <button wx:if="{{view === 'cards' || view === 'redeem'}}" class="primary" bindtap="onShopContact">添加微信或拨打门店电话</button>
     <button wx:elif="{{view === 'promo'}}" class="primary" data-view="benefits" bindtap="onOpen">查看我的券</button>
     <button wx:else class="primary" data-view="store" bindtap="onOpen">去积分商城</button>
     <view class="links">
@@ -26,13 +26,13 @@
       <button wx:elif="{{view === 'promo'}}" data-view="store" bindtap="onOpen">积分商城　›</button>
       <button wx:else data-view="benefits" bindtap="onOpen">查看我的券　›</button>
       <button wx:if="{{view === 'cards' || view === 'redeem'}}" data-view="benefits" bindtap="onOpen">查看我的券　›</button>
-      <button wx:else open-type="contact">联系门店　›</button>
+      <button wx:else bindtap="onShopContact">添加微信或拨打门店电话　›</button>
     </view>
   </view>
   <view wx:elif="{{member.inactive && view !== 'cards'}}" class="sheet">
     <view class="name">会员权益已暂停</view>
     <view class="desc">暂时无法领取或兑换，请联系门店。</view>
-    <button class="primary" open-type="contact">联系门店</button>
+    <button class="primary" bindtap="onShopContact">添加微信或拨打门店电话</button>
   </view>
   <view wx:elif="{{view === 'cards'}}" class="sheet gift-list">
     <button wx:if="{{!member.inactive}}" class="primary" data-view="redeem" bindtap="onOpen">兑换礼品卡</button>
@@ -44,7 +44,7 @@
     </view>
     <view class="links">
       <button data-view="benefits" bindtap="onOpen">查看我的券　›</button>
-      <button open-type="contact">联系门店　›</button>
+      <button bindtap="onShopContact">添加微信或拨打门店电话　›</button>
     </view>
   </view>
   <view wx:elif="{{view === 'redeem'}}" class="sheet">
@@ -65,7 +65,7 @@
     <button class="primary bind-card" bindtap="onBindCard" disabled="{{busy || !agreed}}">{{busy ? '正在确认…' : '确认兑换'}}</button>
     <view class="links">
       <button data-view="cards" bindtap="onOpen">我的礼品卡　›</button>
-      <button open-type="contact">联系门店　›</button>
+      <button bindtap="onShopContact">添加微信或拨打门店电话　›</button>
     </view>
   </view>
   <view wx:elif="{{view === 'promo'}}" class="sheet">
@@ -81,13 +81,13 @@
     </view>
   </view>
   <view wx:else class="sheet offers">
-    <view class="section-heading">会员礼券<text wx:if="{{offers.length}}">领取后 30 天内有效</text></view>
+    <view class="section-heading">会员礼券<text wx:if="{{offers.length}}">每种限领一次</text></view>
     <view wx:if="{{!offers.length}}" class="desc">暂无可领取的优惠券</view>
     <view class="offer" wx:for="{{offers}}" wx:key="id">
-      <view class="summary">{{item.title}}<text>{{item.desc}}</text></view>
+      <view class="summary">{{item.title}}<text><text wx:if="{{item.faceValue}}" class="face">减 {{item.faceValue}} 元 · </text>{{item.desc}}</text><text>领取后 {{item.days}} 天内有效</text></view>
       <button class="claim" data-id="{{item.id}}" bindtap="onClaim" disabled="{{busy || item.claimed}}">{{item.claimed ? '已领取' : '领取'}}</button>
     </view>
-    <button wx:if="{{offers.length}}" class="primary claim-all" data-id="all" bindtap="onClaim" disabled="{{busy || !canClaimAll}}">{{canClaimAll ? '一键领取新人券和下午茶券' : '新人券和下午茶券已领完'}}</button>
+    <button wx:if="{{hasBundle}}" class="primary claim-all" data-id="all" bindtap="onClaim" disabled="{{busy || !canClaimAll}}">{{canClaimAll ? '一键领取新人券包' : '新人券包已领完'}}</button>
     <view class="links">
       <button class="my-coupons" data-view="benefits" bindtap="onOpen">查看我的券　›</button>
       <button data-view="store" bindtap="onOpen">积分商城　›</button>
@@ -95,3 +95,4 @@
   </view>
   <button class="shop" bindtap="onShop">进店逛逛　›</button>
 </view>
+<include src="../../templates/shop-contact.wxml" />

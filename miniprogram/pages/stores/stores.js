@@ -1,12 +1,14 @@
 'use strict';
+const { initialShopContact, shopContactMethods } = require('../../utils/shop-contact');
 
 const storeConfig = require('../../services/store-config');
 
 Page({
+  data: { ...initialShopContact },
   data: { loading:true, failed:false, store:null, keyword:'', matched:true, expanded:false },
 
   onShow() { return this.load(); },
-  onHide() { this._request = null; },
+  onHide() { this._request = null; this.closeShopContact(); },
   onUnload() { this.onHide(); },
   async load() {
     if (this._request) return;
@@ -50,5 +52,6 @@ Page({
   selectStore() {
     if (this.data.store) wx.navigateBack({ delta:1, fail:() => this.goMenu() });
   },
-  goMenu() { wx.switchTab({ url:'/pages/goods/goods' }); }
+  goMenu() { wx.switchTab({ url:'/pages/goods/goods' }); },
+  ...shopContactMethods
 });

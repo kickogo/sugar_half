@@ -1,0 +1,187 @@
+<view class="shop-page ops-page studio">
+  <view class="ops-state" wx:if="{{!authorized}}">
+    <text>{{error || '正在校验门店权限…'}}</text>
+    <button wx:if="{{error}}" class="line-button" bindtap="load">重新加载</button>
+  </view>
+  <block wx:else>
+    <view class="studio-tabs">
+      <button wx:for="{{pages}}" wx:key="id" class="studio-tab {{tab===item.id?'active':''}}" data-id="{{item.id}}" bindtap="onTab">{{item.name}}</button>
+    </view>
+    <view class="tools">
+      <text class="stage {{dirty?'changed':''}}">{{status}}</text>
+      <button class="history-link" bindtap="onHistory">历史版本</button>
+      <button class="preview-link" bindtap="onPreview">查看发布版 ›</button>
+    </view>
+    <scroll-view class="workspace" scroll-y enhanced show-scrollbar="{{false}}" scroll-into-view="top-{{tab}}">
+      <view id="top-{{tab}}" />
+      <view class="sheet-card" wx:if="{{tab==='index'}}">
+        <view class="row heading"><text>首页轮播</text><text class="counter">{{posters.length}} / 8</text>
+          <button class="add-poster" data-mode="add" disabled="{{busy || posters.length>=8}}" bindtap="onImage">＋ 添加海报</button>
+        </view>
+        <view class="poster-grid">
+          <view class="poster-item" wx:for="{{posters}}" wx:key="id">
+            <button class="poster-edit" bindtap="onOpen" data-kind="poster" data-key="{{index}}" aria-label="编辑海报">
+              <image src="{{item.src}}" mode="aspectFill" class="poster-art" />
+              <text class="order">{{index+1}}</text><text class="poster-title">{{item.title}}</text>
+            </button>
+            <view class="poster-actions">
+              <button class="backward" data-kind="poster" data-step="-1" data-index="{{index}}" bindtap="onMove" disabled="{{index===0}}" aria-label="海报前移">←</button>
+              <button class="forward" data-kind="poster" data-step="1" data-index="{{index}}" bindtap="onMove" disabled="{{index===posters.length-1}}" aria-label="海报后移">→</button>
+              <button class="remove-poster" data-index="{{index}}" disabled="{{posters.length===1}}" bindtap="onRemove">移除</button>
+            </view>
+          </view>
+        </view>
+        <text class="note">建议使用 800 × 833 像素的图片。上传图片会完整展示，仅内置海报带有品牌落款。点海报可换图、改名或设置跳转。图中文字请通过换图更新。</text>
+      </view>
+
+      <view class="sheet-card">
+        <view class="heading" wx:if="{{tab!=='index'}}">{{tab==='goods'?'点单页顶部':'我的 · 轮播推荐'}}</view>
+        <view wx:for="{{cards}}" wx:key="key" class="placement" data-slot="{{item.key}}">
+          <view class="row slot-label">
+            <text class="{{item.key==='stories'?'heading':'strong'}}">{{item.label}}</text>
+            <button class="visibility {{item.visible?'enabled':''}}" data-key="{{item.key}}" data-kind="slot" bindtap="onToggle" aria-label="切换显示">
+              <text>{{item.visible?'显示':'隐藏'}}</text><view class="track"><view /></view>
+            </button>
+          </view>
+          <view wx:if="{{item.key==='stories'}}" class="stories story-banner layout-{{item.layout}} tone-{{item.tone}} {{item.visible?'':'faded'}}"
+            data-kind="slot" data-key="{{item.key}}" bindtap="onOpen" aria-role="button" aria-label="编辑品牌资讯">
+            <image class="story-art" mode="{{item.layout==='image'?'aspectFit':'aspectFill'}}" src="{{item.src}}" />
+            <view class="story-copy" wx:if="{{item.layout!=='image'}}">
+              <text class="story-name">{{item.title}}</text>
+              <text class="story-caption" wx:if="{{item.caption}}">{{item.caption}}</text>
+              <text class="story-cta" wx:if="{{item.cta}}">{{item.cta}}</text>
+            </view>
+          </view>
+          <button wx:else class="slot-edit {{item.key}} {{item.visible?'':'faded'}}" data-kind="slot" data-key="{{item.key}}" bindtap="onOpen">
+            <image class="slot-art" src="{{item.src}}" mode="{{item.key==='rewards'?'aspectFit':'aspectFill'}}" />
+            <view class="slot-copy">
+              <text class="caption">{{item.caption}}</text>
+              <text class="slot-title">{{item.title}}</text>
+              <text class="cta" wx:if="{{item.cta}}">{{item.cta}}{{item.link!=='none'?'　›':''}}</text>
+            </view>
+          </button>
+          <view class="row actions">
+            <text class="note">{{item.link==='none'?'不跳转':'点击进入 · '+item.to}}</text>
+            <button class="edit-link" data-kind="slot" data-key="{{item.key}}" bindtap="onOpen">{{item.key==='stories'?'装修品牌资讯':'编辑展示位'}} ›</button>
+          </view>
+        </view>
+      </view>
+
+      <view class="sheet-card" wx:if="{{tab==='goods'}}">
+        <view class="heading">分类横幅</view>
+        <text class="note">点分类可上传 3∶1 横图。未上传时，标题与首件商品主图并排展示。</text>
+        <view class="category-row row" wx:for="{{banners}}" wx:key="key">
+          <button class="banner-edit" data-kind="banner" data-key="{{item.key}}" bindtap="onOpen">
+            <image class="category-art" src="{{item.src || '/image/brand/category-'+item.key+'.png'}}" mode="aspectFit" />
+            <view><text class="strong">{{item.label}}　›</text><text class="note">{{item.src?'固定图片':'跟随商品'}} · {{item.to}}</text></view>
+          </button>
+          <button class="visibility {{item.visible?'enabled':''}}" data-key="{{item.key}}" data-kind="banner" bindtap="onToggle" aria-label="{{item.label}}横幅 {{item.visible?'已显示':'已隐藏'}}">
+            <view class="track"><view /></view>
+          </button>
+        </view>
+      </view>
+      <block wx:if="{{tab==='index'}}">
+        <view class="sheet-card wechat-card">
+          <view class="heading">联系门店微信</view>
+          <text class="note">顾客点「添加微信」时展示这张图片。请上传门店微信名片二维码原图，确认微信号和二维码清晰可辨。</text>
+          <view class="wechat-edit row">
+            <image wx:if="{{wechatQr}}" class="wechat-art" src="{{wechatQr}}" mode="aspectFit" aria-label="门店微信二维码" />
+            <view wx:else class="wechat-empty"><image src="/image/controls/wechat.png" mode="aspectFit" />尚未上传微信二维码</view>
+            <view class="wechat-actions">
+              <button class="replace-art" data-mode="wechat" disabled="{{busy}}" bindtap="onImage">{{wechatQr?'更换微信二维码':'上传微信二维码'}}</button>
+              <button wx:if="{{wechatQr}}" class="muted reset-art" bindtap="onWechatReset" disabled="{{busy}}">移除二维码</button>
+            </view>
+          </view>
+        </view>
+        <view class="sheet-card">
+          <view class="heading">品牌与公告</view>
+          <view class="row brand-line">
+            <image class="brand-logo" mode="aspectFit" src="{{logo}}" />
+            <button class="logo-change" data-mode="logo" bindtap="onImage">更换标志</button>
+            <button class="muted" bindtap="onLogoReset">恢复默认</button>
+          </view>
+          <view class="row palette"><text>主题色</text>
+            <button wx:for="{{colors}}" wx:key="value" class="color {{item.cls}}" data-value="{{item.value}}" bindtap="onColor" aria-label="{{item.name}}">{{theme===item.value?'✓':''}}</button>
+          </view>
+          <input class="edit-input announcement" placeholder="门店公告，最多 60 字" value="{{announcement}}" maxlength="60" bindinput="onAnnouncement" />
+        </view>
+        <view class="sheet-card">
+          <view class="heading">首页区块</view>
+          <view class="section-row row" wx:for="{{sections}}" wx:key="id">
+            <text>{{item.label}}</text>
+            <button data-kind="section" data-index="{{index}}" data-step="-1" bindtap="onMove" disabled="{{index===0}}" aria-label="上移">↑</button>
+            <button data-kind="section" data-index="{{index}}" data-step="1" bindtap="onMove" disabled="{{index===sections.length-1}}" aria-label="下移">↓</button>
+            <button class="visibility {{item.visible?'enabled':''}}" data-kind="section" data-key="{{item.id}}" bindtap="onToggle" aria-label="切换区块显示"><view class="track"><view /></view></button>
+          </view>
+        </view>
+      </block>
+    </scroll-view>
+    <view class="studio-footer">
+      <button class="line-button save-draft" bindtap="onSave" disabled="{{busy}}">保存草稿</button>
+      <button class="solid publish" bindtap="onPublish" disabled="{{busy}}">{{busy?'处理中…':'发布装修'}}</button>
+    </view>
+
+    <view class="mask" wx:if="{{sheet}}" bindtap="onClose" catchtouchmove="onSheetTap">
+      <view class="drawer {{edit && key==='stories'?'story-editor':''}}" catchtap="onSheetTap">
+        <view class="row heading">{{sheet==='history'?'历史版本':label}}<button class="close" disabled="{{busy}}" bindtap="onClose" aria-label="关闭">×</button></view>
+        <view wx:if="{{edit && key==='stories'}}" class="story-banner layout-{{edit.layout}} tone-{{edit.tone}}" aria-label="品牌资讯实时预览">
+          <image class="story-art" mode="{{edit.layout==='image'?'aspectFit':'aspectFill'}}" src="{{storySrc}}" />
+          <view class="story-copy" wx:if="{{edit.layout!=='image'}}">
+            <text class="story-name">{{edit.title}}</text>
+            <text class="story-caption" wx:if="{{edit.caption}}">{{edit.caption}}</text>
+            <text class="story-cta" wx:if="{{edit.cta}}">{{edit.cta}}</text>
+          </view>
+        </view>
+        <scroll-view scroll-y class="drawer-inner">
+          <block wx:if="{{sheet==='history'}}">
+            <text class="note">保留最近 5 个历史版本。载入并重新发布后生效。</text>
+            <view class="row version">当前发布版<button data-index="-1" class="restore" bindtap="onRestore">载入</button></view>
+            <view class="row version" wx:for="{{history}}" wx:key="index">{{item.time}}　{{item.count}} 张海报<button class="restore" data-index="{{index}}" bindtap="onRestore">载入</button></view>
+          </block>
+          <block wx:elif="{{edit}}">
+            <block wx:if="{{key==='stories'}}">
+              <view class="row story-tools">
+                <text class="note">建议横图 992 × 416</text>
+                <button class="replace-art" data-mode="edit" disabled="{{busy}}" bindtap="onImage">更换图片</button>
+                <button class="muted reset-art" disabled="{{busy}}" bindtap="onResetPicture">恢复默认图</button>
+              </view>
+              <view class="field row">
+                <text>展示布局</text>
+                <view class="row story-options">
+                  <button wx:for="{{storyLayouts}}" wx:key="id" class="layout-option {{item.id===edit.layout?'selected':''}}"
+                    data-field="layout" data-value="{{item.id}}" bindtap="onStoryStyle" aria-label="{{item.name}}{{item.id===edit.layout?'，已选':''}}">{{item.name}}</button>
+                </view>
+              </view>
+              <view class="field row" wx:if="{{edit.layout!=='image'}}">
+                <text>文字颜色</text>
+                <view class="row story-options">
+                  <button wx:for="{{storyTones}}" wx:key="id" class="tone-option {{item.id===edit.tone?'selected':''}}"
+                    data-field="tone" data-value="{{item.id}}" bindtap="onStoryStyle" aria-label="{{item.name}}{{item.id===edit.tone?'，已选':''}}">{{item.name}}</button>
+                </view>
+              </view>
+            </block>
+            <view wx:else class="row edit-photo">
+              <image wx:if="{{edit.src}}" class="edit-art" src="{{edit.src}}" mode="{{kind==='banner'||key==='rewards'?'aspectFit':'aspectFill'}}" />
+              <view class="placeholder" wx:else>跟随首件商品</view>
+              <view>
+                <button class="replace-art" data-mode="edit" disabled="{{busy}}" bindtap="onImage">{{edit.src?'更换图片':'上传横幅'}}</button>
+                <button class="muted reset-art" wx:if="{{kind!=='poster'}}" bindtap="onResetPicture">{{kind==='banner'?'跟随商品':'恢复默认图'}}</button>
+              </view>
+            </view>
+            <block wx:if="{{edit.layout!=='image'}}">
+              <view class="field row"><text>{{kind==='poster'?'海报名称':'标题'}}</text><input class="edit-input edit-title" data-field="title" bindinput="onField" maxlength="{{kind==='poster'?30:16}}" value="{{edit.title}}" placeholder="{{kind==='banner'?'选填，留空只显示图片':'请填写名称'}}" /></view>
+              <view class="field row" wx:if="{{kind==='slot'}}"><text>副标题</text><input class="edit-input edit-caption" data-field="caption" bindinput="onField" maxlength="32" value="{{edit.caption}}" placeholder="选填" /></view>
+              <view class="field row" wx:if="{{hasCta}}"><text>按钮文字</text><input class="edit-input edit-cta" data-field="cta" bindinput="onField" maxlength="12" value="{{edit.cta}}" placeholder="选填" /></view>
+            </block>
+            <view class="field row"><text>点击跳转</text><picker range="{{links}}" range-key="name" value="{{linkIndex}}" bindchange="onLink"><view class="edit-input edit-link-picker">{{links[linkIndex].name}}　⌄</view></picker></view>
+            <view class="field row" wx:if="{{kind!=='poster'}}">
+              <text>显示</text><button class="visibility {{edit.visible?'enabled':''}}" bindtap="onEditVisible"><view class="track"><view /></view></button>
+            </view>
+          </block>
+        </scroll-view>
+        <text class="edit-error" wx:if="{{editError}}">{{editError}}</text>
+        <button wx:if="{{sheet==='edit'}}" class="solid apply" bindtap="onApply" disabled="{{busy}}">完成编辑</button>
+      </view>
+    </view>
+  </block>
+</view>

@@ -69,3 +69,27 @@ Correct: derive the actor from the cloud runtime, reject client identity fields,
 Wrong: guard async callbacks only with `_active`; after hide then show, an older request can observe `_active === true` and overwrite the newer response.
 
 Correct: increment a request generation on every load and invalidation, capture it per request, and apply results only when both active and generation-current.
+
+## 会员营销操作
+
+- 候选入口 `backend/club/benefitService/ops.js` 统一检查 `ops.*` 权限。管理读写需要同时启用工作台及会员服务，并在事务中核对唯一管理员角色。暂停与恢复会员、发卡、作废卡只允许超级管理员。
+- 商家写操作在同一事务保存请求摘要、脱敏审计和业务结果。相同请求号与不同内容冲突。礼品卡仅首发返回卡密，列表、重放和审计不得含密钥、卡号、密码或其派生数据库主键。调分必须调用积分批次逻辑。顾客兑换后旧库存表单失效，券参数的调整只影响未来领取。
+- 保留顾客预览白名单。商家演示用 `npm run preview:merchant` 单独构建，禁止引入真实管理接口、密钥和线上配置。回归覆盖 `test/ops-*.test.js` 和 `test/club-benefit-api.test.js`。
+
+## 经营数据只读查询
+
+`ops.insights` 只接受 days 为 1、7、30。服务器统一按北京时间确定区间，在范围查询前后复核管理员权限。通过独立只读请求分页获取，按时间加编号推进，读取中断、断页或超限均不能把部分结果当作完整数据返回。营业额与退款归属见[经营看板说明](../../../backend/club/README.md)。顾客端不加载统计模块，独立演示只复用无依赖的计算函数并标明模拟。回归覆盖 `test/insights-*.test.js`、权益服务及预览联动测试。
+
+
+## 商家工作台预览与生产边界
+
+- 顾客预览不打包运营页面、商品管理模拟器或电脑工具。离线构建维持禁止网络请求的策略。商家独立文件通过同一份商品目录联动，顾客首页、点单页和「我的」只读取已发布装修。
+- 共享演示只在专用构建中允许同源请求，由本地进程管理模拟会话。默认仅监听回环，局域网需显式开启。该演示使用同一虚构身份，不复用正式管理员权限，也不得接入云环境或真实账号。
+- 商品写入按商品版本和共享快照版本校验，批量操作整批提交。手机和电脑新增均为下架，恢复后同样保持下架。模拟权限和练习订单不作为上线验收依据。
+
+## 多页面门店装修
+
+- `miniprogram/utils/decoration.js` 负责默认配置、旧版补齐和站内跳转。分类使用 `miniprogram/constants/catalog-categories.js` 的标识。分类横幅以空图片表示跟随该分类首件商品，显示开关单独保存。品牌资讯卡片与首页区块使用同一个可见状态。
+- `miniprogram/services/decoration-admin.js` 负责草稿、发布和历史版本。先比对装修版本再整体更新。发布时把原发布版加入历史并保留最近五版。载入历史不自动发布。手机工作台进入及提交都复核管理员权限，选图返回时保留表单，失活页面丢弃过期回调。
+- 商家浏览器预览通过同一份本机数据或局域网演示同步装修。共享演示服务端复核快照版本、图片来源、展示位结构与站内跳转。原生端目前使用本机存储，不代表正式云端发布。顾客独立预览不得包含装修管理页或写入服务。
+- 回归覆盖 `test/mobile-decoration.test.js`、`test/decor-customer.test.js`、`test/desktop-decor.test.js`、`test/desktop-server.test.js`、`test/desktop-preview.test.js`。

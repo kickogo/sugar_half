@@ -68,7 +68,24 @@ test('会员开关关闭时保留旧目录和旧兑换，隔离新商品和新�
   await rejected('CLUB_DISABLED', 'club.claim', claim);
   await rejected('ITEM_UNAVAILABLE', 'redeem', redeem);
   assert.deepEqual((await ok('listStore')).items.map(item => item._id), ['scores_001']);
-  assert.equal((await ok('redeem', { ...redeem, scoreItemId: 'scores_001' })).remainingScores, 1280);
+  const legacyItem = { ...redeem, scoreItemId: 'scores_001' };
+  const result = await ok('redeem', legacyItem);
+  assert.equal(result.remainingScores, 1280);
+  assert.match(result.benefitCode, /^TS[0-9A-F]{24}$/);
+  assert.deepEqual(await ok('redeem', legacyItem), result);
+});
+
+test('历史券码不补位不改写，重试仍返回原值并可按原码核销', async () => {
+  const { rows, env, ok } = fixture();
+  env.MP_CLUB_ENABLED = 'false';
+  const result = { benefitCode: 'TSD7ABCDF12A3456789012', status: 'ACTIVE', expiresAt: now + 60000 };
+  rows('benefits').push({ _id:'old', _openid:'alice', createdAt:now, ...result });
+  rows('benefit_redemptions').push({ _openid:'alice', requestId:redeem.requestId, result });
+  assert.deepEqual(await ok('redeem', { ...redeem, scoreItemId:'scores_001' }), result);
+  assert.equal(rows('users')[0].scores, 1380);
+  env.MP_CLUB_ENABLED = 'true';
+  assert.equal((await ok('listBenefits')).items[0].benefitCode, result.benefitCode);
+  assert.equal((await ok('redeemBenefit', {benefitCode:result.benefitCode}, 'staff')).status, 'USED');
 });
 
 test('账户隔离、登录、异常会员数据和不可覆盖的服务端价格', async () => {
@@ -133,6 +150,7 @@ test('并发兑换与重试只能扣一次，过期批次不可用，兑换请�
   assert.equal(issued.title, '15元代金券');
   assert.equal(issued.itemSnapshot.minSpendCents, 10000);
   assert.equal(issued.benefitCode, success.data.benefitCode);
+  assert.match(issued.benefitCode, /^TS[0-9A-F]{24}$/);
   assert.equal((await ok('listBenefits', {}, 'bob')).items.length, 0);
 });
 
@@ -188,6 +206,9 @@ test('优惠码与新人券共享领取次数，全部领取不含单独福利�
   await rejected('PROMO_UNAVAILABLE', 'club.promo', promo, 'bob');
   assert.deepEqual((await ok('club.claim', claim)).offerIds, ['welcome15', 'welcome30']);
   assert.equal((await request('club.claim', claim)).idempotent, true);
+  const codes = rows('benefits').map(row => row.benefitCode);
+  assert.equal(new Set(codes).size, 3);
+  for (const code of codes) assert.match(code, /^TS[0-9A-F]{24}$/);
   await rejected('ALREADY_CLAIMED', 'club.claim', { ...claim, requestId: 'claim-002' });
   await rejected('INVALID_ARGUMENT', 'club.claim', { ...claim, offerId: 'fake' });
   const summary = await ok('club.summary');
@@ -276,6 +297,20 @@ test('会员码刷新、过期、单次核验、门店权限和重试', async ()
   for (const item of [first, second, third]) assert.equal(persisted.includes(item.token), false);
 });
 
+test('核验会员码只确认身份，不改变任一账户积分或积分流水', async () => {
+  const { rows, ok } = fixture();
+  rows('users').push({ _id: 'u2', _openid: 'bob', scores: 920, growth: 15, balanceCents: 0 });
+  const before = rows('users').map(({ _openid, scores }) => [_openid, scores]);
+  const { token } = await ok('club.code', { requestId: 'code-points-001' }, 'alice');
+
+  const verified = await ok('club.verify', { requestId: 'verify-points-001', token }, 'staff');
+
+  assert.deepEqual(verified, { verified: true, level: 3 });
+  assert.deepEqual(rows('users').map(({ _openid, scores }) => [_openid, scores]), before);
+  assert.equal(rows('scores_log').length, 0);
+  assert.equal(rows('score_ledgers').length, 0);
+});
+
 test('会员出示码后被停用时，门店不能继续核验', async () => {
   const { rows, ok, rejected } = fixture();
   const { token } = await ok('club.code', { requestId: 'code-0001' });
@@ -292,4 +327,138 @@ test('门店核销按唯一角色及唯一有效券校验，拒绝二次核销',
   rows('benefits').pop();
   assert.equal((await ok('redeemBenefit', { benefitCode }, 'staff')).status, 'USED');
   await rejected('BENEFIT_UNAVAILABLE', 'redeemBenefit', { benefitCode }, 'staff');
+});
+
+const offer = {id:'tea5', title:'午后甜点券', faceCents:888, minSpendCents:2880, enabled:true,
+  version:0, days:7, reason:'下午茶活动', requestId:'edit-offer-001'};
+
+test('营销接口逐次鉴权，拒绝伪造身份、重复角色、越权发卡及停用工作台', async () => {
+  const {ok, rejected, rows, env} = fixture();
+  await rejected('FORBIDDEN','ops.members');
+  await rejected('OPS_INVALID','ops.members',{role:'super_admin'},'staff');
+  await rejected('FORBIDDEN','ops.issueGift',{amountCents:500,days:30,requestId:'card-001',reason:'赠礼'},'staff');
+  await rejected('FORBIDDEN','ops.status',{requestId:'pause-001',reason:'暂停'},'staff');
+  assert.equal((await ok('ops.members',{},'staff')).items.length,1);
+  rows('roles').push({_id:'s2',_openid:'staff',role:'super_admin'});
+  await rejected('FORBIDDEN','ops.members',{},'staff');
+  env.FEATURE_STAFF_ENABLED='false';
+  await rejected('FORBIDDEN','ops.offers',{},'staff');
+  env.MP_CLUB_ENABLED='false';
+  await rejected('CLUB_DISABLED','ops.members',{},'staff');
+  assert.equal(rows('audit_events').length,0);
+});
+
+test('活动配置和折扣快照隔离，停发对单领、券包及优惠码同时生效', async () => {
+  const {ok, rejected, rows} = fixture();
+  await ok('club.claim',{offerId:'tea5',requestId:'claim-bob-1'},'bob');
+  await ok('ops.saveOffer',offer,'staff');
+  const offerView = (await ok('club.summary')).offers.find(x=>x.id==='tea5');
+  assert.equal(offerView.desc,'满28.8元可用');
+  assert.equal(offerView.days,7);
+  assert.equal(offerView.faceValue,8.88);
+  await ok('club.claim',{offerId:'tea5',requestId:'claim-alice-1'});
+  const [before,after] = rows('benefits');
+  assert.equal(before.itemSnapshot.faceValue,5);
+  assert.equal(before.expiresAt,now + 30 * 86400000);
+  assert.equal(after.itemSnapshot.faceValue,8.88);
+  assert.equal(after.expiresAt,now + 7 * 86400000);
+  await ok('ops.saveOffer',{...offer,version:1,enabled:false,requestId:'edit-offer-002'},'staff');
+  assert.equal((await ok('club.summary')).offers.length,3);
+  assert.equal((await ok('listBenefits')).items[0].itemSnapshot.faceValue,8.88);
+  await rejected('OFFER_UNAVAILABLE','club.claim',{offerId:'tea5',requestId:'claim-other-1'},'other');
+  await rejected('OFFER_UNAVAILABLE','club.promo',promo,'other');
+  assert.equal(rows('public_config').find(x => x.offerId === 'tea5').stock,1);
+  assert.deepEqual((await ok('club.claim',claim,'other')).offerIds,['welcome15','welcome30']);
+});
+
+test('优惠参数、版本、幂等重试和审计写入在同一事务校验', async () => {
+  const {ok, rejected, rows, db} = fixture();
+  for (const patch of [{reason:' '},{requestId:'bad'},{enabled:1},{id:'x'},{faceCents:0},{days:0},
+    {faceCents:10.5},{minSpendCents:-1},{title:' '},{days:366}]) {
+    await rejected('OPS_INVALID','ops.saveOffer',{...offer,...patch},'staff');
+  }
+  const start = db.startTransaction;
+  db.startTransaction = async () => {
+    const tx = await start();
+    const collection = tx.collection;
+    tx.collection = name => name === 'audit_events' ? {add(){throw new Error('write failed');}} : collection(name);
+    return tx;
+  };
+  await rejected('OPS_FAILED','ops.saveOffer',offer,'staff');
+  assert.equal(rows('public_config').length,2);
+  assert.equal(rows('idempotency_records').length,0);
+  db.startTransaction = start;
+  await ok('ops.saveOffer',offer,'staff');
+  await ok('ops.saveOffer',offer,'staff');
+  await rejected('REQUEST_CONFLICT','ops.saveOffer',{...offer,days:10},'staff');
+  await rejected('OPS_CONFLICT','ops.saveOffer',{...offer,requestId:'offer-other'},'staff');
+  assert.equal(rows('audit_events').length,1);
+  assert.equal(rows('audit_events')[0].reason,offer.reason);
+  assert.equal((await ok('ops.offers',{},'staff')).items[2].version,1);
+  rows('roles')[0].role='customer';
+  await rejected('FORBIDDEN','ops.saveOffer',offer,'staff');
+});
+
+test('发卡首次显示卡密，重试和查询只返回摘要，已绑定卡不能作废', async () => {
+  const {ok,rows,rejected,logs} = fixture();
+  rows('roles')[0].role='super_admin';
+  const fields = {amountCents:28800,days:90,reason:'门店发行',requestId:'card-batch-01'};
+  const issued = await ok('ops.issueGift',fields,'staff');
+  const replay = await ok('ops.issueGift',fields,'staff');
+  const [card] = (await ok('ops.gifts',{},'staff')).items;
+  assert.equal(replay.replayed,true);
+  assert.equal(card.last4,issued.cardNo.slice(-4));
+  assert.equal(rows('audit_events').length,1);
+  const bound = await ok('club.bindGift',{cardNo:issued.cardNo,pin:issued.pin,requestId:'customer-bind'});
+  assert.equal(bound.balanceCents,28925);
+  await rejected('OPS_GIFT_UNAVAILABLE','ops.voidGift',{id:card.id,version:card.version,reason:'作废',requestId:'card-void-01'},'staff');
+  assert.equal((await ok('ops.gifts',{},'staff')).items[0].status,'BOUND');
+  const saved = JSON.stringify([rows('public_config'),rows('audit_events'),rows('idempotency_records'),logs,replay,card]);
+  for (const secret of [issued.cardNo,issued.pin]) assert.equal(saved.includes(secret),false);
+});
+
+test('后台积分、会员状态和兑换库存与顾客侧互通，旧版本不能覆盖兑换结果', async () => {
+  const {ok,rejected,rows} = fixture();
+  rows('roles')[0].role='super_admin';
+  const detail = await ok('ops.member',{id:'u1'},'staff');
+  const fields = {id:detail.id,version:detail.version,delta:20,reason:'门店补记',requestId:'grant-001'};
+  await ok('ops.adjust',fields,'staff');
+  await ok('ops.adjust',fields,'staff');
+  assert.equal((await ok('club.summary')).scores,1400);
+  const item = (await ok('ops.stock',{},'staff')).items[2];
+  await ok('redeem',redeem);
+  await rejected('OPS_CONFLICT','ops.saveStock',{id:item.id,version:item.version,
+    stock:10,status:1,reason:'盘点',requestId:'stock-001'},'staff');
+  assert.equal((await ok('ops.stock',{},'staff')).items[2].stock,4);
+  const updated = await ok('ops.member',{id:'u1'},'staff');
+  await ok('ops.status',{id:updated.id,version:updated.version,memberStatus:'SUSPENDED',
+    reason:'核对会员',requestId:'pause-test'},'staff');
+  await rejected('MEMBER_INACTIVE','club.claim',claim);
+  assert.equal(rows('audit_events').length,2);
+});
+
+test('经营数据仅管理员可查，剔除测试支付，查询结束前撤权不返回汇总', async () => {
+  const {ok,rows,rejected,db}=fixture();
+  const options={days:7};
+  await rejected('FORBIDDEN','ops.insights',options);
+  await rejected('OPS_INVALID','ops.insights',{...options,openid:'staff'},'staff');
+  await rejected('OPS_INVALID','ops.insights',{days:60},'staff');
+  const order={paidAt:now-1,status:'PAID',totalPriceCents:18600,phone:'12345678901',_openid:'alice',
+    items:[{goodsId:'cake-id',name:'慕斯',quantity:1,unitPriceCents:18600}]};
+  rows('orders').push({...order,_id:'ok',paymentMode:'production'},{...order,_id:'demo',paymentMode:'test'});
+  rows('users')[0].createdAt=now-1000;
+  const report=await ok('ops.insights',options,'staff');
+  assert.equal(report.current.netCents,18600);
+  assert.equal(report.current.orderCount,1);
+  assert.equal(report.current.newMembers,1);
+  assert.doesNotMatch(JSON.stringify(report),/alice|12345678901|cake-id|_openid/);
+  assert.equal(rows('audit_events').length,0);
+  rows('roles')[0].role='super_admin';
+  assert.equal((await ok('ops.insights',options,'staff')).current.orderCount,1);
+  const original=db.collection;
+  db.collection=name=>{
+    if (name==='orders') rows('roles')[0].role='customer';
+    return original(name);
+  };
+  await rejected('FORBIDDEN','ops.insights',options,'staff');
 });

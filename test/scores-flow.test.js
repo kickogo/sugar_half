@@ -79,7 +79,9 @@ test('积分不足、已兑完或余额无效时不会打开确认，也不提�
 });
 
 test('连续点击和重复确认仅扣一次积分，成功后刷新券码与余额', async t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-02-01T18:00:00Z'));
   const { page, tap, dialogs, writes } = mount(t);
+  t.after(() => page.onHide());
   await page.onShow();
   tap();
   tap();
@@ -96,7 +98,66 @@ test('连续点击和重复确认仅扣一次积分，成功后刷新券码与�
   const [item] = page.data.benefits;
   assert.equal(item.expiresText, '2026-03-04');
   page.onShowBenefit(event({ code: item.benefitCode }));
-  assert.match(dialogs[2].content, /DEMO-0001/);
+  assert.equal(dialogs.length, 2);
+  assert.ok(!dialogs[1].content.includes(item.benefitCode));
+  assert.match(item.benefitCode, /^TS[A-F0-9]{24}$/);
+  const { benefitImage } = require('../miniprogram/utils/club-qr');
+  assert.equal(page.data.benefitPass.qr, benefitImage(item.benefitCode));
+  assert.equal(page.data.benefitPass.codeText.replace(/ /g, ''), item.benefitCode);
+  page.onBenefitImageError();
+  assert.equal(page.data.benefitPass.qr, '');
+  assert.ok(page.data.benefitPass.codeText);
+  page.closeBenefit();
+  assert.equal(page.data.benefitPass, null);
+  assert.equal(page._passTimer, null);
+});
+
+test('历史券使用原始编号，离开页面或过期时关闭二维码，不展示已锁定的券', async t => {
+  const { page } = mount(t);
+  const { benefitImage } = require('../miniprogram/utils/club-qr');
+  const code = 'Old-A001';
+  page.setTab('benefits');
+  const item = { title: '旧版券', benefitCode: code, usable: true };
+  page.data.benefits = [item];
+  page.onShowBenefit(event({ code }));
+  assert.equal(page.data.benefitPass.codeText, code);
+  assert.equal(page.data.benefitPass.qr, benefitImage(code));
+  assert.notEqual(benefitImage(code), benefitImage(code.toUpperCase()));
+  assert.equal(benefitImage('x'.repeat(65)), '');
+  page.onHide();
+  assert.equal(page.data.benefitPass, null);
+  page.onShowBenefit(event({ code }));
+  assert.equal(page.data.benefitPass, null);
+  page._hidden = false;
+  item.usable = false;
+  page.onShowBenefit(event({ code }));
+  assert.equal(page.data.benefitPass, null);
+  item.usable = true;
+  item.expiresAt = Date.now() - 1;
+  await page.onShowBenefit(event({ code }));
+  assert.equal(page.data.benefitPass, null);
+});
+
+test('券码出示期间跨过有效期自动关闭并刷新，已关闭的券不影响下一张', t => {
+  const { page, calls, toasts } = mount(t);
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now });
+  page.setTab('benefits');
+  page.data.benefits = [
+    { benefitCode: 'first', usable: true, expiresAt: now + 1000 },
+    { benefitCode: 'second', usable: true, expiresAt: now + 2000 }
+  ];
+  page.onShowBenefit(event({ code: 'first' }));
+  page.closeBenefit();
+  page.onShowBenefit(event({ code: 'second' }));
+  t.mock.timers.tick(1500);
+  assert.equal(page.data.benefitPass.codeText, 'second');
+  assert.deepEqual(toasts, []);
+  t.mock.timers.tick(500);
+  assert.equal(page.data.benefitPass, null);
+  assert.equal(page._passTimer, null);
+  assert.deepEqual(toasts, ['这张券已过期']);
+  assert.equal(calls.filter(row => row.action === 'listBenefits').length, 1);
 });
 
 test('旧余额不会覆盖返回后的页面，过期确认与取消均不提交', async t => {

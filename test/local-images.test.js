@@ -32,3 +32,13 @@ test('tabs, banners and vouchers resolve to packaged files', () => {
   assert.ok(paths.length >= 18);
   for (const file of paths) assert.ok(fs.existsSync(path.join(root, file)), file);
 });
+
+test('我的五档会员卡均有对应的本地图案和配色', () => {
+  const { TIERS } = require('../miniprogram/utils/tiers');
+  const style = fs.readFileSync(path.join(root, 'pages/my/my.wxss'), 'utf8');
+  for (const { level } of TIERS) {
+    const art = fs.readFileSync(path.join(root, 'image/brand/tier-' + level + '.png'));
+    assert.equal(art.toString('ascii', 1, 4), 'PNG');
+    assert.ok(style.includes('.tier-' + level + ' {'));
+  }
+});

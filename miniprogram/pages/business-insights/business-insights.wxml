@@ -1,0 +1,107 @@
+<view class="shop-page ops-page dashboard">
+  <view class="toolbar" wx:if="{{authorized}}">
+    <view class="periods">
+      <button wx:for="{{periods}}" wx:key="days" class="period {{days===item.days?'active':''}}" data-days="{{item.days}}" bindtap="onPeriod">{{item.title}}</button>
+    </view>
+    <button class="refresh" bindtap="onRefresh" disabled="{{state==='loading'}}">↻ 刷新</button>
+  </view>
+  <view class="ops-state" wx:if="{{state==='error' || state==='denied'}}">
+    <view>{{error}}</view>
+    <button class="ops-secondary retry" wx:if="{{state==='error'}}" bindtap="onRefresh">重新加载</button>
+  </view>
+  <view class="ops-state" wx:elif="{{state!=='ready'}}">{{state==='loading'?'正在汇总经营数据…':'正在验证管理权限…'}}</view>
+  <block wx:else>
+    <view class="overview">
+      <view class="row">
+        <view class="headline">营业额<text wx:if="{{report.simulated}}" class="sample">模拟数据</text></view>
+        <text class="dates">{{report.dateLabel}} · 截至 {{report.clock}}</text>
+      </view>
+      <view class="total-amount {{report.net.length>13?'compact':''}}">{{report.net}}</view>
+      <view class="baseline">较{{report.baseline}} <text>{{report.change}}</text>　{{report.baseline}}营业额 {{report.previous}}</view>
+      <view class="row kpis">
+        <view class="kpi" wx:for="{{report.kpis}}" wx:key="label">
+          <view>{{item.label}}</view>
+          <view class="kpi-value">{{item.value}}</view>
+          <view class="comparison">{{item.change}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="context">今日尚未结束，与 {{report.previousDates}} 完整数据对比</view>
+    <view class="ops-state" wx:if="{{report.empty}}">本期暂无支付订单或新增会员，可以切换周期查看。</view>
+    <view class="ops-card trend">
+      <view class="row">
+        <text class="ops-title">经营趋势</text>
+        <view class="metrics">
+          <button class="metric {{metric===item.key?'active':''}}" wx:for="{{metrics}}" wx:key="key" data-key="{{item.key}}" bindtap="onMetric">{{item.title}}</button>
+        </view>
+      </view>
+      <view class="row trend-readout">
+        <button class="step prev" aria-label="上一个时间点" data-offset="-1" bindtap="onStep" disabled="{{selected.index===0}}">‹</button>
+        <view class="readout"><text>{{selected.tick}}</text><text class="selected">{{selected.value}}</text></view>
+        <button class="step next" aria-label="下一个时间点" data-offset="1" bindtap="onStep" disabled="{{selected.index===points.length-1}}">›</button>
+        <text class="peak">最高 {{peak}}</text>
+      </view>
+      <view class="chart">
+        <view class="guide" />
+        <button wx:for="{{points}}" wx:key="index" class="point {{item.index===selected.index?'chosen':''}}" data-index="{{item.index}}" aria-label="{{item.tick+' '+item.value}}" bindtap="onPoint">
+          <view class="bar" style="height:{{item.height}}%"></view>
+        </button>
+      </view>
+      <view class="axis {{points.length>7?'sparse':''}}">
+        <text wx:for="{{ticks}}" wx:key="index" class="tick {{item.index===selected.index?'picked':''}}">{{item.tick}}</text>
+      </view>
+    </view>
+    <view class="ops-card revenue">
+      <view class="row">
+        <text class="ops-title">营业额构成</text>
+        <button class="details" bindtap="onDetails">{{showDetails?'收起明细　−':'支付与退款　＋'}}</button>
+      </view>
+      <view class="split {{report.hasRevenue?'':'no-sales'}}"><view class="wechat" style="width:{{report.wechatWidth}}%"></view></view>
+      <view class="row amounts">
+        <view><view class="ops-note"><text class="dot"></text>微信实付</view>{{report.wechat}}</view>
+        <view><view class="ops-note"><text class="dot gift"></text>礼品卡抵扣</view>{{report.balance}}</view>
+      </view>
+      <view wx:if="{{showDetails}}" class="ledger">
+        <view class="row"><text>支付 {{report.paid}} 单</text><text>{{report.gross}}</text></view>
+        <view class="row"><text>已全额退款 {{report.refunded}} 单</text><text>−{{report.refund}}</text></view>
+        <view class="row"><text>营业额</text><text>{{report.net}}</text></view>
+        <text class="ops-note">整单退款成功后，从原付款期扣除微信实付及礼品卡抵扣金额。</text>
+      </view>
+    </view>
+    <view class="ops-card ranking">
+      <view class="row"><text class="ops-title">商品销量排行</text><text class="ops-note">售出件数 · 优惠前金额</text></view>
+      <view class="empty" wx:if="{{!report.products.length}}">本期暂无商品销量</view>
+      <block wx:for="{{report.products}}" wx:key="rank">
+        <view wx:if="{{index<5 || expanded}}" class="rank-row">
+          <text class="badge {{index<3?'top':''}}">{{item.rank}}</text>
+          <view class="rank-product">
+            <view class="row"><text class="product-name">{{item.name}}</text><text class="qty">{{item.quantity}} 件</text></view>
+            <view class="track"><view class="track-fill" style="width:{{item.width}}%"></view></view>
+          </view>
+          <text class="price">{{item.amount}}</text>
+        </view>
+      </block>
+      <button wx:if="{{report.products.length>5}}" class="rank-more" bindtap="onRank">{{expanded?'只看前五名　−':'查看前 '+report.products.length+' 名　＋'}}</button>
+    </view>
+    <view class="ops-card marketing">
+      <view class="ops-title">营销效果</view>
+      <view class="empty" wx:if="{{!report.hasOrders}}">本期暂无有效订单</view>
+      <block wx:else>
+        <view class="coupon-total row"><text>用券订单营业额</text><text>{{report.couponSales}}</text></view>
+        <view class="promo-grid">
+          <view class="promo" wx:for="{{report.marketing}}" wx:key="label">
+            <text class="ops-note">{{item.label}}</text>{{item.value}}
+          </view>
+        </view>
+        <text class="ops-note">用券订单占比按有效订单计算。会员折扣与优惠券可同时使用。</text>
+      </block>
+    </view>
+    <button class="rules" bindtap="onRules">统计说明　{{showRules?'−':'＋'}}</button>
+    <view wx:if="{{showRules}}" class="ops-card explanation">
+      <view>按北京时间和支付时间统计，包含今日截至 {{report.clock}} 的数据。比较区间为此前 {{days}} 个完整自然日。</view>
+      <view>{{report.simulated?'本页为模拟数据。':'仅统计正式支付订单。'}}有效订单已扣除成功全额退款的订单。营业额包含配送费，客单价按营业额除以有效订单数计算。</view>
+      <view>新增会员按账户创建时间统计，无需先下单。商品销量包含加价购，金额按订单内商品单价乘件数计算。</view>
+      <view>用券订单营业额指使用优惠券的有效订单营业额，不能据此判断活动额外带来了多少销售。</view>
+    </view>
+  </block>
+</view>

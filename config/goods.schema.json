@@ -17,7 +17,7 @@
     { "fieldPath": "category", "type": "string", "description": "分类 ID", "required": true },
     { "fieldPath": "desc", "type": "string", "description": "商品描述", "required": false },
     { "fieldPath": "searchText", "type": "string", "description": "服务端派生的名称和描述搜索文本", "required": true },
-    { "fieldPath": "specConfig", "type": "object", "description": "固定七组规格配置", "required": true },
+    { "fieldPath": "specConfig", "type": "object", "description": "七组基础规格，双层夹心增加下层口味 filling2", "required": true },
     { "fieldPath": "version", "type": "number", "description": "管理内容版本；旧数据缺失按 0 读取", "required": false },
     { "fieldPath": "createdAt", "type": "number", "description": "创建时间戳", "required": true },
     { "fieldPath": "updatedAt", "type": "number", "description": "更新时间戳", "required": true }

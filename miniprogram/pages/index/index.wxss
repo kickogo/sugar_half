@@ -1,85 +1,160 @@
-.home { background: var(--shop-bg); }
-.hero {
-  position: relative; overflow: hidden; padding-top: 76rpx; height: 780rpx;
-  background: radial-gradient(ellipse 54% 15% at 50% 19%, #84282d, #711522);
+/* 顶部随页面滚动，微信的状态栏和胶囊只在首屏占位。 */
+.home { position: relative; background: var(--shop-bg); }
+.home-head { background: var(--shop-accent); }
+.cover-1 { background: #971820; }
+.cover-2 { background: #852c40; }
+.cover-3 { background: #923327; }
+.nav-row { position: relative; display: flex; justify-content: center; align-items: center; height: 44px; }
+.cover-1 .nav-row, .cover-2 .nav-row, .cover-3 .nav-row {
+  background: radial-gradient(circle at 11% 21%, #fff7edaa .6px, transparent 1.5px),
+    radial-gradient(circle at 30% 80%, #fff7ed88 .5px, transparent 1.3px),
+    radial-gradient(circle at 69% 33%, #fff7edbb .7px, transparent 1.6px),
+    radial-gradient(circle at 92% 95%, #fff7ed80 .6px, transparent 1.3px);
 }
-.poster-1 { background: radial-gradient(ellipse 54% 15% at 50% 19%, #8a3e48, #762f41); }
-.poster-2 { background: radial-gradient(ellipse 54% 15% at 50% 19%, #864436, #71372b); }
-.posters, .hero-photo, .fallback { width: 100%; height: 100%; }
-.fallback { display: flex; align-items: center; justify-content: center; background: #f4e5d9; }
-.large-logo { width: 380rpx; height: 112rpx; }
-.pager {
-  position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: center;
-  background: linear-gradient(transparent, rgba(68,23,25,.22)); padding: 12rpx 0 0;
+.brand { width: 158rpx; max-width: calc(100% - 204px); height: 26px; }
+.nearby-store {
+  position: absolute; left: 4rpx; top: 0; bottom: 0; width: 44px; height: 100%;
+  padding: 0; display: flex; align-items: center; justify-content: center;
 }
-.dot { width: 36rpx; height: 68rpx; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; }
-.spot { width: 13rpx; height: 13rpx; background: rgba(255,252,238,.62); border-radius: 50%; box-shadow: 0 1rpx 6rpx #431c20; }
-.selected .spot { width: 17rpx; height: 17rpx; background: #fffbed; }
+.nearby-store .pin { width: 36rpx; height: 36rpx; }
+.chevron { width: 10rpx; height: 10rpx; border: solid currentColor; border-width: 2rpx 2rpx 0 0; transform: rotate(45deg); flex: none; }
 
-.entry-row, .shortcuts, .lookbook, .contact, .order-entry, .shortcut, .store-heading { display: flex; align-items: center; }
-.entry-row { margin: 0 70rpx; border-bottom: 2rpx solid #c7b4a2; }
+/* 默认画报原稿为 800 × 833，给标题和底部的蛋糕都留足空间。 */
+.hero { position: relative; overflow: hidden; height: 781rpx; background: var(--shop-bg); }
+.posters, .hero-photo, .fallback { width: 100%; height: 100%; }
+.hero.no-art { height: 340rpx; }
+.fallback {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #f7ece0; color: var(--shop-accent); letter-spacing: 6rpx;
+}
+.fallback-mark { width: 108rpx; height: 98rpx; margin-bottom: 18rpx; }
+.fade {
+  position: absolute; left: 0; bottom: 0; width: 100%; height: 17%; pointer-events: none;
+  background: linear-gradient(transparent, rgba(255,250,243,.68) 49%, var(--shop-bg) 96%);
+}
+.poster-foot { position: relative; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+/* 上传海报不加落款，混播时保持下方按钮的位置。 */
+.poster-foot.paging { height: 83rpx; }
+.signature {
+  display: block; color: var(--shop-accent); font: 31rpx/1.45 "Kaiti SC", "STKaiti", KaiTi, serif;
+  letter-spacing: 3rpx; margin-top: -14rpx;
+}
+.pager { display: flex; align-items: center; justify-content: center; }
+.dot { width: 34rpx; height: 52rpx; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; }
+.spot { width: 11rpx; height: 11rpx; background: #49222750; border-radius: 50%; }
+.selected .spot { background: #352522; }
+.store-announcement {
+  padding: 20rpx 36rpx; color: var(--shop-accent); background: #faecdf;
+  font-size: 25rpx; line-height: 1.6; word-break: break-all;
+}
+
+.entry-row, .shortcuts, .lookbook, .contact, .order-entry, .shortcut { display: flex; align-items: center; }
+.entry-row { margin: 0 60rpx; border-bottom: 1rpx solid #b5a9a0; }
 .order-entry, .shortcut {
   flex: 1; min-width: 0; justify-content: center; flex-direction: column; color: var(--shop-ink);
-  line-height: 1.38; padding: 0; border-radius: 0; font-size: 26rpx; font-weight: 600;
+  line-height: 1.4; padding: 0; border-radius: 0; font-size: 26rpx; font-weight: 600;
 }
-.order-entry { min-height: 178rpx; }
-.entry-mark { flex: none; width: 82rpx; height: 83rpx; }
-.entry-title { font-size: 38rpx; letter-spacing: 6rpx; padding-left: 6rpx; font-weight: 700; }
-.entry-desc { font-size: max(11px,22rpx); font-weight: 500; color: var(--shop-accent); margin-top: 7rpx; letter-spacing: 4rpx; }
-.shortcuts { padding: 24rpx 54rpx 38rpx; }
-.shortcut { min-height: 128rpx; }
+.order-entry { min-height: 174rpx; }
+.entry-mark { flex: none; width: 78rpx; height: 78rpx; }
+.entry-title { font-size: 37rpx; letter-spacing: 6rpx; padding-left: 6rpx; font-weight: 700; }
+.entry-desc { font-size: max(10px,19rpx); font-weight: 400; color: var(--shop-accent); margin-top: 7rpx; letter-spacing: 4rpx; padding-left: 4rpx; }
+.shortcuts { padding: 0 31rpx; }
+.shortcut { min-height: 196rpx; font-size: max(12px,24rpx); font-weight: 500; }
 .ribbon {
-  font-size: max(10px,20rpx); line-height: 1.42; font-weight: 400; margin-bottom: 10rpx;
-  background: var(--shop-accent); color: var(--shop-bg); padding: 0 11rpx; border-radius: 32rpx;
+  font-size: max(9px,17rpx); line-height: 1.38; font-weight: 400; margin-bottom: 10rpx;
+  background: var(--shop-accent); color: white; padding: 0 10rpx; border-radius: 20rpx;
 }
+
 .lookbook, .contact {
   position: relative; width: calc(100% - 56rpx); margin: 0 28rpx; padding: 0;
-  border-radius: 23rpx; overflow: hidden; line-height: 1.4;
+  border-radius: 25rpx; overflow: hidden; line-height: 1.4;
 }
 .contact {
-  justify-content: space-between; height: 136rpx; text-align: right; padding: 0 34rpx;
-  background: #f3e8da; color: var(--shop-ink);
+  min-height: 136rpx; padding: 10rpx 42rpx 10rpx 34rpx;
+  background: #f4eee6; color: var(--shop-ink); text-align: right;
 }
-.contact-art { width: 108rpx; height: 108rpx; }
-.contact-title { display: block; font-weight: 600; font-size: 26rpx; }
-.contact-note { display: block; color: var(--shop-accent); font-size: 23rpx; margin-top: 4rpx; }
-.lookbook { margin-top: 44rpx; margin-bottom: 70rpx; height: 282rpx; background: #641922; color: var(--shop-bg); }
-.mini { position: absolute; right: 0; top: 0; width: 64%; height: 100%; }
-.copy {
-  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
-  padding-left: 36rpx; background: linear-gradient(90deg,#641922 35%,rgba(100,25,34,.84) 41%,transparent 61%);
-}
-.caption { font: italic 27rpx Georgia,serif; color: #f7d39f; margin-bottom: 11rpx; }
-.collection-title { font: 600 37rpx/1.4 "Songti SC",SimSun,serif; letter-spacing: 3rpx; }
-.page-turn { margin: 24rpx 0 0 2rpx; position: relative; height: 2rpx; width: 92rpx; background: #f7d39f; }
-.page-turn::after { content: ""; position: absolute; right: -1rpx; bottom: 0; width: 18rpx; height: 2rpx; background: #f7d39f; transform-origin: right bottom; transform: rotate(32deg); }
-.store-panel { padding: 34rpx 30rpx calc(46rpx + env(safe-area-inset-bottom)); background: var(--shop-paper); color: var(--shop-muted); }
-.store-heading { font-size: 23rpx; justify-content: center; gap: 26rpx; }
-.store-heading::before, .store-heading::after { content: ""; flex: 1; height: 2rpx; background: var(--shop-line); }
-.store-info { padding: 35rpx 0 0; font-size: 25rpx; line-height: 1.8; }
-.store-info text { display: block; }
-.store-name { font-size: 30rpx; color: var(--shop-ink); font-weight: 600; }
+.contact-art { width: 136rpx; height: 98rpx; }
+.contact-copy { flex: 1; }
+.contact-title { display: block; font-weight: 500; font-size: max(12px,24rpx); letter-spacing: 1rpx; }
+.contact-note { display: block; color: var(--shop-accent); font: italic max(11px,21rpx)/1.25 Georgia,serif; margin-top: 4rpx; }
+.hero + .contact, .poster-foot + .contact, .store-announcement + .contact, .entry-row + .contact,
+.store-panel + .contact { margin-top: 32rpx; }
+.contact + .store-panel, .lookbook + .store-panel { margin-top: 38rpx; }
+.contact:last-child, .lookbook:last-child { margin-bottom: 36rpx; }
 
-@media (max-height: 550px) {
-  .hero { height: min(780rpx, max(590rpx, calc(100vh - 110px - 164rpx))); }
-  .hero-photo { object-position: center top; }
-  .order-entry { min-height: 144rpx; }
-  .shortcuts { padding-top: 8rpx; padding-bottom: 18rpx; }
-  .shortcut { min-height: 108rpx; }
+.lookbook { margin-top: 48rpx; }
+.shortcuts + .lookbook { margin-top: 0; }
+
+.store-panel {
+  margin: 30rpx 28rpx 0; overflow: hidden; border-radius: 25rpx;
+  background: var(--shop-paper); box-shadow: 0 6rpx 26rpx #6a302410;
 }
-@media (max-height: 430px) {
-  .hero { height: 552rpx; }
+.store-panel:last-child { margin-bottom: calc(38rpx + env(safe-area-inset-bottom)); }
+.shortcuts + .store-panel { margin-top: 0; }
+.store-info {
+  display: flex; align-items: center; width: 100%; text-align: left; border-radius: 0;
+  padding: 26rpx 12rpx 26rpx 30rpx; gap: 10rpx; color: var(--shop-muted);
+  background: linear-gradient(110deg,#fff6eb,#fce9dd);
+}
+.store-copy { flex: 1; min-width: 0; word-break: break-all; }
+.store-name {
+  display: flex; align-items: center; gap: 14rpx; margin-bottom: 7rpx; line-height: 1.4;
+  color: var(--shop-ink); font-size: max(16px,33rpx); font-weight: 600;
+}
+.store-name .chevron { color: var(--shop-accent); }
+.store-art { flex: none; width: 226rpx; height: 170rpx; }
+.store-detail {
+  display: flex; align-items: flex-start; gap: 10rpx; margin-top: 10rpx;
+  font-size: max(12px,24rpx); font-weight: 400; line-height: 1.55;
+}
+.store-detail text, .store-name text { min-width: 0; }
+.store-detail image, .store-clock { width: 26rpx; height: 26rpx; margin-top: calc(.775em - 13rpx); flex: none; }
+.store-clock {
+  position: relative; border: 2.5rpx solid var(--shop-accent); border-radius: 50%; box-sizing: border-box;
+}
+.store-clock::before {
+  content: ""; position: absolute; bottom: 46%; left: 44%; width: 6rpx; height: 7rpx;
+  border: solid var(--shop-accent); border-width: 0 0 2rpx 2rpx;
+}
+.extra-links {
+  display: flex; align-items: center; margin: 0 30rpx 24rpx;
+  padding: 4rpx 8rpx; background: var(--shop-paper); border-radius: 16rpx;
+}
+.extra-links button {
+  display: flex; justify-content: center; align-items: center; gap: 9rpx; flex: 1; min-width: 0;
+  min-height: max(44px,100rpx); font-size: max(12px,25rpx); font-weight: 500;
+  line-height: 1.4; color: var(--shop-ink); border-radius: 0;
+}
+.extra-links image { width: 44rpx; height: 44rpx; flex: none; }
+.extra-links button + button { position: relative; }
+.extra-links button + button::before {
+  content: ''; position: absolute; left: 0; top: 24rpx; bottom: 24rpx; width: 1px; background: var(--shop-line);
 }
 
-.home { position: relative; }
-.nearby-store {
-  position: absolute; left: 22rpx; top: 7rpx;
-  z-index: 1; background: #3c111865; color: white; border-radius: 34rpx;
-  width: auto; max-width: 260rpx; padding: 0 20rpx; font-size: 23rpx;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 60rpx;
+.wechat-overlay { position: fixed; inset: 0; z-index: 240; display: flex; align-items: center; justify-content: center; }
+.wechat-mask { position: absolute; inset: 0; background: rgba(37, 28, 27, .48); }
+.wechat-card {
+  position: relative; display: flex; align-items: center; flex-direction: column; box-sizing: border-box;
+  width: 660rpx; max-width: min(90vw, 380px); max-height: 88vh; overflow: auto;
+  padding: 44rpx 32rpx 30rpx; border-radius: var(--shop-radius);
+  background: var(--shop-paper); box-shadow: 0 16px 56px #2917132e;
 }
-.brand { position: absolute; top: 14rpx; right: 26rpx; height: 50rpx; width: 200rpx; }
-.welcome-link { flex: 1.26; white-space: nowrap; }
-.store-heading { color: var(--shop-muted); width: 100%; min-height: 68rpx; }
-.extra-links { display: flex; padding-top: 26rpx; margin-top: 32rpx; border-top: 1rpx solid var(--shop-line); }
-.extra-links button { font-size: 23rpx; color: var(--shop-accent); min-height: 76rpx; flex: 1; }
+.wechat-close { position: absolute; top: 5px; right: 10px; width: 42px; height: 42px; font-size: 28px; line-height: 42px; color: var(--shop-muted); }
+.wechat-heading { font-size: 34rpx; color: var(--shop-ink); font-weight: 600; }
+.wechat-qr { width: min(480rpx,55vw); height: min(480rpx,55vw); margin: 24rpx auto 12rpx; }
+.wechat-empty { display: flex; align-items: center; flex-direction: column; gap: 14rpx; margin: 34rpx 0 20rpx; color: var(--shop-accent); font-weight: 500; }
+.wechat-empty text { color: var(--shop-muted); font-size: max(12px,24rpx); }
+.wechat-phone { min-height: 44px; margin: 18rpx auto 0; padding: 0 24rpx; border: 1rpx solid var(--shop-line); border-radius: 44rpx; color: var(--shop-accent); background: var(--shop-bg); font-size: max(12px,25rpx); }
+@media (max-width: 349px) {
+  .store-art { width: 200rpx; height: 150rpx; }
+  .extra-links button { gap: 6rpx; }
+}
+@media (max-height: 560px) {
+  .order-entry { min-height: 130rpx; }
+  .poster-foot.paging { height: 20rpx; }
+  .signature { margin-top: -58rpx; font-size: 27rpx; }
+  .fade { height: 21%; background: linear-gradient(transparent, var(--shop-bg) 78%); }
+  .dot { height: 40rpx; }
+  .shortcuts { padding-top: 8rpx; padding-bottom: 12rpx; }
+  .shortcut { min-height: 116rpx; }
+}

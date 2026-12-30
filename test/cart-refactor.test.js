@@ -146,10 +146,11 @@ test('写入期间切回页面，等写入结束再刷新一次购物车', async
   const pending = page.increase(event);
   page.onHide();
   await page.onShow();
-  assert.equal(calls.length, 2);
+  // 搭配推荐依赖服务端购物车，写入未结束时两个读请求都等待。
+  assert.deepEqual(calls.map(c => c.name), ['mp_syncCart']);
   resolve({ result: { success: true } });
   await pending;
-  assert.deepEqual(calls.map(c => c.name), ['mp_syncCart', 'mp_getRecommendGoods', 'mp_getCartList']);
+  assert.deepEqual(calls.map(c => c.name), ['mp_syncCart', 'mp_getCartList', 'mp_getRecommendGoods']);
   assert.equal(page.data.saving, false);
   assert.equal(page.data.selectedCount, 0);
 });

@@ -5,7 +5,8 @@
       wx:for="{{specOptions[section.key]}}" wx:for-item="option" wx:key="name"
       data-spec="{{section.key}}" data-name="{{option.name}}" bindtap="onSpecOptionTap">
       <text class="spec-option-name">{{option.name}}</text>
-      <text class="spec-option-price" wx:if="{{option.price > 0}}">+¥{{option.price}}</text>
+      <text class="spec-option-price" wx:if="{{section.key === 'size'}}">¥{{option.sizePriceText}}</text>
+      <text class="spec-option-price" wx:elif="{{option.price > 0}}">+¥{{option.price}}</text>
     </view>
   </view>
 </view>

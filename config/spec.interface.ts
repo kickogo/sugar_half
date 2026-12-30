@@ -22,6 +22,7 @@ export interface CreamOption {
 export interface SpecConfig {
   size: SizeOption[];
   filling: string[];      // e.g. ["桑椹莓莓", "芋泥啵啵", "布丁燕麦脆"]
+  filling2?: string[];   // 双层时为下层口味，filling 为上层
   card: string[];        // e.g. ["需要", "不需要"]
   candle: string[];      // e.g. ["数字蜡烛", "长条蜡烛", "无需蜡烛"]
   mention: string[];     // e.g. ["需要", "不需要"]
@@ -33,6 +34,7 @@ export interface SpecConfig {
 export interface CartSpec {
   size: string;
   filling: string;
+  filling2?: string;      // 双层商品必填，与上层独立选择
   card: string;
   candle: string;
   mention: string;

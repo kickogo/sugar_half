@@ -24,7 +24,7 @@
     {
       "fieldPath": "spec",
       "type": "object",
-      "description": "已选规格对象（size/filling/card/candle/mention/packaging/cream）",
+      "description": "已选规格对象（size/filling/可选的 filling2/card/candle/mention/packaging/cream，双层夹心商品必须选择两层）",
       "required": true
     },
     {

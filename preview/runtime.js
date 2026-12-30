@@ -1,4 +1,4 @@
-// 浏览器页面与微信模拟层共用同一份离线包，所有服务只存在于当前页面内存中。
+// 浏览器页面与微信模拟层共用同一份离线包，仅商家预览将商品与装修保存在本机。
 const $ = id => document.getElementById(id);
 const frame = $('view');
 const doc = frame.contentDocument;
@@ -9,12 +9,13 @@ const baseStyle = [
   'view,scroll-view,swiper,swiper-item,img{display:block}scroll-view{overflow-y:auto}text{white-space:pre-wrap}',
   'swiper{position:relative;overflow:hidden;touch-action:pan-y}swiper-item{width:100%;height:100%}swiper-item[hidden]{display:none}',
   'img[mode=aspectFill]{object-fit:cover}img[mode=aspectFit]{object-fit:contain}img[mode=widthFix]{height:auto}',
-  'button,input,select{font:inherit;color:inherit}input{border:none;outline:none;min-width:0;background:transparent}input[role=switch]{width:22px;height:22px;accent-color:var(--shop-accent)}',
+  'button,input,textarea,select{font:inherit;color:inherit}input{border:none;outline:none;min-width:0;background:transparent}input[role=switch]{width:22px;height:22px;accent-color:var(--shop-accent)}',
   '[role=button],button,select{cursor:pointer}button:disabled{cursor:default;opacity:.5}button{width:100%;box-sizing:border-box;line-height:2.5}button[size=mini]{width:auto;padding:0 12px;font-size:13px}',
   'select.picker{width:100%;font:inherit;color:inherit;background:#fff}img{object-fit:fill}',
   assets.css,
+  '.home-head{padding-top:var(--simulated-status,0px)}',
   'select.coupon-picker{background:#fffaf3;color:var(--shop-accent);padding:0 7px;border:1px solid var(--shop-line);border-radius:5px}',
-  '.promotions>button{visibility:hidden}.promotions:hover>button,.promotions:focus-within>button{visibility:visible}.tier-swiper{cursor:grab;user-select:none}.tier-swiper>button{display:none}.tier-swiper swiper-item{transition:transform .28s ease;position:absolute;top:0;left:0}.tier-swiper:active{cursor:grabbing}.tier-swiper:active swiper-item{transition:none}',
+  '.promotions>button{visibility:hidden}.promotions:hover>button,.promotions:focus-within>button{visibility:visible}.tier-swiper{cursor:grab;user-select:none}.tier-swiper>button{display:none}.tier-swiper swiper-item{transition:transform .28s ease;position:absolute;top:0;width:calc(100% - 9.066667vw);left:4.533333vw}.tier-swiper:active{cursor:grabbing}.tier-swiper:active swiper-item{transition:none}',
   '.posters>button{visibility:hidden}.posters:focus-within>button,.posters:hover>button{visibility:visible}.posters swiper-item:not([hidden]){animation:showHero .45s ease-out}@keyframes showHero{from{opacity:.52}to{opacity:1}}',
   '@media(prefers-reduced-motion:reduce){.posters swiper-item:not([hidden]){animation:none}}',
   'swiper>button{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;line-height:30px;border-radius:50%;color:white;background:#0006;font-size:24px}swiper>button:first-of-type{left:10px}swiper>button:last-of-type{right:10px}'
@@ -61,6 +62,7 @@ for (const item of document.querySelectorAll('[data-icon]')) addIcon(item,item.d
 
 Object.assign(icons,{gifts:icons.scores,stories:icons['order-notice'],stores:icons.index,'member-center':icons.my,collection:icons.goods});
 const labels = { index:'首页',goods:'点单','member-code':'会员码',cart:'购物车',my:'我的',orders:'订单中心',scores:'积分商城','member-center':'会员权益',gifts:'礼品卡与福利',stories:'品牌资讯',stores:'选择门店',collection:'蛋糕图鉴',addresses:'收货地址',profile:'个人信息','order-notice':'下单须知','business-licenses':'经营证照','account-settings':'账号设置' };
+$('phone').style.setProperty('--tab-background',assets.tabBackground);
 $('tabs').style.setProperty('--tab-color',assets.tabColor);
 $('tabs').style.setProperty('--tab-active',assets.selectedColor);
 const logoNode=document.querySelector('.brand');
@@ -81,7 +83,41 @@ function panel(name) {
 }
 for (const b of panelButtons) b.onclick=()=>panel(b.getAttribute('aria-pressed')==='true' ? null : b.dataset.panel);
 $('canvas').addEventListener('click',()=>panel(null));
-for (const [title,group] of [['主要页面', tabNames], ['更多页面',Object.keys(labels).filter(k=>!tabNames.includes(k))]]) {
+const groups = [['主要页面',tabNames],['更多页面',Object.keys(labels).filter(k=>!tabNames.includes(k))]];
+const merchantPage = 'marketing-management';
+if (assets.merchant) {
+  document.title=assets.desktop?'甜讯 · 电脑商家后台':'甜讯 · 商家管理体验';
+  document.body.classList.add('merchant-preview');
+  logoNode.querySelector('span').textContent='商家工作台';
+  labels['store-decoration']='门店装修';
+  icons['store-decoration']='M4 3h14v6H4zM18 6h3v7h-9v3M10 16h4v6h-4z';
+  labels['staff-workbench']='手机接单';
+  icons['staff-workbench']=icons.orders;
+  labels['product-management']='商品管理';
+  if (assets.shared) {
+    document.querySelector('.online').lastChild.textContent='共享演示';
+    $('reset').hidden=true;
+    document.querySelector('footer p').textContent='局域网共享模拟数据，请仅使用虚构资料。停止共享服务后清空。';
+  }
+  icons['product-management']=icons.goods;
+  parents['product-edit']='product-management';
+  const actions=document.querySelector('header .actions');
+  for (const [id,title] of [['open-products','商品管理'],['open-decoration','门店装修'],['open-desktop','电脑后台']]) {
+    const button=document.createElement('button');
+    button.id=id;
+    button.className='quick-link';
+    button.textContent=title;
+    actions.insertBefore(button,$('reset'));
+  }
+  labels[merchantPage]='会员营销';
+  icons[merchantPage]=icons.scores;
+  labels['business-insights']='经营数据';
+  icons['business-insights']='M4 3v17h17M8 16v-4M13 16V5M18 16V9';
+  groups.unshift(['商家工作台',['product-management','store-decoration','staff-workbench','business-insights',merchantPage]]);
+  frame.title='商家与顾客联动演示';
+  $('help').onclick=()=>modal({title:'商家体验',content:'经营数据采用虚构样本，可切换周期和趋势。演示支付后返回经营数据查看变化。调整小甜的积分或库存，再从左侧切换到顾客的积分商城查看。新发行的演示礼品卡可在同一个页面从首页进入礼品卡兑换。顶部「商品管理」可新增、编辑和上下架商品。「门店装修」管理首页、点单和我的展示位。「电脑后台」可批量上传。重置时保留商品和装修。不要填写真实卡密。',showCancel:false});
+}
+for (const [title,group] of groups) {
   element('h3',$('navigation'),title);
   for (const id of group) {
     const btn=element('button',$('navigation'));
@@ -101,10 +137,12 @@ for (const name of tabNames) {
 function updateTabBadge(index,text) {
   const button=$('tabs').children[index];
   if(!button) return;
+  button.setAttribute('aria-label',assets.tabs[index].text+(text?'，'+text+'件商品':''));
   if(text) button.dataset.badge=text;
   else delete button.dataset.badge;
 }
 function fit() {
+  doc.documentElement.style.setProperty('--simulated-status',document.querySelector('.os').offsetHeight+'px');
   const [width,height]=$('device').value.split(',').map(Number);
   $('phone').style.width=width+22+'px';
   $('phone').style.height=height+22+'px';
@@ -147,18 +185,22 @@ function modal({title,content,success,showCancel=true,confirmText,cancelText,edi
   };
   d.showModal();
 }
-$('help').onclick=()=>modal({title:'使用说明',content:'从首页选自提或配送，进入点单页。点底栏「购物车」查看商品并结算。在「我的」中点「订单中心」查询订单和售后。积分商城可从首页或「我的」进入。会员码每 30 秒刷新，仅供预览。\n\n首页点「礼品卡」可试用模拟卡号 620260000001，密码 886622，余额 100 元。优惠码 SWEET5 与下午茶券共用名额，请勿填写真实卡密。\n\n切换数据场景会刷新当前页。空数据与加载失败不会覆盖正常场景中的订单。接口记录可展开查看操作和耗时。\n\n使用示例资料即可。重置数据或重新打开文件会清除本次修改。微信登录、客服与真实支付需在微信中验证。',showCancel:false});
+if(!assets.merchant) $('help').onclick=()=>modal({title:'使用说明',content:'从首页选自提或配送，进入点单页。点底栏「购物车」查看商品并结算。在「我的」中点「订单中心」查询订单和售后。积分商城可从首页或「我的」进入。会员码每 30 秒刷新，仅供预览。\n\n首页点「礼品卡」可试用模拟卡号 620260000001，密码 886622，余额 100 元。优惠码 SWEET5 与下午茶券共用名额，请勿填写真实卡密。\n\n切换数据场景会刷新当前页。空数据与加载失败不会覆盖正常场景中的订单。接口记录可展开查看操作和耗时。\n\n使用示例资料即可。重置数据或重新打开文件会清除本次修改。微信登录、客服与真实支付需在微信中验证。',showCancel:false});
 
 const license = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380"><rect width="640" height="380" fill="#f3e5d4"/><text x="320" y="198" font-size="34" text-anchor="middle" fill="#761f26">经营证照 · 模拟示例</text></svg>');
 function imageUrl(value) {
   if (typeof value === 'string' && /^data:image\/gif;base64,R0lGOD[0-9A-Za-z+/=]+$/.test(value)) return value;
+  if (bridge && typeof value==='string') {
+    const data=value.startsWith('data:') ? value : bridge.store.resolve(value);
+    if (typeof data==='string' && /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(data)) return data;
+  }
   if (value==='cloud://preview/license') return license;
   return typeof value==='string' ? assets.images[value.startsWith('/') ? value : '/'+value]||'' : '';
 }
 let scene='normal', historyStack=[], storage=new Map(), session=0, mock;
 const current=()=>historyStack.at(-1);
 // 只共享不依赖 wx 的跨页状态，重置时丢弃。其他模块仍使用当前页面的微信模拟层。
-const sessionPaths = new Set(['miniprogram/pages/stories/journal.js', 'miniprogram/pages/goods/catalog-intent.js', 'miniprogram/utils/cart-activity.js']);
+const sessionPaths = new Set(['miniprogram/pages/stories/journal.js', 'miniprogram/pages/goods/catalog-intent.js', 'miniprogram/utils/cart-activity.js', 'miniprogram/utils/checkout-addon.js']);
 let sessionModules = new Map();
 function modules(wx, Page) {
   const pageModules=new Map();
@@ -172,7 +214,8 @@ function modules(wx, Page) {
   }
   return load;
 }
-const shared = modules();
+const shared = modules(undefined,()=>{});
+const bridge=assets.merchant ? shared('preview/desktop/bridge.js').createBridge(assets.goods,assets.shared ? shared('preview/desktop/linked.js').link : null) : null;
 const {createMock}=shared('preview/mock/index.js');
 const {render}=shared('preview/render.js');
 const productImage=shared('miniprogram/utils/product-image.wxs');
@@ -228,17 +271,25 @@ function simulatedWx(entry) {
         if (sent !== session) return Promise.reject(new Error('已切换预览'));
         const finish=record(request.name,request.data?.action,entry.name);
         const copy=structuredClone(request);
-        return new Promise((resolve,reject)=>setTimeout(()=>{
+        return new Promise((resolve,reject)=>setTimeout(async()=>{
           try {
             if(sent!==session) throw new Error('已切换预览');
-            const result=mock(copy,scene);
+            const result=bridge ? await bridge.call(copy,scene,mock,active) : mock(copy,scene);
+            if(sent!==session) throw new Error('已切换预览');
             finish(result.result.success);
             resolve(result);
           } catch(error){finish(false);reject(error);}
         },Number($('latency').value)));
       },
       getTempFileURL(opts){done(opts,{fileList:opts.fileList.map(fileID=>({fileID,status:0,tempFileURL:fileID}))});},
-      uploadFile(opts){opts.fail?.({errMsg:'仅支持本地预览'});}
+      uploadFile(opts){
+        if(bridge && active() && entry.name==='product-edit') return bridge.uploadFile(opts);
+        opts.fail?.({errMsg:'仅支持本地预览'});
+      }
+    },
+    chooseMedia(opts) {
+      if(bridge && active() && entry.name==='product-edit') return bridge.chooseMedia(opts,active);
+      opts.fail?.({errMsg:'仅支持本地商品图片'});
     },
     navigateTo:navigate('push'),redirectTo:navigate('replace'),switchTab:navigate('root'),
     setTabBarBadge({index,text}){if(active()) updateTabBadge(index,text);},
@@ -250,6 +301,23 @@ function simulatedWx(entry) {
     showModal(options){if(active())modal(options);},
     showLoading({title}){if(active())toast(title,0);},
     hideLoading(){if(active() && loading)toast('');},
+    ...(bridge && ['product-edit','product-management'].includes(entry.name) ? {
+      attributeGroups:bridge.store.attributeGroups,
+      writeAttribute:job=>{
+        if (!active() || sent!==session || scene!=='normal' || !entry.page.data.authorized) throw new Error('请回到正常场景后再试');
+        return bridge.store.writeAttribute(job);
+      }
+    } : {}),
+    ...(bridge ? {getPublishedDecoration:bridge.store.published} : {}),
+    ...(bridge && entry.name==='store-decoration' ? {
+      readDecoration:bridge.store.decoration,
+      chooseDecorationImage:bridge.chooseDecorationImage,
+      writeDecoration(value,publish,revision) {
+        if (!active() || sent!==session || scene!=='normal' || !entry.page.data.authorized) throw new Error('请在正常场景下重新打开装修');
+        if (bridge.store.decorationRevision()!==revision) throw new Error('其他页面已更新装修，请重新载入后再试');
+        return bridge.store.saveDecor(value,publish,revision);
+      }
+    } : {}),
     getStorageSync:key=>sessionStorageMap.get(key),
     setStorageSync(key,value){sessionStorageMap.set(key,value);},
     removeStorage(opts){sessionStorageMap.delete(opts.key);done(opts);},
@@ -264,7 +332,13 @@ function simulatedWx(entry) {
 
 function renderPage(entry) {
   if(current() !== entry) return;
-  render({root:doc.body,template:pages[entry.name].template,page:entry.page,imageUrl,productImage,wx:entry.wx});
+  const page=entry.page;
+  // 只展示本地演示支持的工作台模块，保留原生订单列表与履约交互。
+  if(entry.name==='staff-workbench'){
+    page.data.modules=page.data.modules.filter(m=>['orders','products','decoration','marketing'].includes(m.key));
+  }
+  render({root:doc.body,template:pages[entry.name].template,page,imageUrl,productImage,wx:entry.wx});
+
 }
 function createChannel() {
   const listeners=new Map();
@@ -301,6 +375,7 @@ function show(entry,first) {
   $('return-home').hidden=tab;
   $('title').textContent=entry.title||pages[name].title;
   $('phone').classList.toggle('light-nav',pages[name].whiteNav);
+  $('phone').classList.toggle('custom-nav',pages[name].customNav);
   $('phone').style.setProperty('--bar-color',pages[name].barColor);
   $('tabs').hidden=!tab;
   document.querySelectorAll('[data-page]').forEach(button=>{
@@ -313,6 +388,10 @@ function show(entry,first) {
     }
   });
   style.textContent=baseStyle+'\n'+pages[name].css;
+  if(name==='staff-workbench') style.textContent+=' .workbench .scan-member,.workbench .workbench-tabs{display:none}.workbench .filter-scroll{overflow-x:auto}';
+  if(bridge && name==='index'){
+    $('phone').style.setProperty('--bar-color',bridge.store.published().theme);
+  }
   if(first) page.onLoad?.(entry.options);
   page.onShow?.();
   renderPage(entry);
@@ -345,13 +424,20 @@ function reset(){
   storage=new Map();
   sessionModules=new Map();
   updateTabBadge(tabNames.indexOf('cart'),'');
-  mock=createMock({goods:structuredClone(assets.goods),scores:structuredClone(assets.scores),offers:structuredClone(assets.offers)});
+  const createOperations=assets.merchant ? shared('preview/mock/operations.js').createOperations : undefined;
+  mock=createMock({createOperations,createCatalog:bridge?.createCatalog,readPairings:bridge?.store.pairings,goods:bridge?.store.goods||structuredClone(assets.goods),scores:structuredClone(assets.scores),offers:structuredClone(assets.offers)});
   scene='normal';
   clearLog();
   markScene();
   $('latency').value=300;
   updateLatency();
-  go('index',{},'root');
+  // 只在「我的券」独立样例中使用模拟领券、兑换流程，其余入口保持初始余额及空券包。
+  if (!assets.merchant && assets.customerEntry === 'scores') {
+    mock({name:'mp_benefitService',data:{action:'club.claim',offerId:'welcome15',requestId:'preview-welcome-1'}});
+    mock({name:'mp_benefitService',data:{action:'redeem',scoreItemId:'club_001',requestId:'preview-redeem-1'}});
+    return go('scores',{view:'benefits'},'root');
+  }
+  if(!assets.desktop || current()) go(assets.decoration ? 'store-decoration' : assets.products ? 'product-management' : assets.insights ? 'business-insights' : assets.shared ? 'staff-workbench' : assets.merchant ? merchantPage : assets.customerEntry,{},'root');
 }
 function updateLatency(){
   const value=$('latency').value;
@@ -374,11 +460,64 @@ for(const btn of scenarios)btn.onclick=()=>{
 };
 $('back').onclick=back;
 $('return-home').onclick=()=>go('index',{},'root');
-$('reset').onclick=()=>modal({title:'重置模拟数据？',content:'本次预览的购物车、订单、地址和积分将恢复初始状态。',confirmText:'重置',success:r=>{if(r.confirm){reset();panel(null);toast('已重置模拟数据');}}});
+$('reset').onclick=()=>modal({title:'重置模拟数据？',content:'本次预览的购物车、订单、地址和积分将恢复初始状态。'+(bridge?'已保存的商品和门店装修会保留。':''),confirmText:'重置',success:r=>{if(r.confirm){reset();panel(null);toast('已重置模拟数据');}}});
 $('reload').onclick=$('mobile-reload').onclick=reload;
 $('latency').oninput=updateLatency;
 frame.contentWindow.addEventListener('scroll',()=>{
   const root=doc.scrollingElement;
   if(root.scrollHeight>root.clientHeight && root.scrollTop+root.clientHeight>=root.scrollHeight-35)current()?.page.onReachBottom?.();
 });
-reset();
+async function startMerchant() {
+  function mobile(name) {
+    panel(null);
+    fit();
+    go(name,{},'root');
+  }
+  function openDesktop(){
+    panel(null);
+    current()?.page.onHide?.();
+    while(historyStack.length) historyStack.pop().page.onUnload?.();
+    doc.body.replaceChildren();
+    bridge.open(assets.pairings);
+  }
+  await bridge.init(imageUrl,mobile,kind=>{
+    if(kind==='orders'){
+      const entry=current();
+      if(!entry || $('dialog').open) return;
+      if(entry.name==='staff-workbench' && !entry.page.data.detailOpen) entry.page.onRefreshList();
+      else if(['orders','business-insights'].includes(entry.name)) reload();
+      return;
+    }
+    if(current()?.name==='store-decoration') current().page.onDecorationChange();
+    if(current()?.name==='product-management' && current().page.data.pairDirty) return;
+    if(['index','my','product-management','goods','cart','goods-detail'].includes(current()?.name)) reload();
+  });
+  reset();
+  // 预览工具栏位于小程序页面外部，离开编辑器前也要保护未保存的修改。
+  const pendingEdits=()=>{
+    const entry=current();
+    if (entry?.name==='product-management' && entry.page.data.pairDirty) return '购物车推荐';
+    if (entry?.name==='store-decoration' && (entry.page.data.dirty || entry.page.data.sheet==='edit')) return '门店装修';
+  };
+  window.addEventListener('beforeunload',event=>{
+    if (pendingEdits()) {event.preventDefault();event.returnValue=true;}
+  });
+  document.addEventListener('click',event=>{
+    const editing=pendingEdits();
+    if (!editing || !event.target.closest('[data-page],[data-scene],#back,#return-home,#reload,#mobile-reload,#reset,#open-decoration,#open-products,#open-desktop')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const target=event.target.closest('button');
+    if (!target || (target.id==='open-decoration' && editing==='门店装修')) return;
+    const entry=current();
+    if (entry.page.data.pairState==='saving') return toast('正在保存，请稍候');
+    modal({title:'离开'+editing+'？',content:'未保存的编辑会丢失。可以取消并先保存。',confirmText:'放弃并离开',
+      success:r=>{if(r.confirm && entry===current()) target.onclick?.();}});
+  },true);
+  $('open-decoration').onclick=()=>mobile('store-decoration');
+  $('open-products').onclick=()=>mobile('product-management');
+  $('open-desktop').onclick=openDesktop;
+  if(assets.desktop) openDesktop();
+}
+if (bridge) startMerchant().catch(()=>modal({title:'无法打开商家预览',content:'请确认共享服务正在运行，或重新打开电脑后台文件。',showCancel:false,confirmText:'重新加载',success:()=>location.reload()}));
+else reset();

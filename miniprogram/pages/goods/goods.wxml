@@ -4,88 +4,98 @@
     <view class="store-row">
       <button class="store-info" bindtap="onStoreInfo">
         <image class="store-mark" src="/image/brand/mark.png" mode="aspectFit" aria-label="甜讯" />
-        <text class="store-name">{{storeName}}</text><text class="chevron">›</text>
+        <view class="store-details">
+          <view class="store-title"><text class="store-name">{{storeName}}</text><text class="chevron">›</text></view>
+          <text class="store-meta">{{storeBusinessHours ? '营业时间 ' + storeBusinessHours : '查看门店信息'}}</text>
+        </view>
       </button>
+      <view class="mode-switch">
+        <button class="mode-item {{orderMode === 'pickup' ? 'active' : ''}}" data-mode="pickup" bindtap="onModeTap" aria-label="到店自提{{orderMode === 'pickup' ? '，已选' : ''}}">到店自提</button>
+        <button class="mode-item {{orderMode === 'delivery' ? 'active' : ''}}" data-mode="delivery" bindtap="onModeTap" aria-label="同城配送{{orderMode === 'delivery' ? '，已选' : ''}}">同城配送</button>
+      </view>
+    </view>
+    <view class="store-row">
       <view class="search-bar">
         <view class="search-icon" />
-        <input class="search-input" maxlength="40" placeholder="搜蛋糕" placeholder-class="search-placeholder"
+        <input class="search-input" maxlength="40" placeholder="搜索蛋糕" aria-label="搜索蛋糕" placeholder-class="search-placeholder"
           value="{{searchText}}" bindinput="onSearchInput" confirm-type="search" bindconfirm="onSubmitSearch" />
         <button wx:if="{{searchText}}" class="search-clear" aria-label="清空搜索" bindtap="onClearSearch">×</button>
       </view>
-      <button class="cart-link" bindtap="onOpenCart">
-        <text>购物车</text>
-        <text class="counter" wx:if="{{cartCount}}">{{cartCount > 99 ? '99+' : cartCount}}</text>
-      </button>
     </view>
-    <view class="store-row">
-      <button class="store-meta" bindtap="onStoreInfo">{{storeBusinessHours ? '营业时间 ' + storeBusinessHours : '查看门店信息'}}</button>
-      <view class="mode-switch">
-        <button class="mode-item {{orderMode === 'pickup' ? 'active' : ''}}" data-mode="pickup" bindtap="onModeTap">到店自提</button>
-        <button class="mode-item {{orderMode === 'delivery' ? 'active' : ''}}" data-mode="delivery" bindtap="onModeTap">同城配送</button>
-      </view>
-    </view>
-    <button class="offer" bindtap="onOffer">
-      <text class="offer-label">加价购</text>
-      <text>查看活动与推荐商品</text>
-      <text class="more">更多　›</text>
-    </button>
   </view>
 
   <view class="category-layout">
-    <scroll-view class="category-sidebar" scroll-into-view="{{targetTab}}" scroll-y="{{!showSpecPopup && !showOffer}}">
+    <scroll-view class="category-sidebar" scroll-into-view="{{targetTab}}" scroll-y="{{!showSpecPopup}}">
       <view id="tab-{{item.id}}" class="category-item {{activeCategory === item.id ? 'active' : ''}}" wx:for="{{categories}}" wx:key="id"
-        data-id="{{item.id}}" bindtap="onCategoryTap" aria-label="{{item.name}}">
+        data-id="{{item.id}}" bindtap="onCategoryTap" aria-role="button" aria-label="{{item.name}}{{activeCategory === item.id ? '，已选' : ''}}">
         <image class="category-icon" src="/image/brand/category-{{item.id}}.png" mode="aspectFit" />
         <text>{{item.name}}</text>
       </view>
     </scroll-view>
-    <scroll-view class="goods-scroll" scroll-into-view="{{targetSection}}" bindscroll="onGoodsScroll" scroll-y="{{!showSpecPopup && !showOffer}}" bindscrolltolower="onLoadMore" lower-threshold="100">
+    <scroll-view class="goods-scroll" scroll-into-view="{{targetSection}}" bindscroll="onGoodsScroll" scroll-y="{{!showSpecPopup}}" bindscrolltolower="onLoadMore" lower-threshold="100">
       <view class="empty-state" wx:if="{{loading}}">商品加载中…</view>
       <view class="empty-state retry" wx:elif="{{loadError && !filteredGoods.length}}" bindtap="loadGoods">{{loadError}}</view>
       <view class="empty-state" wx:elif="{{!filteredGoods.length}}">
-        <text>暂无相关商品</text>
+        <text>{{searchText ? '没有找到匹配的蛋糕' : '暂无相关商品'}}</text>
         <button class="reset-filters" bindtap="onResetFilters" wx:if="{{searchText || activeCategory !== 'all'}}">查看全部蛋糕</button>
       </view>
       <view class="goods-list" id="section-all" data-anchor="all" wx:else>
         <block wx:if="{{!searchText && queryCategory === 'all'}}">
-          <button class="collection" bindtap="onOpenCollection">
-            <image class="collection-photo" mode="aspectFill" src="/image/goods/商品_08.jpg" />
+          <button class="collection" wx:if="{{collection.visible}}" bindtap="onDecorationTap" data-link="{{collection.link}}">
+            <image class="collection-photo" mode="aspectFill" src="{{collection.src}}" />
             <view class="collection-label">
-              <text class="collection-subtitle">ToSweet Collection</text>
-              <text class="collection-title">蛋糕图鉴</text>
-              <text class="open-book">翻开精选　›</text>
+              <text class="collection-subtitle" wx:if="{{collection.caption}}">{{collection.caption}}</text>
+              <text class="collection-title">{{collection.title}}</text>
+              <text class="open-book" wx:if="{{collection.cta}}">{{collection.cta}}{{collection.link !== 'none' ? '　›' : ''}}</text>
             </view>
           </button>
-          <button class="rewards" bindtap="onWelcome">
+          <button class="rewards" wx:if="{{rewards.visible}}" bindtap="onDecorationTap" data-link="{{rewards.link}}">
             <view class="rewards-info">
-              <text class="rewards-caption">ToSweet Club</text>
-              <text class="rewards-title">会员福利</text>
-              <text class="rewards-cta">进入领券中心　›</text>
+              <text class="rewards-caption" wx:if="{{rewards.caption}}">{{rewards.caption}}</text>
+              <text class="rewards-title">{{rewards.title}}</text>
+              <text class="rewards-cta" wx:if="{{rewards.cta}}">{{rewards.cta}}{{rewards.link !== 'none' ? '　›' : ''}}</text>
             </view>
             <view class="rewards-stamp">
-              <image class="rewards-image" src="/image/brand/category-voucher.png" mode="aspectFit" />
+              <image class="rewards-image" src="{{rewards.src}}" mode="aspectFit" />
             </view>
           </button>
         </block>
         <block wx:for="{{filteredGoods}}" wx:key="goodsId">
           <view class="goods-group" wx:if="{{item.startsGroup}}" id="{{item.sectionId}}" data-anchor="{{item.category}}">
-            <view class="section-title"><text>{{item.groupName}}</text><text class="section-subtitle">{{item.subtitle}}</text></view>
-            <view class="series" wx:if="{{!searchText && item.category !== 'birthday'}}" bindtap="onOpenCollection">
-              <image class="series-photo" mode="aspectFill" src="{{productImage.display(item.image)}}" />
+            <view wx:if="{{searchText || !banners[item.category] || !banners[item.category].visible || banners[item.category].src || banners[item.category].title}}" class="section-title">
+              <text>{{item.groupName}}</text><text class="section-subtitle">{{item.subtitle}}</text>
+            </view>
+            <view class="series {{banners[item.category].src ? '' : 'series-auto'}}" wx:if="{{!searchText && banners[item.category] && banners[item.category].visible}}"
+              data-category="{{item.category}}" bindtap="onDecorationTap" data-link="{{banners[item.category].link}}">
+              <image wx:if="{{banners[item.category].src}}" class="series-photo" mode="aspectFill" src="{{banners[item.category].src}}" />
+              <block wx:else>
+                <view class="series-copy">
+                  <text class="series-caption">{{item.subtitle}}</text>
+                  <text class="series-name">{{banners[item.category].title || item.groupName}}{{banners[item.category].link !== 'none' ? ' ›' : ''}}</text>
+                </view>
+                <image class="series-photo" mode="aspectFill" src="{{productImage.display(item.image)}}" aria-label="{{item.name}}" />
+              </block>
+              <text class="series-title" wx:if="{{banners[item.category].src && banners[item.category].title}}">{{banners[item.category].title}}</text>
             </view>
           </view>
           <view class="goods-card" data-id="{{item.id}}" bindtap="onGoodsTap">
             <image class="goods-img" src="{{productImage.display(item.image)}}" mode="aspectFill" lazy-load />
             <view class="goods-info">
-              <text class="goods-name">{{item.name}}</text>
-              <text class="goods-desc" wx:if="{{item.desc}}">{{item.desc}}</text>
-              <text class="preorder" wx:if="{{item.specConfig && minAdvanceHours}}">预订　需提前 {{minAdvanceHours}} 小时</text>
+              <view class="goods-heading">
+                <text class="goods-name">{{item.name}}</text>
+                <text class="goods-english" wx:if="{{item.english}}">{{item.english}}</text>
+              </view>
+              <text class="goods-desc {{item.english ? 'short' : ''}}" wx:if="{{item.desc}}">{{item.desc}}</text>
+              <block wx:if="{{item.specConfig}}">
+                <text class="preorder" wx:if="{{orderMode === 'pickup' && pickupHint}}">{{pickupHint}}</text>
+                <text class="preorder" wx:elif="{{minAdvanceHours}}">需提前 {{minAdvanceHours}} 小时预订</text>
+              </block>
               <view class="goods-price-row">
-                <view class="price"><text class="goods-price">¥{{item.price}}</text><text class="price-unit">起</text></view>
-                <view wx:if="{{item.specConfig}}" class="spec-btn" catchtap="onCartIconTap" data-id="{{item.id}}" aria-label="为{{item.name}}选规格">选规格</view>
+                <view class="price"><text class="goods-price">¥{{item.price}}</text><text class="price-unit" wx:if="{{item.variablePrice}}">起</text></view>
+                <button wx:if="{{item.quickAdd}}" class="quick-add" catchtap="onQuickAdd" data-id="{{item.id}}" disabled="{{submittingAction}}" aria-label="加入购物车，{{item.name}}"><text>＋</text></button>
+                <button wx:elif="{{item.specConfig}}" class="spec-btn" catchtap="onCartIconTap" data-id="{{item.id}}" aria-label="为{{item.name}}选规格"><text>选规格</text></button>
                 <text wx:else class="unavailable">暂不可售</text>
               </view>
-              <button class="quick-add" wx:if="{{item.specConfig}}" catchtap="onQuickAdd" data-id="{{item.id}}" disabled="{{submittingAction}}" aria-label="默认规格快速加入{{item.name}}">＋</button>
             </view>
           </view>
         </block>
@@ -97,23 +107,6 @@
     </scroll-view>
   </view>
 
-  <view class="spec-popup" wx:if="{{showOffer}}">
-    <view class="spec-mask" bindtap="closeOffer" />
-    <view class="offer-sheet">
-      <view class="offer-heading"><text>加价购与门店推荐</text><button class="offer-close" bindtap="closeOffer" aria-label="关闭">×</button></view>
-      <text class="offer-note">加价购活动暂未开放。以下为门店推荐商品，按所选规格正常计价。</text>
-      <view wx:if="{{checkingOffer}}" class="offer-note">正在读取门店推荐…</view>
-      <button wx:elif="{{offerError}}" class="retry" bindtap="onOffer">{{offerError}}</button>
-      <block wx:else>
-        <view class="offer-note" wx:if="{{!offerItems.length}}">暂无门店推荐</view>
-        <button wx:for="{{offerItems}}" wx:key="goodsId" class="offer-pick" data-id="{{item.goodsId}}" bindtap="selectOffer">
-          <image class="offer-thumb" mode="aspectFill" src="{{productImage.display(item.image)}}" />
-          <text>{{item.name}}</text><text class="offer-cost">¥{{item.price}} 起　›</text>
-        </button>
-      </block>
-      <button class="offer-continue" bindtap="closeOffer">继续选购</button>
-    </view>
-  </view>
   <view class="spec-popup" wx:if="{{showSpecPopup}}">
     <view class="spec-mask" bindtap="onCloseSpecPopup" />
     <view class="spec-sheet">
@@ -128,7 +121,11 @@
       <view class="spec-footer">
         <view class="spec-summary">
           <view class="spec-total-info">
-            <view class="spec-core-line">{{currentSpecCore}}</view>
+            <view class="spec-core-line" wx:if="{{selectedSpec.filling2}}">
+              <view>{{selectedSpec.size}}</view>
+              <text>上层：{{selectedSpec.filling}} · 下层：{{selectedSpec.filling2}}</text>
+            </view>
+            <view class="spec-core-line" wx:else>{{currentSpecCore}}</view>
             <view class="spec-extra-line">{{currentSpecExtra}}</view>
           </view>
           <view class="spec-price-wrap">

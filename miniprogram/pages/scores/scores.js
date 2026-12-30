@@ -2,6 +2,8 @@
 const benefitService = require('../../services/benefits');
 const club = require('../../services/club');
 const storeConfig = require('../../services/store-config');
+const { benefitImage } = require('../../utils/club-qr');
+const { initialShopContact, shopContactMethods } = require('../../utils/shop-contact');
 
 const { openChild, showScores } = require('./navigation');
 
@@ -131,6 +133,7 @@ function normalizeBenefit(item) {
     cup: reward.cup,
     faceValue: reward.faceValue,
     faceUnit: reward.faceUnit,
+    expiresAt: Number(item.expiresAt) || 0,
     expiresText: dateText(item.expiresAt).slice(0, 10),
     usable: status === 'ACTIVE' || status === 'active',
     statusText: Object.prototype.hasOwnProperty.call(STATUS_TEXT, status) ? STATUS_TEXT[status] : '状态未知'
@@ -139,6 +142,7 @@ function normalizeBenefit(item) {
 
 Page({
   data: {
+    ...initialShopContact,
     activeTab: 'store',
     storeName: '甜讯 ToSweet',
     categories: [
@@ -156,6 +160,7 @@ Page({
     displayRows: [],
     store: [],
     benefits: [],
+    benefitPass: null,
     userScores: null,
     scoresLoading: false,
     loading: false,
@@ -236,6 +241,8 @@ Page({
 
   onHide() {
     this._hidden = true;
+    this.closeBenefit();
+    this.closeShopContact();
     this._visit = null;
     this._storeRead = this._scoreRead = this._benefitsRead = this._confirm = null;
     if (this._loadingShown) {
@@ -245,6 +252,7 @@ Page({
   },
 
   onUnload() { this.onHide(); },
+  ...shopContactMethods,
 
   updateTitle() {
     if (typeof wx.setNavigationBarTitle === 'function') wx.setNavigationBarTitle({ title: TITLES[this.data.activeTab] });
@@ -312,6 +320,7 @@ Page({
 
   setTab(tab) {
     if (tab !== 'store' && tab !== 'benefits') return;
+    this.closeBenefit();
     this.setData({ activeTab: tab });
     this.updateTitle();
     if (typeof wx.pageScrollTo === 'function') wx.pageScrollTo({ scrollTop: 0, duration: 0 });
@@ -329,8 +338,46 @@ Page({
   },
 
   onShowBenefit(e) {
+    if (this._hidden || this.data.activeTab !== 'benefits' || this.data.benefitPass) return;
     const item = this.data.benefits.find(row => row.benefitCode === e.currentTarget.dataset.code);
-    if (item && item.usable) wx.showModal({ title: item.title, content: '权益码：' + item.benefitCode, showCancel: false });
+    if (!item || !item.usable) return;
+    const { title, benefitCode, expiresAt, expiresText } = item;
+    if (expiresAt && expiresAt <= Date.now()) return this.expireBenefit();
+    // 仅在出示时生成二维码。分组只影响排版，历史券保留原有长度和大小写。
+    const groups = /^TS[A-F0-9]{24}$/.test(benefitCode)
+      ? ['TS', ...benefitCode.slice(2).match(/.{4}/g)] : [benefitCode];
+    let qr = '';
+    try { qr = benefitImage(benefitCode); } catch (_) { /* 保留手输券号。 */ }
+    this.setData({ benefitPass: { title, expiresText, codeText: groups.join(' '), qr } });
+    if (expiresAt) this.watchBenefitExpiry(expiresAt);
+  },
+
+  onTicketMove() {},
+
+  expireBenefit() {
+    this.closeBenefit();
+    wx.showToast({ title: '这张券已过期', icon: 'none' });
+    return this.loadBenefits();
+  },
+
+  watchBenefitExpiry(expiresAt) {
+    if (this._hidden || !this.data.benefitPass) return;
+    const remaining = expiresAt - Date.now();
+    if (remaining <= 0) return this.expireBenefit();
+    // 有效期可能长于系统定时器的最大延迟。
+    const timer = this._passTimer = setTimeout(() => {
+      if (this._passTimer === timer) this.watchBenefitExpiry(expiresAt);
+    }, Math.min(remaining, 2147483647));
+  },
+
+  onBenefitImageError() {
+    if (this.data.benefitPass) this.setData({ benefitPass: { ...this.data.benefitPass, qr: '' } });
+  },
+
+  closeBenefit() {
+    if (this._passTimer != null) clearTimeout(this._passTimer);
+    this._passTimer = null;
+    if (this.data.benefitPass) this.setData({ benefitPass: null });
   },
 
   async load(reset = true) {
@@ -401,6 +448,7 @@ Page({
     if (this._hidden || (!reset && (this.data.benefitsLoading || this.data.benefitsLoadingMore ||
         this.data.benefitsError || !this.data.benefitsHasMore))) return;
     const request = this._benefitsRead = {};
+    if (reset) this.closeBenefit();
     this.setData(reset
       ? { benefitsLoading: true, benefitsLoadingMore: false, benefitsError: '', benefits: [], displayRows: [], benefitsCursor: null, benefitsHasMore: true }
       : { benefitsLoadingMore: true, benefitsError: '' });
@@ -504,7 +552,7 @@ Page({
     if (visit !== this._visit) return refresh;
     if (code) {
       wx.showModal({
-        title: '兑换成功', content: '权益码：' + code, confirmText: '我的券', cancelText: '继续兑换',
+        title: '兑换成功', content: '已放入「我的券」，到店可出示券码。', confirmText: '我的券', cancelText: '继续兑换',
         success: result => {
           if (result.confirm && visit === this._visit) {
             this.setTab('benefits');

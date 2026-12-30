@@ -19,6 +19,8 @@ function write(action, args = {}, client = wx) {
 
 module.exports = {
   summary: (client = wx) => call('summary', {}, client),
+  collection: () => call('collection'),
+  claimCollection: threshold => write('claimCollection',{threshold}),
   claim: offerId => write('claim',{offerId}),
   bindGift: (cardNo,pin) => write('bindGift',{cardNo,pin}),
   promo: code => write('promo',{code}),

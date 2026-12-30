@@ -1,7 +1,22 @@
 const addressService = require('../../services/address');
 
 function emptyAddress() {
-  return { name: '', phone: '', province: '', city: '', district: '', street: '', detail: '' };
+  return { name: '', phone: '', province: '', city: '', district: '', street: '', detail: '', coordinates: null };
+}
+
+function normalizeCoordinates(value) {
+  if (!value || typeof value !== 'object') return null;
+  const latitude = Number(value.latitude);
+  const longitude = Number(value.longitude);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90
+    || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return null;
+  return { latitude, longitude };
+}
+
+function locationText(value) {
+  return [value && value.name, value && value.address]
+    .filter(item => typeof item === 'string' && item.trim())
+    .map(item => item.trim()).join(' ');
 }
 
 Page({
@@ -14,7 +29,10 @@ Page({
     isDefault: false,
     submitting: false,
     importing: false,
+    locating: false,
+    selectedPlace: '',
     chooseAddressAvailable: true,
+    chooseLocationAvailable: true,
     fields: [
       { key: 'name', label: '收货人', placeholder: '请输入收货人姓名', maxlength: 40, type: 'text' },
       { key: 'phone', label: '手机号', placeholder: '请输入中国大陆手机号', maxlength: 11, type: 'number' },
@@ -38,7 +56,9 @@ Page({
     }
     const chooseAddressAvailable = typeof wx.chooseAddress === 'function'
       && (typeof wx.canIUse !== 'function' || wx.canIUse('chooseAddress'));
-    this.setData({ addressId, chooseAddressAvailable });
+    const chooseLocationAvailable = typeof wx.chooseLocation === 'function'
+      && (typeof wx.canIUse !== 'function' || wx.canIUse('chooseLocation'));
+    this.setData({ addressId, chooseAddressAvailable, chooseLocationAvailable });
     wx.setNavigationBarTitle({ title: addressId ? '编辑收货地址' : '新增收货地址' });
     if (addressId) return this.loadAddress();
   },
@@ -46,6 +66,7 @@ Page({
   onUnload() {
     this._pageActive = false;
     this._addressRead = null;
+    this._locationRequest = null;
   },
 
   loadAddress() {
@@ -54,12 +75,14 @@ Page({
     this.setData({ state: 'loading', error: '' });
     return addressService.get(this.data.addressId).then(address => {
       if (this._addressRead !== read) return;
+      const coordinates = normalizeCoordinates(address.coordinates);
       this.setData({
         state: 'ready',
         form: {
           name: address.name, phone: address.phone, province: address.province,
-          city: address.city, district: address.district, street: address.street, detail: address.detail
+          city: address.city, district: address.district, street: address.street, detail: address.detail, coordinates
         },
+        selectedPlace: coordinates ? address.detail : '',
         isDefault: address.isDefault,
         version: address.version
       });
@@ -74,19 +97,19 @@ Page({
   },
 
   onInput(event) {
-    if (this.data.submitting || this.data.importing) return;
+    if (this.data.submitting || this.data.importing || this.data.locating) return;
     const field = event.currentTarget.dataset.field;
     if (!this.data.fields.some(item => item.key === field)) return;
     this.setData({ [`form.${field}`]: event.detail.value });
   },
 
   onDefaultChange(event) {
-    if (this.data.submitting || this.data.importing) return;
+    if (this.data.submitting || this.data.importing || this.data.locating) return;
     this.setData({ isDefault: event.detail.value === true });
   },
 
   onImportAddress() {
-    if (!this._pageActive || this.data.importing || this.data.submitting || this.data.state !== 'ready') return;
+    if (!this._pageActive || this.data.importing || this.data.locating || this.data.submitting || this.data.state !== 'ready') return;
     if (!this.data.chooseAddressAvailable) {
       return wx.showToast({ title: '当前无法导入，请手工填写', icon: 'none' });
     }
@@ -103,8 +126,10 @@ Page({
             city: value.cityName || '',
             district: value.countyName || '',
             street: value.streetName || '',
-            detail: value.detailInfoNew || value.detailInfo || ''
-          }
+            detail: value.detailInfoNew || value.detailInfo || '',
+            coordinates: null
+          },
+          selectedPlace: ''
         });
       },
       fail: result => {
@@ -112,6 +137,37 @@ Page({
         this.setData({ importing: false });
         if (result && /cancel/i.test(result.errMsg || '')) return;
         wx.showToast({ title: '导入失败，可继续手工填写', icon: 'none' });
+      }
+    });
+  },
+
+  onChooseLocation() {
+    if (!this._pageActive || this.data.importing || this.data.locating || this.data.submitting || this.data.state !== 'ready') return;
+    if (!this.data.chooseLocationAvailable) {
+      return wx.showToast({ title: '当前无法打开地图选点，请手工填写', icon: 'none' });
+    }
+    const request = this._locationRequest = {};
+    this.setData({ locating: true });
+    wx.chooseLocation({
+      success: value => {
+        if (!this._pageActive || this._locationRequest !== request) return;
+        const coordinates = normalizeCoordinates(value);
+        const detail = locationText(value).slice(0, 120);
+        if (!coordinates || detail.length < 2) {
+          this.setData({ locating: false });
+          return wx.showToast({ title: '地图没有返回有效位置，请重试', icon: 'none' });
+        }
+        this.setData({
+          locating: false,
+          selectedPlace: detail,
+          form: { ...this.data.form, detail, coordinates }
+        });
+      },
+      fail: result => {
+        if (!this._pageActive || this._locationRequest !== request) return;
+        this.setData({ locating: false });
+        if (result && /cancel/i.test(result.errMsg || '')) return;
+        wx.showToast({ title: '地图选点失败，可继续手工填写', icon: 'none' });
       }
     });
   },
@@ -129,7 +185,7 @@ Page({
   },
 
   onSubmit() {
-    if (!this._pageActive || this.data.submitting || this.data.importing || this.data.state !== 'ready') return;
+    if (!this._pageActive || this.data.submitting || this.data.importing || this.data.locating || this.data.state !== 'ready') return;
     let form;
     try {
       form = this.validateForm();

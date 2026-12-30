@@ -1,6 +1,6 @@
 {
   "navigationBarTitleText": "会员码",
-  "navigationBarTextStyle": "white",
-  "navigationBarBackgroundColor": "#761F26",
-  "backgroundColor": "#761F26"
+  "navigationBarTextStyle": "black",
+  "navigationBarBackgroundColor": "#FFFAF3",
+  "backgroundColor": "#FFFAF3"
 }

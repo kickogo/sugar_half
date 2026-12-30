@@ -9,6 +9,7 @@ cloudfunctions/*/node_modules
 
 # PostgreSQL 云函数本地构建输出
 /backend/postgres/build/
+/backend/account/build/
 
 # 可离线打开的浏览器预览
 /preview/dist/

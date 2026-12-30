@@ -71,7 +71,7 @@ function children(parent, nodes, scope, context) {
 
 function textInput(el, attrs, emit) {
   el.disabled = !!attrs.disabled;
-  el.type = attrs.password ? 'password' : 'text';
+  if (el.tagName !== 'TEXTAREA') el.type = attrs.password ? 'password' : 'text';
   if (attrs.bindconfirm) el.onkeydown = e => { if (e.key==='Enter' && !e.isComposing) emit(attrs.bindconfirm,{value:el.value}); };
   el.placeholder = attrs.placeholder || '';
   el.inputMode = attrs.type === 'number' ? 'numeric' : 'text';
@@ -120,13 +120,17 @@ function swiper(el, current, change, attrs) {
   slides.forEach((slide, i) => {
     slide.hidden = !tiers && i !== current;
     if (tiers) {
-      slide.style.width = '94%';
-      slide.style.left = '3%';
       slide.style.transform = 'translateX(' + ((i-current)*100) + '%)';
       slide.inert = i !== current;
     }
   });
-  if (slides.length <= 1) return;
+  if (slides.length <= 1) {
+    el.onclick = el.onkeydown = el.onpointerdown = el.onpointercancel = el.onpointerup = null;
+    el.swiped = false;
+    el.swipeStart = undefined;
+    el.removeAttribute?.('tabindex');
+    return;
+  }
   const move = delta => {
     const next = current + delta;
     if (attrs.circular || el.classList.contains('posters')) change((next+slides.length)%slides.length);
@@ -180,6 +184,15 @@ function update(el, node, scope, context) {
     }
   }
   const emit = (method, detail = {}) => page[method]({ currentTarget: { dataset }, detail });
+  // 趋势图和排行只接受单个数值百分比，禁止向预览注入任意样式。
+  if ('style' in attrs) {
+    const size = /^\s*(width|height):\s*(\d+(?:\.\d+)?)%\s*;?\s*$/.exec(attrs.style);
+    const theme = /^--shop-accent:(#[0-9a-f]{6})$/i.exec(attrs.style);
+    if (theme) el.style.setProperty?.('--shop-accent',theme[1]);
+    else el.style.removeProperty?.('--shop-accent');
+    el.style.width = el.style.height = '';
+    if (size && Number(size[2]) <= 100) el.style[size[1]] = size[2] + '%';
+  }
   if (attrs.id) el.id = attrs.id;
   if ('class' in attrs) el.className = attrs.class ?? '';
   if (attrs['aria-label']) el.setAttribute('aria-label', attrs['aria-label']);
@@ -218,13 +231,14 @@ function update(el, node, scope, context) {
       }
       return;
     }
+    case 'textarea':
     case 'input':
       return textInput(el, attrs, emit);
     case 'switch':
       el.type = 'checkbox';
       el.disabled = !!attrs.disabled;
       el.setAttribute('role', 'switch');
-      el.setAttribute('aria-label', '设为默认地址');
+      el.setAttribute('aria-label', attrs['aria-label'] || '设为默认地址');
       el.checked = !!attrs.checked;
       el.onchange = () => emit(attrs.bindchange, { value: el.checked });
       return;
@@ -251,8 +265,14 @@ function update(el, node, scope, context) {
       if (attrs.size) el.setAttribute('size', attrs.size);
       if (attrs.plain) el.setAttribute('plain', '');
       if (attrs['open-type']) {
-        const action = attrs['open-type'] === 'contact' ? '联系客服' : '选择头像';
-        el.onclick = () => wx.showToast({ title: '请在微信小程序中' + action, icon: 'none' });
+        if (attrs['open-type'] === 'getPhoneNumber' && attrs.bindgetphonenumber) {
+          // Local preview accepts only this mock code. It never represents a real phone authorization.
+          el.onclick = () => emit(attrs.bindgetphonenumber, { errMsg: 'getPhoneNumber:ok', code: 'preview-phone-authorization' });
+        } else if (attrs['open-type'] === 'contact') {
+          el.onclick = () => wx.showToast({ title: '微信小程序仅提供门店电话和微信二维码', icon: 'none' });
+        } else {
+          el.onclick = () => wx.showToast({ title: '请在微信小程序中选择头像', icon: 'none' });
+        }
       }
       break;
   }
@@ -268,7 +288,7 @@ function update(el, node, scope, context) {
     el.lastTarget = id;
   }
   if (node.tag === 'swiper') {
-    swiper(el, Number(attrs.current ?? page.data.currentImage) || 0, current => emit(attrs.bindchange, { current }), attrs);
+    swiper(el, Number(attrs.current ?? page.data.currentImage) || 0, current => emit(attrs.bindchange, { current, source: 'touch' }), attrs);
   }
 }
 

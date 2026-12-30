@@ -1,61 +1,89 @@
-<view class="shop-page home">
-  <view class="hero poster-{{currentImage}}">
+<view class="shop-page home" style="--shop-accent:{{theme}}">
+  <view class="home-head cover-{{cover}}" style="padding-top:{{statusBar}}px">
+    <view class="nav-row" style="height:{{navHeight}}px">
+      <button class="nearby-store" bindtap="onStores" aria-label="选择门店，{{store.name || '查看门店'}}">
+        <image class="pin" src="/image/controls/pin.png" mode="aspectFit" />
+      </button>
+      <image class="brand" mode="aspectFit" src="{{logo}}" aria-label="甜讯 ToSweet" />
+    </view>
+  </view>
+  <view class="hero {{heroImageFailed ? 'no-art' : ''}}">
     <swiper class="posters" wx:if="{{!heroImageFailed}}" current="{{currentImage}}" circular bindchange="onPosterChange">
       <swiper-item wx:for="{{posters}}" wx:key="id">
-        <image class="hero-photo" src="{{item.src}}" mode="aspectFill" aria-label="{{item.title}}" binderror="onHeroImageError" />
+        <image class="hero-photo" src="{{item.src}}" mode="aspectFit" aria-label="{{item.title}}" data-id="{{item.id}}" data-link="{{item.link}}" catchtap="onPosterTap" binderror="onHeroImageError" />
       </swiper-item>
     </swiper>
-    <view wx:else class="fallback"><image class="large-logo" mode="aspectFit" src="/image/brand/logo.png" /></view>
-    <view class="pager" wx:if="{{!heroImageFailed}}">
+    <view wx:else class="fallback">
+      <image class="fallback-mark" mode="aspectFit" src="/image/brand/mark.png" />
+      <text>传递甜蜜的讯号</text>
+    </view>
+    <view class="fade" wx:if="{{cover}}" aria-hidden="true" />
+  </view>
+  <view class="poster-foot {{posters.length > 1 ? 'paging' : ''}}" wx:if="{{cover || posters.length > 1}}">
+    <text class="signature" wx:if="{{cover}}">传递甜蜜的讯号</text>
+    <view class="pager" wx:if="{{posters.length > 1}}">
       <button class="dot {{index === currentImage ? 'selected' : ''}}" wx:for="{{posters}}" wx:key="id" data-index="{{index}}" bindtap="onIndicator" aria-label="{{item.title}}"><view class="spot" /></button>
     </view>
   </view>
-  <image class="brand" mode="aspectFit" src="/image/brand/logo-light.png" aria-label="甜讯 ToSweet" />
-  <button class="nearby-store" bindtap="onStores" aria-label="切换门店">{{store.name || '选择门店'}}　›</button>
-  <view class="entry-row">
-    <button class="order-entry pickup" data-mode="pickup" bindtap="goToGoods">
-      <text class="entry-title">到店自提</text><text class="entry-desc">预约取货</text>
-    </button>
-    <image class="entry-mark" mode="aspectFit" src="/image/brand/mark.png" aria-label="甜讯" />
-    <button class="order-entry delivery" data-mode="delivery" bindtap="goToGoods">
-      <text class="entry-title">同城配送</text><text class="entry-desc">送到家</text>
-    </button>
-  </view>
+  <view class="store-announcement" wx:if="{{announcement}}">{{announcement}}</view>
+  <block wx:for="{{sections}}" wx:for-item="section" wx:key="id">
+    <view class="entry-row" wx:if="{{section.id === 'fulfillment'}}">
+      <button class="order-entry pickup" data-mode="pickup" bindtap="goToGoods">
+        <text class="entry-title">到店自提</text><text class="entry-desc">预约取货</text>
+      </button>
+      <image class="entry-mark" mode="aspectFit" src="/image/brand/sweet-signal.png" aria-label="甜讯" />
+      <button class="order-entry delivery" data-mode="delivery" bindtap="goToGoods">
+        <text class="entry-title">同城配送</text><text class="entry-desc">送到家</text>
+      </button>
+    </view>
 
-  <view class="shortcuts">
-    <button class="shortcut gift-link" bindtap="onGift">
-      <text class="ribbon">心意相赠</text><text>礼品卡</text>
-    </button>
-    <button class="shortcut welcome-link" bindtap="onWelcome">
-      <text class="ribbon">新人福利</text><text>领券中心</text>
-    </button>
-    <button class="shortcut member-card" bindtap="goToScores">
-      <text class="ribbon">积分兑礼</text><text>积分商城</text>
-    </button>
-  </view>
-  <button class="contact" bindtap="onService">
-    <image class="contact-art" src="/image/brand/category-giftbox.png" mode="aspectFit" />
-    <view><text class="contact-title">企业团购 / 定制服务</text><text class="contact-note">团体订购与专属定制</text></view>
-  </button>
-  <button class="lookbook news" bindtap="onStories">
-    <image class="mini" mode="aspectFill" src="/image/banners/cake_01.jpg" />
-    <view class="copy">
-      <text class="caption">ToSweet Stories</text>
-      <text class="collection-title">品牌资讯</text>
-      <view class="page-turn" aria-hidden="true" />
+    <view class="shortcuts" wx:elif="{{section.id === 'benefits'}}">
+      <button class="shortcut gift-link" bindtap="onGift">
+        <text class="ribbon">心意相赠</text><text>礼品卡</text>
+      </button>
+      <button class="shortcut welcome-link" bindtap="onWelcome">
+        <text class="ribbon">新人福利</text><text>领券中心</text>
+      </button>
+      <button class="shortcut member-card" bindtap="goToScores">
+        <text class="ribbon">积分兑礼</text><text>积分商城</text>
+      </button>
     </view>
-  </button>
-  <view class="store-panel">
-    <button class="store-heading store-link" bindtap="onStores">店铺信息　›</button>
-    <view class="store-info" wx:if="{{store}}" bindtap="onStores">
-      <text class="store-name">{{store.name}}</text>
-      <text wx:if="{{store.hours}}">营业时间　{{store.hours}}</text>
-      <text wx:if="{{store.address}}">{{store.address}}</text>
+    <button class="contact" wx:elif="{{section.id === 'contact'}}" bindtap="onService">
+      <image class="contact-art" src="/image/brand/home-gifts.png" mode="aspectFit" />
+      <view class="contact-copy">
+        <text class="contact-title">企业团购 / 定制服务</text>
+        <text class="contact-note">Group Orders & Custom Cakes</text>
+      </view>
+    </button>
+    <button class="lookbook news story-banner layout-{{stories.layout}} tone-{{stories.tone}}"
+      wx:elif="{{section.id === 'stories'}}" bindtap="onDecorationTap" data-link="{{stories.link}}"
+      aria-label="{{stories.title || '品牌资讯'}}">
+      <image class="mini story-art" mode="{{stories.layout === 'image' ? 'aspectFit' : 'aspectFill'}}" src="{{stories.src}}" />
+      <view class="story-copy" wx:if="{{stories.layout !== 'image'}}">
+        <text class="collection-title story-name">{{stories.title}}</text>
+        <text class="caption story-caption" wx:if="{{stories.caption}}">{{stories.caption}}</text>
+        <text class="story-cta" wx:if="{{stories.cta}}">{{stories.cta}}</text>
+      </view>
+    </button>
+    <view class="store-panel" wx:elif="{{section.id === 'store'}}">
+      <button class="store-info store-link" bindtap="onStores">
+        <view class="store-copy">
+          <view class="store-name"><text>{{store.name || '查看门店信息'}}</text><view class="chevron" aria-hidden="true" /></view>
+          <view class="store-detail store-hours" wx:if="{{store.hours}}">
+            <view class="store-clock" aria-hidden="true" /><text>营业时间　{{store.hours}}</text>
+          </view>
+          <view class="store-detail store-address" wx:if="{{store.address}}">
+            <image src="/image/controls/location.png" mode="aspectFit" aria-hidden="true" /><text>{{store.address}}</text>
+          </view>
+        </view>
+        <image class="store-art" src="/image/brand/home-store.png" mode="aspectFit" aria-hidden="true" />
+      </button>
+      <view class="extra-links">
+        <button class="wechat-link" bindtap="onShopContact">
+          <image src="/image/controls/wechat.png" mode="aspectFit" aria-hidden="true" /><text>添加微信</text>
+        </button>
+      </view>
     </view>
-    <view class="extra-links">
-      <button class="book-link" bindtap="onOpenCollection">蛋糕图鉴</button>
-      <button bindtap="onNotice">下单须知</button>
-      <button class="cart-button" bindtap="goToCart">查看购物车{{cartCount ? ' (' + cartCount + ')' : ''}}</button>
-    </view>
-  </view>
+  </block>
 </view>
+<include src="../../templates/shop-contact.wxml" />

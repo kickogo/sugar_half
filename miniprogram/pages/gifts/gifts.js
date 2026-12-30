@@ -3,10 +3,12 @@
 const { showScores } = require('../scores/navigation');
 const club = require('../../services/club');
 const { membership } = require('../../utils/tiers');
+const { initialShopContact, shopContactMethods } = require('../../utils/shop-contact');
 
 const EMPTY_FORM = { cardNo: '', pin: '', promo: '', agreed: false };
 const CARD_NO = /^[A-Z0-9-]{6,32}$/;
 const MESSAGES = {
+  OFFER_UNAVAILABLE: '活动已暂停，请查看其他优惠',
   ALREADY_CLAIMED: '已领取，请到我的券查看',
   PROMO_UNAVAILABLE: '优惠码无效或已兑完',
   GIFT_UNAVAILABLE: '请核对卡号和密码，或联系门店',
@@ -35,6 +37,7 @@ function giftRecord(row, id) {
 function offerList(offers) {
   return {
     offers,
+    hasBundle: offers.some(row => row.id !== 'welfare59'),
     canClaimAll: offers.some(row => row.id !== 'welfare59' && !row.claimed)
   };
 }
@@ -59,6 +62,7 @@ const VIEWS = {
 };
 
 Page({
+  data: { ...initialShopContact },
   data: {
     view: 'cards', info: VIEWS.cards, loading: true, error: false, busy: false,
     member: null, gifts: [], ...offerList([]), ...EMPTY_FORM
@@ -83,6 +87,7 @@ Page({
   onHide() {
     this._visit = null;
     this.setData({ ...EMPTY_FORM, busy: false });
+    this.closeShopContact();
   },
 
   onUnload() { this.onHide(); },
@@ -97,7 +102,9 @@ Page({
       if (this._visit !== visit) return;
       const member = membership(data);
       const gifts = member ? data.gifts.map(giftRecord) : [];
-      const offers = member ? data.offers.map(({ id, title, desc, claimed }) => ({ id, title, desc, claimed })) : [];
+      const offers = member ? data.offers.map(({ id, title, desc, claimed, days, faceValue }) => ({
+        id, title, desc, claimed, days:days || 30, faceValue:faceValue || 0
+      })) : [];
       this.setData({ member, gifts, ...offerList(offers), loading: false });
     } catch (_) {
       if (this._visit === visit) this.setData({ loading: false, error: true });
@@ -201,7 +208,7 @@ Page({
       const code = error && error.code;
       const known = Object.prototype.hasOwnProperty.call(MESSAGES, code);
       notify(known ? MESSAGES[code] : '操作结果未确认，请先查看账户记录');
-      if (!known || ['ALREADY_CLAIMED', 'MEMBER_INACTIVE', 'CLUB_DISABLED'].includes(code)) await this.reload();
+      if (!known || ['ALREADY_CLAIMED', 'OFFER_UNAVAILABLE', 'MEMBER_INACTIVE', 'CLUB_DISABLED'].includes(code)) await this.reload();
     } finally {
       if (this._visit === visit) this.setData({ busy: false });
     }
@@ -219,5 +226,6 @@ Page({
     }
   },
 
-  onShop() { wx.switchTab({ url: '/pages/goods/goods' }); }
+  onShop() { wx.switchTab({ url: '/pages/goods/goods' }); },
+  ...shopContactMethods
 });

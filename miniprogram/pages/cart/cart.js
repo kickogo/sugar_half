@@ -3,8 +3,10 @@
 const cart = require('../../services/cart');
 const { pendingCartWrites, trackCartWrite, showCartCount } = require('../../utils/cart-activity');
 const { readOrderMode } = require('../../utils/order-mode');
+const { menuCard } = require('../goods/menu-card');
+const { prepareAddon, requestAddon } = require('../../utils/checkout-addon');
 const {
-  SPEC_KEYS, SPEC_SECTIONS, normalizeSpecOptions, isSelectableSpec, defaultSpec,
+  specKeysFor, specSectionsFor, SPEC_SECTIONS, normalizeSpecOptions, isSelectableSpec, defaultSpec,
   calculatePriceCents, formatMoney, formatSpecLines
 } = require('../../utils/goods-spec');
 
@@ -15,10 +17,43 @@ function withPrice(item) {
   return { ...item, unitPrice: formatMoney(cents) };
 }
 
+function recommendCard(item) {
+  const { price: unitPrice, variablePrice, specConfig } = menuCard(item);
+  const addon = prepareAddon(item);
+  if (addon) return { ...item, unitPrice: formatMoney(addon.cents).replace(/\.00$/, ''), variablePrice: false, specConfig, addon };
+  return { ...item, unitPrice, variablePrice, specConfig, addon: null };
+}
+
+function recommendationsFor(items, cartItems) {
+  const inCart = new Set(cartItems.map(row => row.goodsId));
+  return items.filter(item => !inCart.has(item.goodsId));
+}
+
+// 仅精简展示用的配件摘要。编辑和提交仍使用完整的原始规格。
+function accessorySummary(spec) {
+  return SPEC_SECTIONS.slice(2)
+    .map(({ key }) => spec[key])
+    .filter(value => value && !['不需要', '无需增量', '无'].includes(value))
+    .join(' · ');
+}
+
+function cartRow(item) {
+  const spec = item.specData || cart.parseSpec(item.spec);
+  const row = withPrice(item);
+  if (!spec || !spec.size) return row;
+  return {
+    ...row,
+    sizeText: spec.size,
+    fillingText: spec.filling,
+    lowerText: spec.filling2 || '',
+    accessoryText: accessorySummary(spec)
+  };
+}
+
 Page({
   data: {
     orderMode: 'pickup', cartItems: [], recommendItems: [], allChecked: false, totalPrice: '0.00', selectedCount: 0,
-    loading: false, cartError: '', recommendLoading: false, recommendError: '',
+    loading: false, cartError: '', recommendLoading: false, recommendError: '', recommendCollapsed: false,
     specSections: SPEC_SECTIONS, specOptions: {}, showSpecPopup: false, currentEditItem: null,
     selectedSpec: {}, currentSpecCore: '', currentSpecExtra: '', editTotalPrice: '',
     isRecommendAdd: false, saving: false, maxQuantity: MAX_QUANTITY
@@ -42,6 +77,7 @@ Page({
   onUnload() { this.onHide(); },
 
   loadCartData(checkedIds) {
+    if (this._writing) { this._refreshAfterWrite = true; return; }
     return Promise.all([this.retryCart(checkedIds), this.retryRecommend()]);
   },
 
@@ -55,7 +91,7 @@ Page({
       if (request !== this._cartRequest) return;
       const items = await cart.loadItems(wx);
       if (request !== this._cartRequest) return;
-      const rows = items.map(withPrice);
+      const rows = items.map(cartRow);
       if (checkedIds instanceof Set) {
         for (const row of rows) row.checked = checkedIds.has(row._id);
       }
@@ -74,13 +110,23 @@ Page({
     const request = this._recommendRequest = {};
     this.setData({ recommendLoading: true, recommendError: '' });
     try {
-      const items = await cart.loadRecommendations(wx);
+      const waiting = pendingCartWrites();
+      if (waiting) await waiting;
       if (request !== this._recommendRequest) return;
-      this.setData({ recommendItems: items.map(withPrice), recommendLoading: false });
+      const items = await cart.loadRecommendations(wx, 'cart');
+      if (request !== this._recommendRequest) return;
+      // 同时兼容仍返回通用候选的旧服务，页面也过滤一次车内同款。
+      this._recommendations = items.map(recommendCard);
+      this.setData({ recommendItems: recommendationsFor(this._recommendations, this.data.cartItems), recommendLoading: false });
     } catch (_) {
       if (request !== this._recommendRequest) return;
+      this._recommendations = [];
       this.setData({ recommendItems: [], recommendLoading: false, recommendError: '推荐商品加载失败，请点击重试' });
     }
+  },
+
+  toggleRecommendations() {
+    this.setData({ recommendCollapsed: !this.data.recommendCollapsed });
   },
 
   onBrowseGoods() {
@@ -94,21 +140,47 @@ Page({
 
   onRecommendItemTap(e) {
     const item = this.data.recommendItems.find(row => row.goodsId === e.currentTarget.dataset.goodsId);
-    if (item) this.openEditor(item, true);
+    if (!item || !item.specConfig || this._hidden || this.data.saving || this.data.loading ||
+        this.data.cartError || this.data.recommendLoading) return;
+    if (!item.addon) return this.openEditor(item, true);
+    if (!this.data.selectedCount) {
+      wx.showToast({title:'请先勾选要一起结算的商品',icon:'none'});
+      return;
+    }
+    wx.showModal({
+      title:'加价购 · 每单限一件',
+      content:item.addon.name + '，与已勾选商品一起结算。可在结算页取消加购。',
+      confirmText:'一起结算', confirmColor:'#761f26',
+      success: result => {
+        if (result.confirm && !this._hidden && !this.data.recommendLoading && this.data.recommendItems.includes(item)) {
+          this.checkoutSelection(item.addon);
+        }
+      }
+    });
   },
 
   openEditor(item, adding) {
     if (this.data.saving || this.data.loading || this.data.cartError) return;
-    const options = normalizeSpecOptions(item.specConfig);
-    const spec = adding ? defaultSpec(options) : item.specData || cart.parseSpec(item.spec);
     const base = adding ? item.priceCents : item.currentBasePriceCents;
+    const options = normalizeSpecOptions(item.specConfig, base);
+    const saved = adding ? null : item.specData || cart.parseSpec(item.spec);
+    const spec = defaultSpec(options);
+    // 商家改了夹心层数或口味，保留仍然可选的部分，其他项需经顾客重新确认。
+    if (saved) {
+      for (const key of specKeysFor(options)) {
+        if (options[key].some(option => option.name === saved[key])) spec[key] = saved[key];
+      }
+    }
     if (!isSelectableSpec(spec, options) || !Number.isSafeInteger(base) || base < 0) {
       wx.showToast({ title: '商品规格已变更，请刷新重试', icon: 'none' });
       return;
     }
+    if (!adding && !isSelectableSpec(saved, options)) {
+      wx.showToast({ title: '规格已更新，请重新确认', icon: 'none' });
+    }
     this.setData({
       showSpecPopup: true, isRecommendAdd: adding, currentEditItem: { ...item, basePriceCents: base },
-      specOptions: options
+      specSections: specSectionsFor(options), specOptions: options
     });
     this.selectSpec(spec);
   },
@@ -117,7 +189,7 @@ Page({
     const lines = formatSpecLines(selectedSpec);
     const cents = calculatePriceCents(this.data.currentEditItem.basePriceCents, selectedSpec, this.data.specOptions);
     this.setData({
-      selectedSpec, currentSpecCore: lines.core, currentSpecExtra: lines.extra,
+      selectedSpec, currentSpecCore: lines.core, currentSpecExtra: accessorySummary(selectedSpec),
       editTotalPrice: formatMoney(cents)
     });
   },
@@ -126,7 +198,7 @@ Page({
     if (this.data.saving) return;
     const { spec, name } = e.currentTarget.dataset;
     const options = this.data.specOptions[spec];
-    if (!SPEC_KEYS.includes(spec) || !Array.isArray(options) || !options.some(option => option.name === name)) return;
+    if (!specKeysFor(this.data.specOptions).includes(spec) || !Array.isArray(options) || !options.some(option => option.name === name)) return;
     this.selectSpec({ ...this.data.selectedSpec, [spec]: name });
   },
 
@@ -146,10 +218,15 @@ Page({
   calculateTotal(cartItems = this.data.cartItems) {
     const selected = cartItems.filter(row => row.checked);
     const selectedCount = selected.reduce((count, row) => count + row.quantity, 0);
-    this.setData({
+    const patch = {
       cartItems, selectedCount, totalPrice: formatMoney(cart.subtotalCents(selected)),
       allChecked: cartItems.length > 0 && cartItems.every(row => row.checked)
-    });
+    };
+    // 重新读取或增删行时同步推荐，勾选和改数量不重传商品规格。
+    if (this._recommendations && (this.data.loading || cartItems.length !== this.data.cartItems.length)) {
+      patch.recommendItems = recommendationsFor(this._recommendations, cartItems);
+    }
+    this.setData(patch);
   },
 
   toggleCheck(e) {
@@ -229,12 +306,16 @@ Page({
         this._refreshAfterWrite = false;
         // 同页改规格或添加推荐商品后，仅恢复原先勾选且仍存在的记录。
         const checked = reload ? new Set(previous.filter(row => row.checked).map(row => row._id)) : null;
-        await this.retryCart(checked);
-      }
+        await this.loadCartData(checked);
+      } else if (!this._hidden && !this.data.cartError && data.deleteId) await this.retryRecommend();
     }
   },
 
   goToCheckout() {
+    return this.checkoutSelection();
+  },
+
+  checkoutSelection(addon) {
     if (this.data.saving || this.data.loading || this.data.cartError) return;
     const selected = this.data.cartItems.filter(item => item.checked);
     if (cart.subtotalCents(selected) === null || selected.some(row => !cart.isCartId(row._id))) {
@@ -248,11 +329,15 @@ Page({
     }
     if (this._navigating) return;
     this._navigating = true;
+    const cancelAddon = addon && requestAddon(ids, addon);
     wx.navigateTo({
       url: '/pages/checkout/checkout?ids=' + encodeURIComponent(ids.join(',')),
       // 从结算返回仅恢复仍在购物车中的原有记录，已下单的行由服务端移除。
       success: () => { this._checkoutSelection = new Set(ids); },
-      fail: () => wx.showToast({ title: '无法打开结算页，请重试', icon: 'none' }),
+      fail: () => {
+        if (cancelAddon) cancelAddon();
+        wx.showToast({ title: '无法打开结算页，请重试', icon: 'none' });
+      },
       complete: () => { this._navigating = false; }
     });
   }

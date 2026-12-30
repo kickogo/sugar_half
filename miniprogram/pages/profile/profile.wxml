@@ -6,45 +6,107 @@
     <button class="retry" bindtap="onRetry">重新加载</button>
   </view>
   <block wx:else>
-    <view class="section">基本信息</view>
+    <view class="section-head">
+      <text class="section-title">个人资料</text>
+      <text class="section-note">完善资料，让每一次点单都更合心意</text>
+    </view>
     <view class="form-card">
       <button class="line avatar-button" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{submitting}}">
-        <text>头像</text>
+        <text class="field-title">头像</text>
         <view class="photo-select">
           <image wx:if="{{avatarPreview}}" class="avatar" src="{{avatarPreview}}" mode="aspectFill"
             data-url="{{avatarPreview}}" binderror="onAvatarError" />
           <view wx:else class="avatar initial">{{initial}}</view>
-          <text class="end">{{pendingAvatarPath ? '重新选择' : '更换'}} ›</text>
+          <view class="end">{{pendingAvatarPath ? '重新选择' : '更换头像'}}<view class="arrow" /></view>
         </view>
       </button>
       <button wx:if="{{pendingAvatarPath}}" class="undo" disabled="{{submitting}}" bindtap="onResetAvatar">撤销头像更改</button>
-      <view class="line">
-        <text>昵称</text>
+      <view class="line name-line">
+        <text class="field-title">昵称</text>
         <input class="input" type="nickname" maxlength="24" value="{{profile.nickName}}" bindinput="onNickNameInput"
           disabled="{{submitting}}" placeholder="请输入昵称" aria-label="昵称" />
-        <text class="counter">{{nickNameLength}} / 24</text>
+        <text class="counter">{{nickNameLength}}/24</text>
       </view>
-      <button class="line" data-field="phone" bindtap="onUnavailable" disabled="{{submitting}}"><text>手机号码</text><text class="end">暂未开放　›</text></button>
-      <button class="line" data-field="gender" bindtap="onUnavailable" disabled="{{submitting}}"><text>性别</text><text class="end">暂未开放　›</text></button>
-      <button class="line" data-field="birthday" bindtap="onUnavailable" disabled="{{submitting}}"><text>生日</text><text class="end">公历 / 农历暂未开放　›</text></button>
-      <button class="line" data-field="region" bindtap="onUnavailable" disabled="{{submitting}}"><text>地区</text><text class="end">暂未开放　›</text></button>
-      <button class="line" bindtap="onAddresses" disabled="{{submitting}}"><text>收货地址</text><text class="end">管理地址　›</text></button>
+      <button class="line" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber"
+        disabled="{{submitting || bindingPhone}}" aria-label="通过微信绑定手机号">
+        <text class="field-title">手机号</text>
+        <text class="end">{{bindingPhone ? '正在更新…' : (profile.phoneMasked || '微信授权绑定')}}<view class="arrow" /></text>
+      </button>
+      <view class="line choice-line">
+        <text class="field-title">性别</text>
+        <picker class="choice-picker" mode="selector" range="{{genderOptions}}" value="{{genderIndex}}" bindchange="onGenderChange" disabled="{{submitting}}">
+          <view class="choice-value">{{genderOptions[genderIndex]}}<view class="arrow" /></view>
+        </picker>
+      </view>
+      <view class="birth-field">
+        <view class="line calendar-line">
+          <text class="field-title">生日</text>
+          <view class="calendar-tabs">
+            <button class="calendar-tab {{birthdayCalendar === 'solar' ? 'selected' : ''}}" data-calendar="solar" bindtap="onBirthdayCalendar">公历</button>
+            <button class="calendar-tab {{birthdayCalendar === 'lunar' ? 'selected' : ''}}" data-calendar="lunar" bindtap="onBirthdayCalendar">农历</button>
+          </view>
+        </view>
+        <view class="birth-selectors">
+          <picker mode="selector" range="{{birthdayYears}}" value="{{birthdayYearIndex}}" data-field="year" bindchange="onBirthdayPick" disabled="{{submitting}}">
+            <view class="birth-picker">{{birthdayText === '请选择' ? '选择年份' : birthdayYear + '年'}}<view class="arrow" /></view>
+          </picker>
+          <picker mode="selector" range="{{birthdayMonths}}" value="{{birthdayMonthIndex}}" data-field="month" bindchange="onBirthdayPick" disabled="{{submitting}}">
+            <view class="birth-picker">{{birthdayText === '请选择' ? '选择月份' : birthdayMonths[birthdayMonthIndex]}}<view class="arrow" /></view>
+          </picker>
+          <picker mode="selector" range="{{birthdayDays}}" value="{{birthdayDayIndex}}" data-field="day" bindchange="onBirthdayPick" disabled="{{submitting}}">
+            <view class="birth-picker">{{birthdayText === '请选择' ? '选择日期' : (birthdayCalendar === 'lunar' ? '农历第' + birthdayDay + '日' : birthdayDay + '日')}}<view class="arrow" /></view>
+          </picker>
+        </view>
+        <view class="birth-help">
+          <text wx:if="{{birthdayCalendar === 'lunar'}}" class="field-help">闰月暂不支持，切换历法不会自动换算日期，请重新核对。</text>
+          <button wx:if="{{birthdayText !== '请选择'}}" class="clear-birthday" bindtap="onClearBirthday" disabled="{{submitting}}">清除生日</button>
+        </view>
+      </view>
+      <view class="line region-line">
+        <text class="field-title">地区</text>
+        <input class="input region-input" value="{{profile.region}}" maxlength="120" bindinput="onRegionInput"
+          disabled="{{submitting}}" placeholder="例如：江苏省 苏州市" aria-label="地区" />
+      </view>
+      <button class="line address-line" bindtap="onAddresses" disabled="{{submitting}}">
+        <text class="field-title">收货地址</text>
+        <text class="end">管理收货地址<view class="arrow" /></text>
+      </button>
     </view>
-    <view class="section">通用设置</view>
-    <button class="line" data-field="recommendations" bindtap="onUnavailable" disabled="{{submitting}}"><text>个性化推荐</text><text class="end">暂未开放　›</text></button>
-    <button class="line" bindtap="onAccountSettings" disabled="{{submitting}}"><text>账号与安全</text><text class="end">授权管理　›</text></button>
+
+    <view class="section-head preference-heading">
+      <text class="section-title">偏好设置</text>
+      <text class="section-note">随时可以修改</text>
+    </view>
+    <view class="preference-card">
+      <view class="preference-copy">
+        <text class="field-title">个性化商品推荐</text>
+        <text class="field-help">根据您的选择调整点单页推荐内容</text>
+      </view>
+      <switch checked="{{profile.recommendations}}" color="#761f26" disabled="{{submitting}}" bindchange="onRecommendations" />
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">账户与安全</text>
+      <text class="section-note">微信登录与授权</text>
+    </view>
+    <view class="account-card">
+      <view class="account-status">
+        <view class="status-icon"><image src="/image/controls/shield.png" mode="aspectFit" /></view>
+        <view class="status-copy"><text class="field-title">微信账号登录</text><text class="field-help">当前账号与微信身份绑定</text></view>
+        <text class="secure-tag">安全</text>
+      </view>
+      <button class="account-row" bindtap="onAccountSettings" disabled="{{submitting}}">
+        <text>隐私与账号管理</text><text class="end">授权、协议与注销<view class="arrow" /></text>
+      </button>
+    </view>
+
     <view class="summary">
-      <view class="detail">
-        <image class="icon" src="/image/icon/member-4.png" mode="aspectFit" />
-        <text>会员状态</text>
-        <text class="status">{{member && !member.inactive ? member.tier.name + '会员' : memberStatusText}}</text>
-      </view>
-      <view class="detail">
-        <image class="icon" src="/image/icon/cake.png" mode="aspectFit" />
-        <text>积分余额</text>
-        <text class="balance">{{memberError ? '—' : (member ? member.scores : profile.scores)}}</text>
-      </view>
+      <view class="detail"><text>会员状态</text><text class="status">{{member && !member.inactive ? member.tier.name + '会员' : memberStatusText}}</text></view>
+      <view class="detail"><text>可用积分</text><text class="balance">{{memberError ? '—' : (member ? member.scores : profile.scores)}}</text></view>
     </view>
-    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">{{submitting ? '正在保存' : '保存修改'}}</button>
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
+      {{submitting ? '正在保存' : '保存个人资料'}}
+    </button>
   </block>
+  <include src="../../templates/shop-contact.wxml" />
 </view>

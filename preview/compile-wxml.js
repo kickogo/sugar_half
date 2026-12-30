@@ -3,7 +3,7 @@
 // 只编译仓库内顾客页面实际使用的 WXML 子集。表达式在构建时写入脚本，
 // 运行时只传入 Page.data、循环变量和 productImage，用户输入永远是数据。
 const tags = new Set([
-  'block', 'view', 'text', 'image', 'input', 'button', 'scroll-view', 'picker',
+  'block', 'view', 'text', 'image', 'input', 'textarea', 'button', 'scroll-view', 'picker',
   'switch', 'swiper', 'swiper-item'
 ]);
 

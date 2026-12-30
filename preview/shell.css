@@ -46,6 +46,10 @@ nav button[aria-current=true]{background:#f7e9e5}
 .os{height:45px;justify-content:space-between;padding:4px 28px 0 39px;font:600 15px Arial}
 .island{background:#0b0b0d;border-radius:22px;width:28%;height:29px;position:absolute;top:10px;left:36%}
 .wx-head{height:44px;font-size:16px;justify-content:center}
+.custom-nav .wx-head{height:0;z-index:1}
+.custom-nav #title{display:none}
+.custom-nav .os{position:absolute;inset:0 0 auto;z-index:1;background:transparent;pointer-events:none;text-shadow:0 1px 3px #40151b55}
+@media(min-width:451px){.custom-nav .wx-head{top:45px}}
 #back{position:absolute;left:7px;width:40px;height:40px}
 #return-home{position:absolute;left:46px;width:35px;height:35px}
 #title{max-width:calc(100% - 182px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -55,12 +59,14 @@ nav button[aria-current=true]{background:#f7e9e5}
 .capsule em{width:17px;height:17px;border:2px solid currentColor;border-radius:50%;display:grid;place-items:center}
 .capsule em::after{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
 iframe{border:0;flex:1;min-height:0;width:100%;background:white}
-#tabs{display:flex;border-top:1px solid #eee;flex:none}
-#tabs button{flex:1;flex-direction:column;gap:3px;color:var(--tab-color);font-size:11px;height:57px}
-#tabs button[data-badge]{position:relative}
-#tabs button[data-badge]::after{content:attr(data-badge);position:absolute;top:1px;left:calc(50% + 6px);min-width:16px;height:16px;box-sizing:border-box;padding:0 4px;border-radius:9px;background:#d43b3d;box-shadow:0 0 0 1.5px #fffdfa;color:white;font:600 10px/16px Arial;text-align:center}
-#tabs button[aria-current=true]{color:var(--tab-active)}
-#tabs img{width:26px;height:26px;object-fit:contain}
+#tabs{display:flex;flex:none;background:var(--tab-background);border-top:1px solid #f1e8dd}
+#tabs button{flex:1;min-width:0;height:58px;flex-direction:column;gap:2px;color:var(--tab-color);font-size:11px;line-height:15px;padding:0;position:relative}
+#tabs img{width:23px;height:23px;object-fit:contain}
+#tabs button[data-page="member-code"] img{width:30px;height:30px;margin:-2px 0}
+#tabs button[data-badge]::after{content:attr(data-badge);position:absolute;top:4px;left:calc(50% + 5px);min-width:15px;height:15px;box-sizing:border-box;padding:0 4px;border-radius:10px;background:#cb3941;box-shadow:0 0 0 1.5px #fffdfa;color:white;font:600 10px/15px Arial;text-align:center}
+#tabs button[aria-current=true]{color:var(--tab-active);font-weight:600}
+#tabs button:active img{transform:scale(.94)}
+#tabs button:focus-visible{outline:2px solid var(--tab-active);outline-offset:-3px}
 .handle{height:21px;display:grid;place-items:center}
 .handle:before{content:"";background:#15151a;width:34%;height:5px;border-radius:5px}
 #toast{pointer-events:none;position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);max-width:85%;min-width:36%;text-align:center;width:max-content;color:white;background:#17161ae6;border-radius:12px;padding:14px 18px;font-size:15px}
@@ -127,7 +133,7 @@ dialog button{padding:8px 16px;border:1px solid var(--border);border-radius:8px}
   main{height:calc(100dvh - var(--head) - 38px)}
   aside{bottom:38px}
   #mobile-tools{height:38px}
-  #tabs button{height:48px;gap:1px}
+  #tabs button{height:54px;gap:1px}
   .online{font-size:11px}.actions{gap:10px}.reset{font-size:12px;padding:0 8px}
   #phone{transform:none!important;padding:0;border-radius:0;width:100%!important;height:100%!important}
   .screen{border-radius:0}.os,.handle{display:none}
@@ -135,11 +141,10 @@ dialog button{padding:8px 16px;border:1px solid var(--border);border-radius:8px}
 #modal-input{width:100%;font:inherit;font-size:14px;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:16px}
 
 .brand img {width:min(144px, 38vw); height:auto}
-.screen #tabs button[data-page="member-code"] img{width:30px;height:30px;margin-top:-5px}
-.screen #tabs {background:#fffdfa;border-top:1px solid #ece2d6}
-.screen .handle {background:#fffdfa}
-.screen #tabs img {width:25px;height:25px}
+.screen .handle {background:var(--tab-background)}
 @media (prefers-reduced-motion:reduce){.screen *{transition:none}}
 .light-nav .os,.light-nav .wx-head{color:#fffaf3}
 .light-nav .capsule{color:white;background:#350b122e;border-color:#ffffff6b}
 .light-nav .capsule b{border-color:#ffffff61}
+.custom-nav .capsule{background:#ffffff91;color:#27151b;border-color:#371b2433}
+.custom-nav .capsule b{border-color:#371b2433}

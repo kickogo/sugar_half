@@ -4,7 +4,7 @@ const cart = require('../../services/cart');
 const { trackCartWrite } = require('../../utils/cart-activity');
 
 const {
-  SPEC_KEYS, SPEC_SECTIONS, calculatePriceCents, defaultSpec, formatMoney, formatSpecLines,
+  specKeysFor, specSectionsFor, SPEC_SECTIONS, calculatePriceCents, defaultSpec, formatMoney, formatSpecLines,
   isSelectableSpec, normalizeSpecOptions, optionName
 } = require('../../utils/goods-spec');
 
@@ -51,14 +51,15 @@ Page({
       }
       const gallery = Array.isArray(product.detailImageUrls) ? product.detailImageUrls : [];
       const images = [...new Set([product.imageUrl, ...gallery].filter(url => typeof url === 'string' && url.trim()))];
-      const specOptions = normalizeSpecOptions(product.specConfig);
+      const specOptions = normalizeSpecOptions(product.specConfig, product.priceCents);
       const selectedSpec = defaultSpec(specOptions);
       const lines = formatSpecLines(selectedSpec);
       const canPurchase = isSelectableSpec(selectedSpec, specOptions);
       const priceCents = canPurchase ? calculatePriceCents(product.priceCents, selectedSpec, specOptions) : NaN;
       this.setData({
         loading: false, product, images, currentImage: 0,
-        specOptions, selectedSpec, quantity: 1, canPurchase: Number.isSafeInteger(priceCents), currentSpecCore: lines.core, currentSpecExtra: lines.extra,
+        specOptions, specSections: specSectionsFor(specOptions), selectedSpec, quantity: 1,
+        canPurchase: Number.isSafeInteger(priceCents), currentSpecCore: lines.core, currentSpecExtra: lines.extra,
         totalPriceCents: Number.isSafeInteger(priceCents) ? priceCents : 0,
         totalPrice: formatMoney(priceCents)
       });
@@ -74,7 +75,7 @@ Page({
     if (this.data.submittingAction) return;
     const { spec, name } = e.currentTarget.dataset;
     const options = this.data.specOptions[spec];
-    if (!SPEC_KEYS.includes(spec) || !Array.isArray(options) || !options.some(option => optionName(option) === name)) return;
+    if (!specKeysFor(this.data.specOptions).includes(spec) || !Array.isArray(options) || !options.some(option => optionName(option) === name)) return;
     const selectedSpec = { ...this.data.selectedSpec, [spec]: name };
     const lines = formatSpecLines(selectedSpec);
     this.setData({ selectedSpec, currentSpecCore: lines.core, currentSpecExtra: lines.extra });

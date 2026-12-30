@@ -1,14 +1,19 @@
 <view class="shop-page member-code">
-  <button class="on-home" bindtap="onHome">‹ 首页</button>
   <view class="member-ticket">
     <view wx:if="{{loading}}" class="message">正在读取会员资料…</view>
     <button wx:elif="{{error}}" class="message" bindtap="onRetry">资料加载失败，点此重试</button>
-    <view wx:else class="profile" bindtap="onProfile" aria-label="查看个人资料">
+    <button wx:else class="profile" bindtap="onProfile" aria-label="查看个人资料">
       <image wx:if="{{avatar}}" class="avatar" src="{{avatar}}" mode="aspectFill" binderror="onAvatarError" data-url="{{avatar}}" />
       <view wx:else class="avatar initial">{{initial}}</view>
-      <text class="nickname">{{nickName}}</text>
-      <text class="sub">{{member ? member.tier.name + '会员 · ' : ''}}可用积分　{{scores}}</text>
-    </view>
+      <view class="identity">
+        <text class="nickname">{{nickName}}</text>
+        <text class="sub">{{member ? member.tier.name + '会员' : '个人资料'}}　›</text>
+      </view>
+      <view class="points">
+        <text class="balance">{{scores == null ? '—' : scores}}</text>
+        <text class="points-label">可用积分</text>
+      </view>
+    </button>
     <view class="pass" wx:if="{{member}}">
       <block wx:if="{{inactive}}">
         <view class="heading">会员码暂不可用</view>
@@ -16,11 +21,26 @@
       </block>
       <block wx:else>
         <view class="heading">到店出示会员码</view>
-        <image class="pass-qr" wx:if="{{qr}}" src="{{qr}}" mode="aspectFit" />
-        <view class="token" wx:if="{{token}}">{{token}}</view>
-        <view wx:if="{{codeError}}" class="help">会员码加载失败，请重新获取。</view>
-        <button class="refresh-code" bindtap="onRefreshCode" disabled="{{codeLoading}}">{{codeLoading ? '正在获取会员码…' : (codeError ? '重新获取' : seconds + ' 秒后更新　↻ 刷新')}}</button>
-        <view class="safety">仅用于门店确认会员身份，请勿截图或转发</view>
+        <view class="code-space">
+          <block wx:if="{{qr && token}}">
+            <view class="qr-frame">
+              <image class="pass-qr" src="{{qr}}" mode="aspectFit" aria-label="到店会员二维码" />
+              <view wx:if="{{qrLogo}}" class="qr-badge" aria-hidden="true">
+                <image class="qr-logo" src="{{qrLogo}}" mode="aspectFit" binderror="onLogoError" />
+              </view>
+            </view>
+            <view class="token">{{tokenText}}</view>
+          </block>
+          <view wx:elif="{{codeError}}" class="help">会员码加载失败，请重新获取。</view>
+          <view wx:else class="help">正在获取会员码…</view>
+        </view>
+        <view class="code-actions">
+          <text class="countdown" wx:if="{{token}}">{{seconds}} 秒后自动更新</text>
+          <button wx:if="{{token || codeError}}" class="refresh-code" bindtap="onRefreshCode" disabled="{{codeLoading}}">
+            <view class="refresh-label"><text class="refresh-icon">↻</text>{{codeError ? '重新获取' : '刷新'}}</view>
+          </button>
+        </view>
+        <view class="safety">仅供门店确认会员身份，请勿截图或转发</view>
       </block>
     </view>
     <view wx:elif="{{!loading && !error}}" class="pass">
@@ -33,16 +53,20 @@
   <view class="coupon-panel">
     <view class="coupon-header">
       <button class="coupon-row" bindtap="onCoupons">
-        <text>可用优惠券</text><text class="number">{{incomplete ? '' : '共 ' + available + ' 张'}}</text>
+        <text>可用优惠券</text><text wx:if="{{!incomplete && !couponLoading && !couponError}}" class="number">{{available}} 张</text>
       </button>
       <button class="coupon-refresh" bindtap="onRefreshCoupons" disabled="{{couponLoading}}" aria-label="刷新优惠券">↻</button>
       <button class="all-coupons" bindtap="onCoupons">我的券 ›</button>
     </view>
     <view class="coupon-state" wx:if="{{couponLoading}}">正在刷新…</view>
     <button wx:elif="{{couponError}}" class="coupon-state retry" bindtap="onRefreshCoupons">读取失败，点击重试</button>
-    <button wx:elif="{{!coupons.length}}" class="coupon-state coupon-empty" bindtap="onCoupons">{{incomplete ? '查看更多优惠券' : '暂无可用优惠券'}}</button>
+    <button wx:elif="{{!coupons.length}}" class="coupon-state coupon-empty" bindtap="onCoupons">
+      <image class="voucher" src="/image/brand/category-voucher.png" mode="aspectFit" />
+      <text>{{incomplete ? '查看更多优惠券 ›' : '暂无可用优惠券'}}</text>
+    </button>
     <block wx:else>
       <button class="coupon-item" wx:for="{{coupons}}" wx:key="id" bindtap="onCoupons">
+        <image class="voucher" src="/image/brand/category-voucher.png" mode="aspectFit" />
         <view class="coupon-text">
           <text>{{item.title}}</text>
           <text class="terms" wx:if="{{item.desc}}">{{item.desc}}</text>
@@ -52,5 +76,4 @@
       <button class="coupon-state retry" wx:if="{{incomplete || available > coupons.length}}" bindtap="onCoupons">已展示前 {{coupons.length}} 张，查看全部 ›</button>
     </block>
   </view>
-  <button class="contact" open-type="contact">联系客服</button>
 </view>

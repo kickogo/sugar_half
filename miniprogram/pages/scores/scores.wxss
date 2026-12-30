@@ -89,3 +89,26 @@
 .object-photo {width:92%;height:92%;}
 .benefit-row,.record {gap:12rpx;overflow-wrap:anywhere;}
 .record .right {flex-shrink:0;}
+
+.benefit-overlay {
+  position:fixed; inset:0; z-index:10; display:flex; justify-content:center; align-items:center;
+  touch-action:none;
+}
+.benefit-mask {position:absolute;inset:0;background:rgba(41,29,26,.46);}
+.benefit-ticket {
+  position:relative; width:660rpx; max-width:380px; max-height:94vh; overflow-y:auto;
+  text-align:center; background:var(--shop-paper); border-radius:32rpx;
+}
+.ticket-close {
+  position:absolute; top:4rpx; right:4rpx; width:44px; height:44px;
+  color:var(--shop-muted); font:24px/44px Arial,sans-serif;
+}
+.ticket-head {padding:38rpx 92rpx 28rpx; background:var(--shop-bg); border-bottom:1px dashed var(--shop-line);}
+.ticket-title {font-size:35rpx; font-weight:600; line-height:1.4; color:var(--shop-accent); word-break:break-all;}
+.ticket-date,.ticket-note {color:var(--shop-muted); font-size:max(12px,24rpx); line-height:1.5;}
+.ticket-date {margin-top:8rpx;}
+.ticket-body {padding:12rpx 18rpx 38rpx;}
+.ticket-qr {display:block; width:min(480rpx,47vh); height:min(480rpx,47vh); margin:0 auto;}
+.ticket-fallback {margin:54rpx 20rpx; font-size:27rpx; line-height:1.6;}
+.ticket-number {font:600 max(12px,27rpx)/1.5 "SFMono-Regular",Consolas,monospace; overflow-wrap:anywhere; word-break:break-all;}
+.ticket-note {margin-top:22rpx;}

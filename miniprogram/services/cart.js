@@ -1,15 +1,21 @@
 'use strict';
 const { callCloud } = require('./cloud');
 
-const { isSameSpec, SPEC_KEYS, formatSpecLines } = require('../utils/goods-spec');
+const { isSameSpec, SPEC_KEYS, LAYERED_KEYS, formatSpecLines } = require('../utils/goods-spec');
 
 const MAX_QUANTITY = 99;
 
 function parseSpec(value) {
   if (typeof value !== 'string') return value;
   const parts = value.split(' · ');
-  if (parts.length !== SPEC_KEYS.length || parts.some(part => !part)) return null;
-  return SPEC_KEYS.reduce((spec, key, index) => {
+  const keys = parts.length === LAYERED_KEYS.length ? LAYERED_KEYS : SPEC_KEYS;
+  if (keys === LAYERED_KEYS) {
+    if (!parts[1].startsWith('上层：') || !parts[2].startsWith('下层：')) return null;
+    parts[1] = parts[1].slice(3);
+    parts[2] = parts[2].slice(3);
+  }
+  if (parts.length !== keys.length || parts.some(part => !part.trim())) return null;
+  return keys.reduce((spec, key, index) => {
     spec[key] = parts[index];
     return spec;
   }, {});
@@ -80,8 +86,8 @@ function loadItems(client = wx) {
   return list(client).then(response => withImages(rows(response), client));
 }
 
-function loadRecommendations(client = wx) {
-  return callCloud(client, 'getRecommendGoods')
+function loadRecommendations(client = wx, scene) {
+  return callCloud(client, 'getRecommendGoods', scene === 'cart' ? { scene } : undefined)
     .then(response => withImages(rows(response), client));
 }
 

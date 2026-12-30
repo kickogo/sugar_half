@@ -3,18 +3,48 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { createMock } = require('../preview/mock');
+const { createOperations } = require('../preview/mock/operations');
 const { CATALOG, OFFERS } = require('../backend/club/benefitService/catalog');
 const { goods } = require('../config/goods_data.json');
 const { codeImage } = require('../miniprogram/utils/club-qr');
 
-function fixture() {
+function fixture(operations) {
   const scores = CATALOG.map(row => ({...row, stock:1, status:1}));
-  const mock = createMock({goods, scores, offers:OFFERS, now:() => Date.UTC(2026,11,28)});
+  const mock = createMock({goods, scores, offers:OFFERS, now:() => Date.UTC(2026,11,28), createOperations:operations});
   const call = (name,action,fields={},scene) => mock({name:'mp_'+name,data:{action,...fields}},scene).result;
   const club = (action,fields) => call('benefitService',action,fields);
   const shop = (action,fields) => call('orderService',action,fields);
   return {call,club,shop};
 }
+
+test('同一时间领取新人券、优惠码券及积分随行包，券码等长且唯一，重试不重发，核销只改变对应券', () => {
+  const { club } = fixture(createOperations);
+  const promo = { requestId:'promo-001', code:'SWEET5' };
+  const claim = { requestId:'welcome-001', offerId:'all' };
+  const bag = { requestId:'redeem-bag', scoreItemId:'club_001' };
+  const tea = club('club.promo', promo);
+  const welcome = club('club.claim', claim);
+  const reward = club('redeem', bag);
+  assert.deepEqual(tea.data.offerIds, ['tea5']);
+  assert.deepEqual(welcome.data.offerIds, ['welcome15', 'welcome30']);
+  const items = () => club('listBenefits').data.items;
+  const original = items();
+  assert.equal(original.length, 4);
+  assert.deepEqual(original.slice(1).map(row => row._id), ['welcome30', 'welcome15', 'tea5']);
+  assert.equal(original[0].benefitCode, reward.data.benefitCode);
+  const codes = original.map(row => row.benefitCode);
+  assert.equal(new Set(codes).size, 4);
+  for (const code of codes) assert.match(code, /^TS[0-9A-F]{24}$/);
+  assert.deepEqual(club('club.promo', promo).data, tea.data);
+  assert.deepEqual(club('club.claim', claim).data, welcome.data);
+  assert.equal(club('club.claim', {...claim, offerId:'welfare59'}).code, 'REQUEST_CONFLICT');
+  assert.deepEqual(club('redeem', bag).data, reward.data);
+  assert.deepEqual(items(), original);
+  const benefitCode = codes[2];
+  assert.equal(club('redeemBenefit', {benefitCode}).data.status, 'USED');
+  assert.equal(club('redeemBenefit', {benefitCode}).code, 'BENEFIT_UNAVAILABLE');
+  assert.deepEqual(items().map(row => row.status), ['ACTIVE', 'ACTIVE', 'USED', 'ACTIVE']);
+});
 
 test('离线预览领取新人礼与优惠码去重，礼品卡只入账一次，数据场景隔离', () => {
   const {call,club} = fixture();

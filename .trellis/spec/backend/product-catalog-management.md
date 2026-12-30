@@ -19,8 +19,11 @@ At the function boundary, the effective request is `{ action, ...payload, userIn
 
 | Action | Payload | Success data |
 | --- | --- | --- |
-| `list` | `{ status?, keyword?, cursor?, pageSize? }` | `{ items, hasMore, nextCursor }` |
+| `list` | `{ status?, category?, keyword?, cursor?, pageSize? }` | `{ items, hasMore, nextCursor }` |
+| `batch` | `{ jobs: (update | setStatus)[] }` | `{ count }` |
 | `get` | `{ goodsId }` | `{ product }` |
+| `getPairings` | `{}` | `{ version, config, names }` |
+| `savePairings` | `{ expectedVersion, config }` | `{ version, config, names }` |
 | `create` | `{ product }` | `{ goodsId, status: 0, version: 1 }` |
 | `update` | `{ goodsId, expectedVersion, product }` | `{ goodsId, status, version }` |
 | `setStatus` | `{ goodsId, expectedVersion, status: 0 \| 1 }` | `{ goodsId, status, version }` |
@@ -39,9 +42,9 @@ The management product payload contains `name`, integer `priceCents`, `imageUrl`
 
 Both services return exactly one of `{ success: true, data }` or `{ success: false, code, errMsg }`.
 
-Every management action derives identity from `cloud.getWXContext().OPENID`. Exactly one `roles` record must exist for that openid and its role must be `admin`. Top-level `userInfo` and `tcbContext` are ignored because the WeChat runtime injects them; they are not authority and must not reach action payloads or stored records. Client-supplied `openid`, `_openid`, `role`, `isAdmin`, status, counters, version, timestamps, or any other unknown fields are rejected. New products are always created with `status: 0`; status changes are a separate version-checked operation.
+Every management action derives identity from `cloud.getWXContext().OPENID`. Exactly one `roles` record must exist for that openid. The catalog candidate accepts `admin` and `super_admin`. Top-level `userInfo` and `tcbContext` are ignored because the WeChat runtime injects them; they are not authority and must not reach action payloads or stored records. Client-supplied `openid`, `_openid`, `role`, `isAdmin`, status, counters, version, timestamps, or any other unknown fields are rejected. New products are always created with `status: 0`; status changes are a separate version-checked operation.
 
-`specConfig` contains exactly these seven keys: `size`, `filling`, `card`, `candle`, `mention`, `packaging`, and `cream`. Every group contains 1-30 unique non-empty options. Only `size`, `packaging`, and `cream` may use `{ name, priceCents }`; the other groups contain strings and cannot carry a surcharge. Legacy yuan prices are accepted only when conversion to integer cents is lossless.
+`specConfig` contains seven base keys: `size`, `filling`, `card`, `candle`, `mention`, `packaging`, and `cream`. The catalog candidate in `backend/catalog` also supports a lower layer `filling2` immediately after `filling`. Both layers are independent string lists and both selections are mandatory if the lower layer exists. Single-layer records keep the seven-key structure. Every group contains 1-30 unique non-empty options. Only `size`, `packaging`, and `cream` may use `{ name, priceCents }`; the other groups contain strings and cannot carry a surcharge. Legacy yuan prices are accepted only when conversion to integer cents is lossless.
 
 `imageUrl` is required and `detailImageUrls` contains zero to two unique values. Management writes accept only cloud file IDs from the current environment under `product-images/`; missing environment identity fails closed. Public detail reads query `_id + status: 1`, return a whitelist projection, normalize missing legacy detail images to `[]`, and never expose management fields.
 
@@ -50,6 +53,16 @@ Every management action derives identity from `cloud.getWXContext().OPENID`. Exa
 The customer detail page builds `[imageUrl, ...detailImageUrls]` and uses a manual swiper without autoplay. Add-to-cart and buy-now share an immutable submission snapshot and the existing `syncCart` contract. Buy-now navigates only with the returned `cartItemId`; an old success response without an ID may perform one read-only `getCartList` lookup by the exact goods/spec snapshot and must never call `syncCart` a second time.
 
 A deployment is accepted only after the online function is `Active` and `Available`, its code/package size is consistent with a real bundle rather than a placeholder, and a real `catalogAdminService.list` call succeeds for an administrator. A deployment command reporting success is not sufficient evidence if platform state, uploaded code, or invocation disagrees.
+
+Category filtering precedes pagination and is part of the cursor context. A batch contains 1–50 distinct product IDs. Each update or status change carries its own expected version and the transaction must roll back on any failure. Run `npm run check:catalog` for the combined catalog and club candidate. The old PostgreSQL deployment snapshot remains unchanged.
+
+### Cart pairings
+
+The catalog candidate stores `{ enabled, limit, rules }` in `store_configs/cart-pairings`, independently of `primary`. An absent document defaults to version 0, enabled, limit 3 and no rules. A save rechecks the administrator role and `expectedVersion` transactionally, then increments the version. Accept 1–8 items and up to 30 unique `{ goodsId, category }` pairs. New rules require listed goods. The `names` map includes only listed products.
+
+`mp_getRecommendGoods({ scene: 'cart' })` uses only the caller's cart and up to 20 eligible paid orders from the latest five pages of 20 paid records. Rank unconditional rules (empty category), matching cart categories, eligible checkout add-ons, purchase preferences and hot products, in that order. Exclude cart duplicates and unavailable goods. Return public product fields only, with optional `addonPriceCents`. Disabled pairings return an empty array. Omit the scene to retain the legacy home response.
+
+Keep category restrictions in effect when filling unused slots. Exclude demo and test orders, pending refunds and refunded orders from preferences. Count each product once per eligible order. Skip malformed prices and specifications, reading up to three pages of popular goods per scope. Cart and checkout must select the same first 20 listed add-on candidates before checking prices and specifications. Preserve this ordering in offline previews. See `test/cart-pairings.test.js` and `test/pairings-server.test.js`.
 
 ## 4. Validation & Error Matrix
 
@@ -74,7 +87,7 @@ A deployment is accepted only after the online function is `Active` and `Availab
 
 - Good: a unique administrator creates a complete product; the service stores it off shelf at version 1, then a version-checked publish makes it visible to `getGoodsDetail`.
 - Base: an old product lacks `detailImageUrls` and `version`; reads normalize them to `[]` and `0`, and its first valid management write upgrades the record.
-- Bad: a client submits `role: 'admin'`, `status: 1`, an eighth specification group, a surcharge on `card`, or a cloud file from another environment; the service rejects the intent without writing.
+- Bad: a client submits `role: 'admin'`, `status: 1`, an unknown specification group, a surcharge on `card`, or a cloud file from another environment; the service rejects the intent without writing.
 - Runtime base: WeChat injects `userInfo` and `tcbContext`; the same valid administrator request succeeds and neither field appears in the product record.
 - Deployment bad: a CLI prints success but the online function contains a tiny placeholder or enters `UpdateFailed`; the release remains unverified and must be redeployed before smoke testing.
 - Resilience: a page hidden during upload, status change, or purchase submission invalidates the old lifecycle sequence so the eventual response cannot overwrite a newly shown page.
@@ -82,6 +95,7 @@ A deployment is accepted only after the online function is `Active` and `Availab
 ## 6. Tests Required
 
 - Assert every management action rejects missing/duplicate/non-admin roles and forged authority fields, while one admin succeeds.
+- Cover pairing version conflicts, category matching, buyer isolation, cancelled or refunded orders and checkout price checks in `test/pairings-server.test.js` and `test/pairing-checkout.test.js`.
 - Assert injected `userInfo` and `tcbContext` do not affect authorization or persistence, while explicit identity fields and unrelated unknown metadata still fail closed.
 - Assert create always stores `status: 0`; update/status operations reject stale versions and publish revalidates the stored product.
 - Assert all three normalizers reject missing/extra/duplicate spec groups, duplicate options, disallowed surcharge objects, non-integer cents, and lossy legacy prices.
@@ -116,3 +130,8 @@ await createProduct({ ...product, status: 0 });
 const snapshot = freezePurchaseIntent(goodsId, selectedSpec, quantity);
 const result = await syncCart(snapshot);
 ```
+
+
+## Merchant size pricing and attribute groups
+
+Size fields take absolute prices in yuan. Convert to integer cents first, preserve size order, and store the minimum as `priceCents` with the difference per size in `priceDeltaCents`. Display the sum on each size option. Packaging and cream keep their separate surcharges. Attribute groups store complete size prices and are copied into the draft. Never update existing products on group save or removal. Product duplication must create a new off-shelf record without transferring the original ID, version, recommendation flag or sales count.
